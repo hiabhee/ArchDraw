@@ -379,7 +379,7 @@ export default function EditorPage() {
         && isStudioRenderStyle(store.diagramRenderStyle)
         && store.iconMode !== 'off'
         && store.diagramLayoutStyle === 'flow';
-      const relayouted = serverLayoutMatches
+      const relayoutResult = serverLayoutMatches
         ? { nodes: processedNodes, edges: processedEdges, success: true, warnings: [] }
         : await layoutDiagramViaMermaid(processedNodes, processedEdges, mermaidDirection, {
             title: canvasName,
@@ -399,14 +399,14 @@ export default function EditorPage() {
       const liveStore = useDiagramStore.getState();
       liveStore.setDiagramViewMode('overview');
       liveStore.setActiveLayoutPresetId(activePresetId);
-      const finalNodes = relayouted.success ? relayouted.nodes : processedNodes;
-      const finalEdges = relayouted.success ? relayouted.edges : processedEdges;
+      const finalNodes = relayoutResult.success ? relayoutResult.nodes : processedNodes;
+      const finalEdges = relayoutResult.success ? relayoutResult.edges : processedEdges;
 
       // A failed auto-layout silently degrading to the raw pipeline layout
       // looks like a "messy diagram" with no explanation — surface it.
-      if (!relayouted.success && relayouted.warnings.length > 0) {
+      if (!relayoutResult.success && relayoutResult.warnings.length > 0) {
         toast.warning('Diagram placed without auto-layout', {
-          description: relayouted.warnings[0],
+          description: relayoutResult.warnings[0],
         });
       }
 
@@ -415,7 +415,7 @@ export default function EditorPage() {
       // visible (see mergeGeneratedNodes).
       let usedImportDiagram = false;
       if (replace) {
-        importDiagram(finalNodes, finalEdges, { preserveLayout: relayouted.success });
+        importDiagram(finalNodes, finalEdges, { preserveLayout: relayoutResult.success });
         usedImportDiagram = true;
       } else {
         const { nodes: mergedNodes, edges: mergedEdges } = mergeGeneratedNodes(
@@ -430,7 +430,7 @@ export default function EditorPage() {
           liveStore.setNodes(mergedNodes);
           liveStore.setEdges(mergedEdges);
         } else {
-          importDiagram(finalNodes, finalEdges, { preserveLayout: relayouted.success });
+          importDiagram(finalNodes, finalEdges, { preserveLayout: relayoutResult.success });
           usedImportDiagram = true;
         }
       }
@@ -458,7 +458,7 @@ export default function EditorPage() {
       message: `Created ${(result.metadata?.totalNodes as number) || result.nodes?.length || 0} nodes`,
       progress: 100,
     });
-  }, [fitView, importDiagram, importSequenceDiagram, renameCanvas]);
+  }, [fitView, importDiagram, importSequenceDiagram, markPipelineError, renameCanvas]);
 
   const handleGenerate = async (description: string, detailLevelOrSize?: 1 | 2 | 3 | 'small' | 'medium' | 'large', options?: { replace?: boolean }) => {
     const { replace = false } = options ?? {};
@@ -643,7 +643,7 @@ export default function EditorPage() {
                 }}
                 className="px-3 py-1.5 bg-[#f1f5f9] text-[#0f172a] text-xs font-semibold rounded-lg hover:bg-[#e2e8f0] transition-colors shrink-0"
               >
-                Sign In
+                Sign in
               </button>
             </div>
           </div>

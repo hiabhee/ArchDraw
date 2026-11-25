@@ -158,7 +158,7 @@ export function DashboardClient(_props: DashboardClientProps) {
             className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl border border-dashed border-brand/40 bg-brand/5 hover:bg-brand/10 hover:border-brand text-brand-text text-sm font-semibold transition-all duration-200 cursor-pointer shadow-xs active:scale-[0.99]"
           >
             <Plus className="w-4 h-4" />
-            <span>New Canvas</span>
+            <span>New canvas</span>
           </button>
 
           {/* Projects List */}
