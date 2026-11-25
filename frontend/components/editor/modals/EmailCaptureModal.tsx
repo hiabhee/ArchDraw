@@ -58,7 +58,7 @@ export function EmailCaptureModal({ reason, onClose }: Props) {
               <p className="text-sm font-semibold text-foreground">{copy.title}</p>
               <p className="text-xs text-muted-foreground mt-0.5">{copy.body}</p>
             </div>
-            <button onClick={handleDismiss} className="p-2 rounded-xl hover:bg-brand/60 text-muted-foreground hover:text-foreground transition">
+            <button onClick={handleDismiss} aria-label="Close" className="p-2 rounded-xl hover:bg-brand/60 text-muted-foreground hover:text-foreground transition">
               <X className="w-4 h-4" />
             </button>
           </div>

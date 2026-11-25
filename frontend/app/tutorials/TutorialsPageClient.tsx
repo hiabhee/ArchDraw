@@ -60,7 +60,7 @@ export default function TutorialsPageClient() {
           <div className="w-full max-w-sm rounded-xl bg-surface-panel border border-border-default p-5 shadow-4">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold">Reset all progress?</h2>
-              <button onClick={() => setShowResetAllConfirm(false)} className="w-7 h-7 rounded flex items-center justify-center text-text-muted hover:text-text-primary transition-colors">
+              <button onClick={() => setShowResetAllConfirm(false)} aria-label="Close" className="w-7 h-7 rounded flex items-center justify-center text-text-muted hover:text-text-primary transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </div>

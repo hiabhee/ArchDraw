@@ -359,6 +359,7 @@ export function RepoDiagramGenerator({ onClose }: Props) {
             </div>
             <button
               onClick={onClose}
+              aria-label="Close repo panel"
               className="p-2 rounded-xl hover:bg-brand/60 text-muted-foreground hover:text-foreground transition"
             >
               <X className="w-4 h-4" />

@@ -121,7 +121,7 @@ export function DiagramPagination() {
       {/* Current canvas name with Dropdown */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="px-3 py-1.5 rounded-md bg-muted/50 hover:bg-muted text-sm font-medium transition-colors focus:outline-none flex items-center gap-1">
+          <button className="px-3 py-1.5 rounded-md bg-muted/50 hover:bg-muted text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 flex items-center gap-1">
             <span className="text-xs font-medium truncate max-w-[80px] sm:max-w-[150px] block">
               {currentName}
             </span>

@@ -125,6 +125,7 @@ export function TemplateModal({ onClose }: Props) {
             </div>
             <button
               onClick={onClose}
+              aria-label="Close templates"
               className="p-2 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition duration-200"
             >
               <X className="w-4 h-4" />

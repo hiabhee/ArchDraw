@@ -118,7 +118,7 @@ export function ComponentPalette({ onAddComponent, forceOpen, initialQuery, onCl
               className="flex-1 bg-transparent text-white text-sm placeholder-slate-600 outline-none"
             />
             {query && (
-              <button onClick={() => setQuery('')}>
+              <button onClick={() => setQuery('')} aria-label="Clear search">
                 <X className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300" />
               </button>
             )}

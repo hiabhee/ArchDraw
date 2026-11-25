@@ -126,10 +126,11 @@ function DashboardSearch() {
       <Search className="w-4 h-4 shrink-0 text-text-muted" />
       <input
         type="text"
+        aria-label="Search diagrams"
         placeholder="Search..."
         value={searchVal}
         onChange={(e) => handleSearchChange(e.target.value)}
-        className="bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-sm w-full text-text-primary p-0"
+        className="bg-transparent border-none outline-none focus-visible:ring-1 focus-visible:ring-brand/60 text-sm w-full text-text-primary p-0"
       />
     </div>
   );
