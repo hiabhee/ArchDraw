@@ -41,23 +41,6 @@ describe('Comprehensive Mermaid Syntax Support', () => {
   Twilio -->|"add starter +<br/>set credentials"| SwapNote`;
 
     const result = parseMermaid(code);
-    console.log('Parse OK:', result.ok);
-    if (result.ok) {
-      console.log('Nodes:', result.ast.nodes.length);
-      console.log('Edges:', result.ast.edges.length);
-      console.log('Subgraphs:', result.ast.subgraphs.length);
-      for (const n of result.ast.nodes) {
-        console.log(`  ${n.id}: label="${n.label}" shape=${n.shape} subgraph=${n.subgraphId}`);
-      }
-      for (const e of result.ast.edges) {
-        console.log(`  ${e.source} --> ${e.target}: label="${e.label}" type=${e.type}`);
-      }
-      for (const s of result.ast.subgraphs) {
-        console.log(`  ${s.id}: label="${s.label}" nodes=[${s.nodeIds}]`);
-      }
-    } else {
-      console.log('Errors:', JSON.stringify(result.errors, null, 2));
-    }
     expect(result.ok).toBe(true);
   });
 

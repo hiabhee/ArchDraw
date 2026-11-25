@@ -21,16 +21,12 @@ export function TemplateModal({ onClose }: Props) {
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const {
-    nodes,
     loadTemplate,
     fitView,
-    addCanvas,
   } = useDiagramStore(
     useShallow((s) => ({
-      nodes: s.nodes,
       loadTemplate: s.loadTemplate,
       fitView: s.fitView,
-      addCanvas: s.addCanvas,
     })),
   );
   const renameCanvas = useDiagramStore((s) => s.renameCanvas);

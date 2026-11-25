@@ -62,14 +62,12 @@ describe('parallel edge merge (store paths)', () => {
     );
 
     const result = useDiagramStore.getState().edges;
-    console.log('FULL EDGES:', JSON.stringify(result, null, 2));
     const betweenAB = result.filter(
       (e) =>
         (e.source === 'a' && e.target === 'b') ||
         (e.source === 'b' && e.target === 'a')
     );
     expect(betweenAB).toHaveLength(1);
-    console.log('MERGED EDGE:', JSON.stringify(betweenAB[0], null, 2));
     expect(betweenAB[0].label).toBe('queries / writes');
   });
 

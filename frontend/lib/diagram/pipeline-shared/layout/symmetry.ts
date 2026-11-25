@@ -34,8 +34,6 @@ const COLUMN_TOLERANCE = 40;
 const ANCHOR = 1e-4;
 /** Weight of a fan's centring row: a strong constraint, so fans are centred wherever they can be. */
 const FAN_WEIGHT = 1e3;
-/** Weight of one-to-one links kept level. */
-const LINK_WEIGHT = 0.5;
 /** A chain must overshoot its group's range by more than this (px) to be held at the bound. */
 const BOUND_TOLERANCE = 0.6;
 /** Weight that holds a chain at a bound of its group's range. */

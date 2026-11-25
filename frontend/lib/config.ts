@@ -84,7 +84,8 @@ export const NODE_CONFIG = {
 
 // ─── LAYOUT ──────────────────────────────────────────────────
 // Frontend layout is Dagre-only via `lib/diagram/pipeline-shared/layout` (the ELK
-// stack was removed; ELK now lives only in mcp-server). Spacing defaults:
+// stack was removed from both the frontend and mcp-server; only compatibility
+// fields remain). Spacing defaults:
 // `defaultCompoundLayoutOptions` in lib/diagram/pipeline-shared/layout/LayoutEngine.ts.
 
 // ─── NODE SPACING (global minimums) ───────────────────────────

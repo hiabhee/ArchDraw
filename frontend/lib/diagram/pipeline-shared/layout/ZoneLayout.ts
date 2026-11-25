@@ -279,9 +279,7 @@ export function layoutZones(params: LayoutParams, engine: DagreLayoutEngine): La
   const rowHeight = (list: Branch[]) => (list.length ? Math.max(...list.map(branch => branch.height)) : 0);
 
   const leftW = columnWidth(left);
-  const rightW = columnWidth(right);
   const topH = rowHeight(top);
-  const bottomH = rowHeight(bottom);
   const middleH = Math.max(hubBranchLaid.height, stackHeight(left), stackHeight(right));
 
   const originX = leftW ? leftW + GAP : 0;
@@ -308,7 +306,7 @@ export function layoutZones(params: LayoutParams, engine: DagreLayoutEngine): La
     }
   };
   stackColumn(left, branch => originX - GAP - branch.width);
-  stackColumn(right, branch => hubX + hubBranchLaid.width + GAP);
+  stackColumn(right, () => hubX + hubBranchLaid.width + GAP);
 
   // Top and bottom rows, centred over the hub.
   const rowAcross = (list: Branch[], y: (branch: Branch) => number) => {
@@ -319,7 +317,7 @@ export function layoutZones(params: LayoutParams, engine: DagreLayoutEngine): La
     }
   };
   rowAcross(top, branch => originY - GAP - branch.height);
-  rowAcross(bottom, branch => originY + middleH + GAP);
+  rowAcross(bottom, () => originY + middleH + GAP);
 
   // Shift everything so the diagram starts at the margin.
   const marginX = params.options?.marginX ?? 48;
