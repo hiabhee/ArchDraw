@@ -337,11 +337,11 @@ OPERATIONS (field "op")
 - card: a card or shape, the "empty card to write in". {x, y, title?, subtitle?, shape?, width?, height?, color?, fill?, parent?}. Leave title empty for a blank card the user clicks to write in. shape: ${CARD_SHAPES.join(' | ')}.
 - note: a sticky text block. {x, y, title?, body?, titleSize?, bodySize?, width?, height?, parent?}. For longer writing.
 - component: an architecture component. {x, y, label, subtitle?, tier?, icon?, status?, width?, height?, parent?}.
-- shape: decoration behind everything; connections ignore it. {kind?: rectangle|circle|line|arrow, x, y, width?, height? (rectangle / circle), x2, y2 (line / arrow: the end point), fill?, stroke?, strokeWidth?, radius?, dashed?, opacity?, parent?}. Use rectangles as panels or bands behind a row of cards, circles as badges or step markers, lines as dividers, arrows to point at things. Cards and stats on a panel are not "overlapping". Draw panels FIRST so they sit underneath.
+- shape: decoration behind everything; connections ignore it. {kind?: rectangle|circle|line|arrow|path, x, y, width?, height? (rectangle / circle / path), x2, y2 (line / arrow: the end point), pathData? (custom SVG path in normalized 100×100 coordinates), fill?, stroke?, strokeWidth?, radius?, dashed?, opacity?, parent?}. Use path to invent custom silhouettes; it accepts SVG path commands and numbers only. E.g. kind:path, pathData:"M 50 0 L 100 100 L 0 100 Z". Shapes scale to width and height, and can be moved, resized, recolored, grouped, layered, or removed like other decorations. Cards and stats on a panel are not "overlapping". Draw panels FIRST so they sit underneath.
 - stat: a big-number card. {x, y, value, label?, caption?, icon?, color?, fill?, width?, height?, parent?}. value is short ("99.9%", "3x", "12 ms"); label says what it is ("uptime"); caption adds a line of context. Sized to fit when width/height are omitted. Can be connected like a card.
 - group: a labelled frame. {id?, label?, children?: [ids], color?} wraps the children (sized to fit them), or give x, y, width, height for an empty frame to fill later (put things in with parent, or update parent). Groups cannot be nested.
 - connect: an arrow. {from, to, label?, style?: solid|dashed|thick, arrow?: end|both, color?, path?: smooth|step|straight|bezier, fromSide?, toSide?: top|right|bottom|left}. Joins nodes, not groups.
-- update: change a node or connection. {id, text? title? subtitle? body? label? value? caption? size? bold? color? fill? opacity? shape? x? y? width? height? parent? (an id, or null to leave a group) style?}. Only fields that apply to that kind of node are accepted.
+- update: change a node or connection. {id, text? title? subtitle? body? label? value? caption? size? bold? color? fill? opacity? shape? kind? pathData? x? y? width? height? parent? (an id, or null to leave a group) style?}. Only fields that apply to that kind of node are accepted.
 - move: {ids, dx?, dy?} shift, or {ids, x?, y?} put the selection's top-left there.
 - align: {ids, mode: left|center|right|top|middle|bottom}.
 - distribute: {ids, axis: horizontal|vertical, gap?} even spacing (or a fixed gap).
@@ -379,9 +379,10 @@ By default the result is published and links are returned (publish:false keeps i
               subtitle: { type: 'string' },
               body: { type: 'string', description: 'note: longer text.' },
               label: { type: 'string', description: 'component / group / connect label; stat: what the value measures.' },
-              kind: { type: 'string', enum: ['rectangle', 'circle', 'line', 'arrow'], description: 'shape: rectangle (default), circle, line or arrow.' },
+              kind: { type: 'string', enum: ['rectangle', 'circle', 'line', 'arrow', 'path'], description: 'shape: rectangle (default), circle, line, arrow, or path for a custom silhouette.' },
               x2: { type: 'number', description: 'shape line / arrow: end x.' },
               y2: { type: 'number', description: 'shape line / arrow: end y.' },
+              pathData: { type: 'string', maxLength: 1600, pattern: '^[\\s,0-9.+\\-MmLlHhVvCcSsQqTtAaZz]+$', description: 'shape path: SVG drawing commands using coordinates in a normalized 100×100 viewBox; scales to width and height.' },
               stroke: { type: 'string', description: 'shape: #rrggbb outline or line ink.' },
               strokeWidth: { type: 'number', description: 'shape: outline / line width (0..24).' },
               radius: { type: 'number', description: 'shape rectangle: corner radius.' },
