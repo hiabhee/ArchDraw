@@ -52,6 +52,31 @@ describe('hosted (stateless HTTP) mode', () => {
     expect(generate?.description).toContain('Plan the main flow first');
     expect(generate?.description).toContain('Show where branches rejoin');
     expect(generate?.description).toContain('Keep real return paths, feedback loops, and hub connections');
+    expect(generate?.inputSchema.properties.appendToCanvas.description).toContain('beside the existing diagram');
+  });
+
+  it('appends a second independently laid-out Mermaid diagram beside the first', async () => {
+    const store = memoryStore();
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(json(previewBody))
+      .mockResolvedValueOnce(json({ sessionId: 's1', updateToken: 't1' }))
+      .mockResolvedValueOnce(json(previewBody))
+      .mockResolvedValueOnce(json({ sessionId: 's1', revision: 2 }))
+      .mockResolvedValueOnce(json({ previewSvg: '<svg/>' }));
+
+    const first = await callTool(store, fetchImpl, 'generate_diagram', { mermaid: MERMAID, compactResponse: true });
+    const workingSessionId = first.structuredContent?.workingSessionId as string;
+    const appended = await callTool(store, fetchImpl, 'generate_diagram', {
+      workingSessionId, mermaid: MERMAID, appendToCanvas: true, compactResponse: true,
+    });
+
+    expect(appended.isError).toBeFalsy();
+    expect(appended.structuredContent?.metadata).toMatchObject({ nodeCount: 4, edgeCount: 2 });
+    const diagram = store.data.get(workingSessionId)?.diagram;
+    expect(diagram?.nodes).toHaveLength(4);
+    expect(new Set(diagram?.nodes.map(node => node.id)).size).toBe(4);
+    expect(Math.min(...diagram!.nodes.slice(2).map(node => node.position.x))).toBeGreaterThan(400);
+    expect(diagram?.edges).toHaveLength(2);
   });
 
   it('persists the working session between requests and routes fetches through the request context', async () => {

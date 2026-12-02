@@ -57,6 +57,7 @@ export const GenerateDiagramInputSchema = z.object({
   ),
   direction: z.enum(['RIGHT', 'DOWN', 'LEFT', 'UP']).optional().describe('Set a direction only when the user requires it. Otherwise ArchDraw can choose a compact direction.'),
   label: z.string().optional().describe('Diagram title shown in the header'),
+  appendToCanvas: z.boolean().optional().describe('Lay this Mermaid diagram out and place it beside the existing diagram in the same working session. Requires an existing diagram; use draw_on_canvas to add labels, shapes, notes, or panels.'),
   diagramDescription: z.string().optional().describe('One-sentence description of what this architecture does. Helps with diagram metadata.'),
   userPrompt: z.string().optional().describe(
     'The original user request/prompt verbatim. CRITICAL: When provided, every node subtitle MUST reflect ' +
@@ -251,6 +252,8 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
     text: FreeText.describe('The text. May be empty (a blank text box to fill in) and may contain line breaks.'),
     ...At,
     size: TextSizeEnum.optional().describe('small | medium (default) | large | heading.'),
+    width: Length.optional().describe('Optional text box width in px. Set a wide value for a one-line canvas title or the width of its infographic column.'),
+    height: Length.optional().describe('Optional minimum text box height in px.'),
     bold: z.boolean().optional(),
     color: Hex.optional().describe('Ink color. Omit to follow the light/dark theme.'),
     parent: CanvasId.optional().describe('Group to place it in; x / y are then still canvas coordinates.'),
