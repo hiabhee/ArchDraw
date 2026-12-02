@@ -334,14 +334,14 @@ HOW IT WORKS
 
 OPERATIONS (field "op")
 - text: free text. {text, x, y, size?: small|medium|large|heading, width?, height?, bold?, color?, parent?}. Set width to the available column width; use a wide box for a one-line infographic title. text may be "" (a blank text box).
-- card: a card or shape, the "empty card to write in". {x, y, title?, subtitle?, shape?, width?, height?, color?, fill?, parent?}. Leave title empty for a blank card the user clicks to write in. shape: ${CARD_SHAPES.join(' | ')}.
+- card: a connected node with editable title/subtitle and optional body silhouette. {x, y, title?, subtitle?, shape?, customPath?, customElements?, width?, height?, color?, fill?, parent?}. customPath overrides the outer silhouette; customElements adds up to 32 layered path / rect / circle / line / text elements inside it. Their x/y/width/height are 0..100 percentages of the node box; array order is drawing order. Text elements accept text, color, fontSize and bold. shape: ${CARD_SHAPES.join(' | ')}.
 - note: a sticky text block. {x, y, title?, body?, titleSize?, bodySize?, width?, height?, parent?}. For longer writing.
 - component: an architecture component. {x, y, label, subtitle?, tier?, icon?, status?, width?, height?, parent?}.
 - shape: decoration behind everything; connections ignore it. {kind?: rectangle|circle|line|arrow|path, x, y, width?, height? (rectangle / circle / path), x2, y2 (line / arrow: the end point), pathData? (custom SVG path in normalized 100×100 coordinates), fill?, stroke?, strokeWidth?, radius?, dashed?, opacity?, parent?}. Use path to invent custom silhouettes; it accepts SVG path commands and numbers only. E.g. kind:path, pathData:"M 50 0 L 100 100 L 0 100 Z". Shapes scale to width and height, and can be moved, resized, recolored, grouped, layered, or removed like other decorations. Cards and stats on a panel are not "overlapping". Draw panels FIRST so they sit underneath.
 - stat: a big-number card. {x, y, value, label?, caption?, icon?, color?, fill?, width?, height?, parent?}. value is short ("99.9%", "3x", "12 ms"); label says what it is ("uptime"); caption adds a line of context. Sized to fit when width/height are omitted. Can be connected like a card.
 - group: a labelled frame. {id?, label?, children?: [ids], color?} wraps the children (sized to fit them), or give x, y, width, height for an empty frame to fill later (put things in with parent, or update parent). Groups cannot be nested.
 - connect: an arrow. {from, to, label?, style?: solid|dashed|thick, arrow?: end|both, color?, path?: smooth|step|straight|bezier, fromSide?, toSide?: top|right|bottom|left}. Joins nodes, not groups.
-- update: change a node or connection. {id, text? title? subtitle? body? label? value? caption? size? bold? color? fill? opacity? shape? kind? pathData? x? y? width? height? parent? (an id, or null to leave a group) style?}. Only fields that apply to that kind of node are accepted.
+- update: change a node or connection. {id, text? title? subtitle? body? label? value? caption? size? bold? color? fill? opacity? shape? customPath? customElements? kind? pathData? x? y? width? height? parent? (an id, or null to leave a group) style?}. Only fields that apply to that kind of node are accepted.
 - move: {ids, dx?, dy?} shift, or {ids, x?, y?} put the selection's top-left there.
 - align: {ids, mode: left|center|right|top|middle|bottom}.
 - distribute: {ids, axis: horizontal|vertical, gap?} even spacing (or a fixed gap).
@@ -377,6 +377,21 @@ By default the result is published and links are returned (publish:false keeps i
               text: { type: 'string', description: 'text: the text (may be empty).' },
               title: { type: 'string', description: 'card / note: the title. Empty = a blank card to write in.' },
               subtitle: { type: 'string' },
+              customPath: { type: 'string', maxLength: 1600, pattern: '^[\\s,0-9.+\\-MmLlHhVvCcSsQqTtAaZz]+$', description: 'card: custom connected-node silhouette, normalized 100×100 SVG path.' },
+              customElements: {
+                type: 'array', maxItems: 32, description: 'card: vector and text layers inside a custom node; x/y/width/height are 0..100 percentages, drawn in array order.',
+                items: {
+                  type: 'object', required: ['kind', 'x', 'y', 'width', 'height'],
+                  properties: {
+                    kind: { type: 'string', enum: ['path', 'rect', 'circle', 'line', 'text'] },
+                    x: { type: 'number', minimum: 0, maximum: 100 }, y: { type: 'number', minimum: 0, maximum: 100 },
+                    width: { type: 'number', minimum: 0, maximum: 100 }, height: { type: 'number', minimum: 0, maximum: 100 },
+                    pathData: { type: 'string', maxLength: 1600, pattern: '^[\\s,0-9.+\\-MmLlHhVvCcSsQqTtAaZz]+$' },
+                    text: { type: 'string', maxLength: 300 }, color: { type: 'string' }, fill: { type: 'string' }, stroke: { type: 'string' },
+                    strokeWidth: { type: 'number', minimum: 0, maximum: 12 }, fontSize: { type: 'number', minimum: 8, maximum: 48 }, bold: { type: 'boolean' },
+                  },
+                },
+              },
               body: { type: 'string', description: 'note: longer text.' },
               label: { type: 'string', description: 'component / group / connect label; stat: what the value measures.' },
               kind: { type: 'string', enum: ['rectangle', 'circle', 'line', 'arrow', 'path'], description: 'shape: rectangle (default), circle, line, arrow, or path for a custom silhouette.' },

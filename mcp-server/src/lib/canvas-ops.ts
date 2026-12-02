@@ -140,7 +140,7 @@ const HAS_SIZE_FIELDS = new Set(['width', 'height']);
 /** What `update` may set on each kind of node (anything else is an error, not a silent no-op). */
 const UPDATABLE: Record<string, ReadonlySet<string>> = {
   textLabelNode: new Set(['text', 'size', 'bold', 'color', 'x', 'y', 'parent', 'width', 'height']),
-  shapeNode: new Set(['title', 'subtitle', 'color', 'fill', 'shape', 'x', 'y', 'width', 'height', 'parent']),
+  shapeNode: new Set(['title', 'subtitle', 'color', 'fill', 'shape', 'customPath', 'customElements', 'x', 'y', 'width', 'height', 'parent']),
   annotationNode: new Set(['title', 'body', 'x', 'y', 'width', 'height', 'parent']),
   systemNode: new Set(['label', 'title', 'subtitle', 'color', 'x', 'y', 'width', 'height', 'parent']),
   groupNode: new Set(['label', 'color', 'x', 'y', 'width', 'height', 'parent']),
@@ -252,6 +252,8 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             label: op.title ?? '',
             ...(op.subtitle ? { subtitle: op.subtitle, sublabel: op.subtitle } : {}),
             shape: shape === 'rectangle' ? 'rounded-rectangle' : shape,
+            ...(op.customPath ? { customPath: op.customPath } : {}),
+            ...(op.customElements ? { customElements: op.customElements } : {}),
             category: 'Compute',
             nodeWidth: width,
             nodeHeight: height,
@@ -482,6 +484,8 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             if (op.color) { data.color = op.color; data.strokeColor = op.color; data.accentColor = op.color; }
             if (op.fill) data.fillColor = op.fill;
             if (op.shape) data.shape = op.shape === 'rectangle' ? 'rounded-rectangle' : op.shape;
+            if (op.customPath !== undefined) data.customPath = op.customPath;
+            if (op.customElements !== undefined) data.customElements = op.customElements;
           } else if (n.type === 'annotationNode') {
             if (op.title !== undefined) data.title = op.title;
             if (op.body !== undefined) data.body = op.body;

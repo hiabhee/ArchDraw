@@ -237,6 +237,15 @@ const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'colors are #rrggbb');
 const TextSizeEnum = z.enum(['small', 'medium', 'large', 'heading']);
 const SideEnum = z.enum(['top', 'right', 'bottom', 'left']);
 const FreeText = z.string().max(4000);
+const UnitCoord = z.number().finite().min(0).max(100);
+const CustomElementBase = { x: UnitCoord, y: UnitCoord, width: UnitCoord, height: UnitCoord };
+const CustomElementSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('path'), ...CustomElementBase, pathData: z.string().min(1).max(1600).regex(/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/), fill: Hex.optional(), stroke: Hex.optional(), strokeWidth: z.number().finite().min(0).max(12).optional() }),
+  z.object({ kind: z.literal('rect'), ...CustomElementBase, fill: Hex.optional(), stroke: Hex.optional(), strokeWidth: z.number().finite().min(0).max(12).optional() }),
+  z.object({ kind: z.literal('circle'), ...CustomElementBase, fill: Hex.optional(), stroke: Hex.optional(), strokeWidth: z.number().finite().min(0).max(12).optional() }),
+  z.object({ kind: z.literal('line'), ...CustomElementBase, stroke: Hex.optional(), strokeWidth: z.number().finite().min(0).max(12).optional() }),
+  z.object({ kind: z.literal('text'), ...CustomElementBase, text: z.string().max(300), color: Hex.optional(), fontSize: z.number().finite().min(8).max(48).optional(), bold: z.boolean().optional() }),
+]);
 
 export const CARD_SHAPES = [
   'rounded-rectangle', 'rectangle', 'diamond', 'circle', 'cylinder', 'hexagon', 'cloud',
@@ -265,6 +274,8 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
     title: FreeText.optional().describe('Text on the card. Leave empty for a blank card the user can click and write in.'),
     subtitle: FreeText.optional().describe('Smaller second line under the title.'),
     shape: z.enum(CARD_SHAPES).optional().describe('Silhouette; default rounded-rectangle. diamond = decision, cylinder = database, cloud = external service, actor = person.'),
+    customPath: z.string().max(1600).regex(/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/).optional().describe('Optional custom connected-node silhouette in normalized 100×100 SVG path coordinates.'),
+    customElements: z.array(CustomElementSchema).max(32).optional().describe('Optional vector layers and text inside the node. Coordinates are percentages (0..100) of the node box; layers draw in array order.'),
     width: Length.optional(),
     height: Length.optional(),
     color: Hex.optional().describe('Outline and accent color.'),
@@ -369,6 +380,8 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
     color: Hex.optional().describe('Accent / outline (shape: its outline or line ink).'),
     fill: Hex.optional(),
     shape: z.enum(CARD_SHAPES).optional(),
+    customPath: z.string().max(1600).regex(/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/).optional(),
+    customElements: z.array(CustomElementSchema).max(32).optional(),
     pathData: z.string().max(1600).regex(/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/).optional(),
     x: Coord.optional(),
     y: Coord.optional(),

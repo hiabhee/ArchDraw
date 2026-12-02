@@ -66,6 +66,18 @@ describe('decoration and routing', () => {
     expect(svg).toContain('>3x</text>');
   });
 
+  it('exports custom connected node silhouettes and their internal text', () => {
+    const custom = card('custom', 0, 0) as Node;
+    custom.data = {
+      ...custom.data,
+      customPath: 'M 50 0 L 100 100 L 0 100 Z',
+      customElements: [{ kind: 'text', x: 15, y: 35, width: 70, height: 30, text: 'Worker', fontSize: 16 }],
+    };
+    const svg = generatePureSVG([custom], [], false, '#ffffff', 'LR', 'studio-minimal');
+    expect(svg).toContain('M 50 0 L 100 100 L 0 100 Z');
+    expect(svg).toContain('Worker');
+  });
+
   it('raw graphs may carry both kinds', () => {
     expect(checkRawGraph([panel('p', 0, 0, 10, 10), { id: 's', type: 'statNode', position: { x: 0, y: 0 }, data: {} }], [])).toBeNull();
   });

@@ -24,7 +24,7 @@ import { isStudioRenderStyle } from '@/lib/theme/renderStyles';
 import './nodeStyles.css';
 import type { ShapeNodeData } from './shapes/types';
 import { resolveShapeLabelLayout, type ShapeLabelLayout } from './shapes/labelLayout';
-import { Rectangle, Diamond, Circle, Parallelogram } from './shapes/basicShapes';
+import { Rectangle, Diamond, Circle, Parallelogram, CustomShape, CustomLayers } from './shapes/basicShapes';
 import { Cylinder, HorizontalPipeCylinder } from './shapes/cylinders';
 import {
   Hexagon,
@@ -233,6 +233,7 @@ function ShapeNodeComponent({ id, data, selected }: NodeProps<ShapeNodeData>) {
   };
 
   const renderShape = () => {
+    if (data.customPath) return <CustomShape {...shellProps} />;
     if (studio) return <Rectangle {...shellProps} rounded />;
     switch (data.shape) {
       case 'diamond':          return <Diamond {...shellProps} />;
@@ -266,6 +267,7 @@ function ShapeNodeComponent({ id, data, selected }: NodeProps<ShapeNodeData>) {
   return (
     <>
       {renderShape()}
+      {!data.customPath && data.customElements?.length ? <CustomLayers {...shellProps} /> : null}
       <LiveActivityBadge nodeId={id} />
     </>
   );
