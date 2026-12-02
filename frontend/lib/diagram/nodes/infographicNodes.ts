@@ -15,7 +15,7 @@ import { toCustomNodeIconName, type CustomNodeIconName } from '@/lib/icons/Custo
 export const DECOR_NODE_TYPE = 'decorNode';
 export const STAT_NODE_TYPE = 'statNode';
 
-export type DecorKind = 'rectangle' | 'circle' | 'line' | 'arrow';
+export type DecorKind = 'rectangle' | 'circle' | 'line' | 'arrow' | 'path';
 
 export interface DecorNodeData {
   kind?: DecorKind;
@@ -32,6 +32,8 @@ export interface DecorNodeData {
   /** Line / arrow ends inside the node box, as fractions (0..1) of its width and height. */
   from?: { x: number; y: number };
   to?: { x: number; y: number };
+  /** SVG path commands in a normalized 100×100 viewBox. Only path command letters and numbers are accepted. */
+  path?: string;
 }
 
 export interface StatNodeData {
@@ -69,9 +71,27 @@ export interface DecorPrimitive {
 
 /** The SVG elements of a shape, in the node's own box (0,0 to width,height). */
 export function decorPrimitives(data: DecorNodeData, width: number, height: number, isDark: boolean): DecorPrimitive[] {
-  const kind: DecorKind = data.kind === 'circle' || data.kind === 'line' || data.kind === 'arrow' ? data.kind : 'rectangle';
+  const kind: DecorKind = data.kind === 'circle' || data.kind === 'line' || data.kind === 'arrow' || data.kind === 'path' ? data.kind : 'rectangle';
   const strokeWidth = clamp(data.strokeWidth, 0, 24, kind === 'line' || kind === 'arrow' ? 3 : 0);
   const dash: Record<string, string> = data.dashed ? { 'stroke-dasharray': `${Math.max(4, strokeWidth * 3)} ${Math.max(4, strokeWidth * 2.5)}` } : {};
+
+  if (kind === 'path') {
+    // Keep SVG markup inert: path data can contain drawing commands only, never attributes or markup.
+    const path = typeof data.path === 'string' && data.path.length <= 1600 && /^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/.test(data.path)
+      ? data.path
+      : '';
+    if (!path) return [];
+    const stroke = hex(data.stroke);
+    return [{
+      tag: 'path',
+      attrs: {
+        d: path,
+        transform: `scale(${r(width / 100)} ${r(height / 100)})`,
+        fill: hex(data.fill) ?? 'none',
+        ...(stroke ? { stroke, 'stroke-width': strokeWidth > 0 ? strokeWidth : 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...dash } : {}),
+      },
+    }];
+  }
 
   if (kind === 'line' || kind === 'arrow') {
     const ink = hex(data.stroke) ?? (isDark ? '#94a3b8' : '#64748b');

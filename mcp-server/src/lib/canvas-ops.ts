@@ -144,7 +144,7 @@ const UPDATABLE: Record<string, ReadonlySet<string>> = {
   annotationNode: new Set(['title', 'body', 'x', 'y', 'width', 'height', 'parent']),
   systemNode: new Set(['label', 'title', 'subtitle', 'color', 'x', 'y', 'width', 'height', 'parent']),
   groupNode: new Set(['label', 'color', 'x', 'y', 'width', 'height', 'parent']),
-  decorNode: new Set(['color', 'fill', 'opacity', 'x', 'y', 'width', 'height', 'parent']),
+  decorNode: new Set(['color', 'fill', 'opacity', 'kind', 'pathData', 'x', 'y', 'width', 'height', 'parent']),
   statNode: new Set(['value', 'label', 'caption', 'color', 'fill', 'x', 'y', 'width', 'height', 'parent']),
   edge: new Set(['label', 'color', 'style']),
 };
@@ -304,10 +304,13 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
         checkParent(index, op.op, op.parent);
         const id = resolveId(index, op.op, op.id, 'shape');
         const kind = op.kind ?? 'rectangle';
+        if (kind === 'path' && (!op.pathData || op.pathData.length > 1600 || !/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/.test(op.pathData))) throw new DrawError(index, op.op, 'a path needs safe SVG path commands (M/L/H/V/C/S/Q/T/A/Z and numbers) in a normalized 100×100 viewBox.');
+        if (kind !== 'path' && op.pathData !== undefined) throw new DrawError(index, op.op, 'pathData is only valid when kind is path.');
         const line = kind === 'line' || kind === 'arrow';
         const style: Record<string, unknown> = {};
         let box: { x: number; y: number; w: number; h: number };
         const data: Record<string, unknown> = { kind };
+        if (kind === 'path') data.path = op.pathData;
         if (line) {
           if (op.x2 === undefined || op.y2 === undefined) throw new DrawError(index, op.op, `a ${kind} needs its end point: x2 and y2.`);
           if (op.width !== undefined || op.height !== undefined) throw new DrawError(index, op.op, `a ${kind} runs from x, y to x2, y2; it takes no width or height.`);
@@ -489,6 +492,8 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             if (op.color) data.stroke = op.color;
             if (op.fill) data.fill = op.fill;
             if (op.opacity !== undefined) data.opacity = op.opacity;
+            if (op.kind !== undefined) data.kind = op.kind;
+            if (op.pathData !== undefined) data.path = op.pathData;
           } else if (n.type === 'statNode') {
             if (op.value !== undefined) data.value = op.value;
             if (op.label !== undefined) data.label = op.label;

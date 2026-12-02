@@ -300,6 +300,12 @@ describe('shape', () => {
     expect(h).toBeGreaterThan(0);
   });
 
+  it('creates scalable custom silhouettes from safe SVG path commands', () => {
+    const r = run([{ op: 'shape', id: 'kite', kind: 'path', x: 20, y: 30, width: 180, height: 120, pathData: 'M 50 0 L 100 60 L 50 100 L 0 60 Z', fill: '#112233', stroke: '#ffffff', strokeWidth: 2 }]);
+    expect(node(r, 'kite')).toMatchObject({ type: 'decorNode', width: 180, height: 120, data: { kind: 'path', path: 'M 50 0 L 100 60 L 50 100 L 0 60 Z', fill: '#112233', stroke: '#ffffff' } });
+    expect(() => run([{ op: 'shape', kind: 'path', x: 0, y: 0, pathData: '<script>alert(1)</script>' }])).toThrow(/safe SVG path/);
+  });
+
   it('asks for the end of a line, and refuses a size on it', () => {
     expect(() => run([{ op: 'shape', kind: 'line', x: 0, y: 0 }])).toThrow(/x2 and y2/);
     expect(() => run([{ op: 'shape', kind: 'line', x: 0, y: 0, x2: 10, y2: 10, width: 50 }])).toThrow(/no width/);
@@ -315,6 +321,8 @@ describe('shape', () => {
 
   it('is accepted by the schema', () => {
     expect(DrawOpSchema.safeParse({ op: 'shape', kind: 'circle', x: 0, y: 0, width: 80, height: 80, fill: '#ffffff' }).success).toBe(true);
+    expect(DrawOpSchema.safeParse({ op: 'shape', kind: 'path', x: 0, y: 0, pathData: 'M 50 0 L 100 100 Z' }).success).toBe(true);
+    expect(DrawOpSchema.safeParse({ op: 'shape', kind: 'path', x: 0, y: 0, pathData: 'M 0 0 <script>' }).success).toBe(false);
     expect(DrawOpSchema.safeParse({ op: 'shape', kind: 'blob', x: 0, y: 0 }).success).toBe(false);
   });
 });

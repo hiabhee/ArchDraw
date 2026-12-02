@@ -21,6 +21,11 @@ describe('decorPrimitives', () => {
     const [rect] = decorPrimitives({ kind: 'rectangle', fill: 'url(javascript:x)' }, 10, 10, false);
     expect(String(rect.attrs.fill)).toMatch(/^#[0-9a-f]{6}$/i);
   });
+
+  it('scales custom path silhouettes from the normalized viewBox and rejects markup', () => {
+    expect(decorPrimitives({ kind: 'path', path: 'M 50 0 L 100 100 Z', fill: '#123456', stroke: '#ffffff' }, 200, 120, false)[0]).toMatchObject({ tag: 'path', attrs: { d: 'M 50 0 L 100 100 Z', transform: 'scale(2 1.2)', fill: '#123456', stroke: '#ffffff' } });
+    expect(decorPrimitives({ kind: 'path', path: 'M 0 0 <script>' }, 200, 100, false)).toEqual([]);
+  });
 });
 
 describe('statNode', () => {
