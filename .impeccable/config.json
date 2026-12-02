@@ -78,6 +78,24 @@
         ],
         "createdAt": "2026-11-22T07:09:08.880Z",
         "reason": "Agent: the SVG path animates its painted stroke thickness on hover and selection with stroke-width. The path geometry and layout stay fixed."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "frontend/components/canvas/nodes/nodeStyles.css"
+        ],
+        "createdAt": "2026-12-02T15:01:47.028Z",
+        "reason": "The project uses these borders as interior geometry for miniature database, topic, and route illustrations; they are not accent borders on UI cards."
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "frontend/components/canvas/nodes/nodeStyles.css"
+        ],
+        "createdAt": "2026-12-02T15:02:13.966Z",
+        "reason": "The thick top edge forms the rim on a miniature database cylinder illustration, not a rounded UI card border."
       }
     ]
   }
