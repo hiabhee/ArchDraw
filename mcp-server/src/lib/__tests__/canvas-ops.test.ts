@@ -50,6 +50,18 @@ describe('card', () => {
     expect(r.nodes[0].data).toMatchObject({ label: 'Decide', subtitle: 'yes / no', shape: 'diamond', strokeColor: '#3b82f6', fillColor: '#0f172a' });
   });
 
+  it('supports a custom connected silhouette and layered text/vector content', () => {
+    const customPath = 'M 50 0 L 100 100 L 0 100 Z';
+    const customElements = [
+      { kind: 'circle' as const, x: 8, y: 8, width: 18, height: 18, fill: '#ffffff' },
+      { kind: 'text' as const, x: 20, y: 35, width: 60, height: 25, text: 'Worker', fontSize: 16, bold: true },
+    ];
+    const r = run([{ op: 'card', id: 'worker', x: 0, y: 0, title: '', customPath, customElements }]);
+    expect(node(r, 'worker').data).toMatchObject({ customPath, customElements });
+    expect(DrawOpSchema.safeParse({ op: 'card', x: 0, y: 0, customPath, customElements }).success).toBe(true);
+    expect(DrawOpSchema.safeParse({ op: 'card', x: 0, y: 0, customElements: [{ kind: 'path', x: 0, y: 0, width: 100, height: 100, pathData: '<script>' }] }).success).toBe(false);
+  });
+
   it('maps rectangle to the rounded card the editor draws', () => {
     expect(run([{ op: 'card', x: 0, y: 0, shape: 'rectangle' }]).nodes[0].data.shape).toBe('rounded-rectangle');
   });

@@ -8,6 +8,7 @@ import {
 } from '@/lib/theme/stylingConstants';
 import { resolveCylinderAxis } from '@/lib/diagram/nodes/cylinderAxis';
 import { semanticShapeBodySvg } from '@/lib/diagram/nodes/shapeSilhouetteSvg';
+import { customNodePrimitives } from '@/lib/diagram/nodes/customNodeVisuals';
 import { resolveTextLabelColor, TEXT_LABEL_FONT_SIZE, TEXT_LABEL_FONT_WEIGHT, TEXT_LABEL_LINE_HEIGHT, wrapTextLabel } from '@/lib/diagram/nodes/textSizing';
 import { getShapePrimitives } from '@/lib/theme/shapeGeometry';
 import { Fragment, isValidElement, type ReactNode } from 'react';
@@ -738,7 +739,12 @@ export function renderShapeNode(
   };
 
   let body = '';
-  switch (shape) {
+  if (shapeData.customPath) {
+    body = customNodePrimitives(shapeData.customPath, shapeData.customElements, W, H, surface.fill, surface.stroke, titleColor, surface.strokeWidth)
+      .map((p) => `<${p.tag}${Object.entries(p.attrs).map(([k, v]) => ` ${k}="${escapeXml(String(v))}"`).join('')}>${p.text ? escapeXml(p.text) : ''}</${p.tag}>`)
+      .join('');
+  }
+  if (!shapeData.customPath) switch (shape) {
     case 'diamond':
     case 'circle':
     case 'parallelogram':
@@ -761,6 +767,11 @@ export function renderShapeNode(
       const rounded = shape === 'rounded-rectangle';
       body = renderBody(getShapePrimitives(rounded ? 'rounded-rectangle' : 'rectangle', W, H));
     }
+  }
+  if (!shapeData.customPath && shapeData.customElements?.length) {
+    body += customNodePrimitives(undefined, shapeData.customElements, W, H, surface.fill, surface.stroke, titleColor, surface.strokeWidth)
+      .map((p) => `<${p.tag}${Object.entries(p.attrs).map(([k, v]) => ` ${k}="${escapeXml(String(v))}"`).join('')}>${p.text ? escapeXml(p.text) : ''}</${p.tag}>`)
+      .join('');
   }
 
   const brutal = renderStyleId === 'neubrutalism';

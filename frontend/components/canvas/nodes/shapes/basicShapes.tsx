@@ -1,6 +1,8 @@
 'use client';
 
 import { getShapePrimitives } from '@/lib/theme/shapeGeometry';
+import { createElement } from 'react';
+import { customNodePrimitives } from '@/lib/diagram/nodes/customNodeVisuals';
 import { diamondClipPath } from '@/lib/diagram/nodes/shapeTextLayout';
 import {
   Backplates,
@@ -14,6 +16,33 @@ import {
   sketchSeed,
   type ShapeShellProps,
 } from './shapeShell';
+
+export function CustomShape(props: ShapeShellProps) {
+  const { id, data, selected, backplates, isDark, styles, width, height, labelMaxWidth, sketch, brutal, studio } = props;
+  const color = data.accentColor ?? data.color ?? '#0f766e';
+  const surface = resolveShapeSurface(isDark, styles, selected, color, sketch, brutal, data.fillColor, data.strokeColor);
+  const primitives = customNodePrimitives(data.customPath, data.customElements, width, height, surface.fill, surface.stroke, styles.titleColor, surface.strokeWidth);
+  const body = primitives.map((p, i) => createElement(p.tag, { key: i, ...Object.fromEntries(Object.entries(p.attrs).map(([k, v]) => [k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()), v])) }, p.text));
+  return (
+    <div className="shape-node" style={{ width, height, position: 'relative', zIndex: 2 }}>
+      {backplates.length > 0 && <div style={{ position: 'absolute', inset: 0, borderRadius: 12, boxShadow: backplates.map((b) => `0 0 0 1px ${b.color}`).join(', ') }} />}
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ position: 'absolute', inset: 0, overflow: 'visible', filter: surface.dropShadow }} aria-hidden>{body}</svg>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Label data={data} color={color} nodeId={id} width={width} height={height} maxWidth={labelMaxWidth} shape={data.shape} studio={studio} selected={selected} isDark={isDark} />
+      </div>
+      <Handles color={color} nodeId={id} />
+    </div>
+  );
+}
+
+export function CustomLayers(props: ShapeShellProps) {
+  const { data, selected, isDark, styles, width, height, sketch, brutal } = props;
+  const color = data.accentColor ?? data.color ?? '#0f766e';
+  const surface = resolveShapeSurface(isDark, styles, selected, color, sketch, brutal, data.fillColor, data.strokeColor);
+  const primitives = customNodePrimitives(undefined, data.customElements, width, height, surface.fill, surface.stroke, styles.titleColor, surface.strokeWidth);
+  const body = primitives.map((p, i) => createElement(p.tag, { key: i, ...Object.fromEntries(Object.entries(p.attrs).map(([k, v]) => [k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()), v])) }, p.text));
+  return <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }} aria-hidden>{body}</svg>;
+}
 
 export function Rectangle({ id, data, selected, rounded, backplates, isDark, styles, width, height, labelMaxWidth, sketch, brutal, studio, metallic }: ShapeShellProps & { rounded: boolean }) {
   const color = data.accentColor ?? data.color ?? '#0f766e';

@@ -30,6 +30,8 @@ export interface SystemNodeRenderData {
 }
 
 export interface ShapeNodeData extends NodeData {
+  customPath?: string;
+  customElements?: import('@/lib/diagram/nodes/customNodeVisuals').CustomNodeElement[];
   shape?: string;
   sublabel?: string;
   accentColor?: string;
