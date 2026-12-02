@@ -68,11 +68,11 @@ function lines(text: string | undefined): string[] {
   return String(text ?? '').split(/\n/).filter(Boolean);
 }
 
-export function estimateText(text: string, size = 'medium'): { width: number; height: number } {
+export function estimateText(text: string, size = 'medium', requestedWidth?: number): { width: number; height: number } {
   const font = TEXT_FONT[size] ?? 32;
   const rows = (text || 'Text').split('\n');
   const longest = Math.max(1, ...rows.map(row => row.length));
-  const width = Math.min(560, Math.max(60, Math.round(longest * font * AVG_CHAR + 16)));
+  const width = requestedWidth ?? Math.min(560, Math.max(60, Math.round(longest * font * AVG_CHAR + 16)));
   const columns = Math.max(1, Math.floor((width - 8) / (font * AVG_CHAR)));
   let rowCount = 0;
   for (const row of rows) {
@@ -228,9 +228,9 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
         checkParent(index, op.op, op.parent);
         const id = resolveId(index, op.op, op.id, 'text');
         const size = op.size ?? 'medium';
-        const dims = estimateText(op.text, size);
+        const dims = estimateText(op.text, size, op.width);
         const node: CanvasNode = {
-          id, type: 'textLabelNode', position: { x: 0, y: 0 }, width: dims.width, height: dims.height, zIndex: 2,
+          id, type: 'textLabelNode', position: { x: 0, y: 0 }, width: dims.width, height: op.height ?? dims.height, zIndex: 2,
           data: { text: op.text, fontSize: size, ...(op.bold !== undefined ? { bold: op.bold } : {}), ...(op.color ? { color: op.color } : {}) },
         };
         place(node, op.x, op.y, op.parent);

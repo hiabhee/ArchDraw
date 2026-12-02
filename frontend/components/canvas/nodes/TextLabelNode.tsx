@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useCallback, useEffect, useRef, useState, useMemo, useLayoutEffect } from 'react';
-import { NodeProps, NodeToolbar, Position, useUpdateNodeInternals } from 'reactflow';
+import { NodeProps, NodeToolbar, Position, useStore, useUpdateNodeInternals } from 'reactflow';
 import { Trash2 } from 'lucide-react';
 import { NodeHandles } from '@/components/canvas/nodes/NodeHandles';
 import { useCanvasView } from '@/lib/diagram/canvas/CanvasHostContext';
@@ -134,6 +134,8 @@ function TextLabelStyleBar({ size, bold, color, onSize, onBold, onColor, onDelet
 
 function TextLabelNodeComponent({ id, data, selected }: NodeProps<TextLabelNodeData>) {
   const updateNodeInternals = useUpdateNodeInternals();
+  const nodeWidth = useStore((state) => state.nodeInternals.get(id)?.width);
+  const nodeHeight = useStore((state) => state.nodeInternals.get(id)?.height);
   const { isDark } = useCanvasTheme();
   const resolvedText = resolveTextLabelContent(data);
   const textColor = resolveTextLabelColor(data.color, isDark);
@@ -153,6 +155,7 @@ function TextLabelNodeComponent({ id, data, selected }: NodeProps<TextLabelNodeD
 
   const fontSize = TEXT_LABEL_FONT_SIZE[currentSize];
   const fontWeight = isBold ? 700 : TEXT_LABEL_FONT_WEIGHT[currentSize];
+  const estimatedSize = estimateTextNodeSize(resolvedText || 'Text', currentSize);
 
   const SIZE_ORDER: TextSize[] = useMemo(() => ['small', 'medium', 'large', 'heading'], []);
 
@@ -349,8 +352,9 @@ function TextLabelNodeComponent({ id, data, selected }: NodeProps<TextLabelNodeD
       style={{
         position: 'relative',
         minWidth: 60,
-        width: 'fit-content',
-        height: 'fit-content',
+        width: nodeWidth ?? estimatedSize.width,
+        minHeight: nodeHeight ?? estimatedSize.height,
+        boxSizing: 'border-box',
       }}
       onDoubleClick={startEdit}
       className={`text-label-node${selected && !editing ? ' rounded-md ring-1 ring-brand/50' : ''}`}
@@ -494,6 +498,8 @@ function TextLabelNodeComponent({ id, data, selected }: NodeProps<TextLabelNodeD
             overflowWrap: 'anywhere',
             cursor: 'default',
             display: 'block',
+            width: '100%',
+            boxSizing: 'border-box',
             padding: '4px',
             userSelect: 'none',
           }}

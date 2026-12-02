@@ -15,6 +15,7 @@ import { fetchWithTimeout, getApiBase, runWithMcpContext, type McpRequestContext
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { updateDiagram } from './tools/update-diagram.js';
 import { drawOnCanvas } from './tools/draw-on-canvas.js';
+import { describeCanvas, publishCanvas } from './tools/draw-on-canvas.js';
 import { layoutDiagram } from './tools/layout-diagram.js';
 import {
   GenerateDiagramInputSchema,
@@ -114,6 +115,7 @@ Use structured nodes and edges only if already supplied. Keep workingSessionId f
           description: 'Set RIGHT or DOWN when the user requires that orientation. Match the Mermaid header. Omit to let ArchDraw fit the diagram.',
         },
         label: { type: 'string', description: 'Diagram title' },
+        appendToCanvas: { type: 'boolean', description: 'Lay this Mermaid diagram out and place it beside the existing diagram in the same working session. Requires an existing diagram. Use draw_on_canvas for text, shapes, notes, stats, and panels.' },
         diagramDescription: { type: 'string', description: 'One-sentence description of what this architecture does' },
         userPrompt: { type: 'string', description: 'The user\'s original request verbatim. Subtitle content must reflect any tech stack/services the user named.' },
         techStack: { type: 'array', items: { type: 'string' }, description: 'Explicit technologies/services extracted from the prompt (e.g. ["Next.js", "PostgreSQL 15"]).' },
@@ -331,7 +333,7 @@ HOW IT WORKS
 - It works on the current diagram (workingSessionId), including one made by generate_diagram or apply_template. For a NEW canvas start with {"op":"clear"} (or omit workingSessionId on a hosted server). The reply lists every node's position and size ("canvas") and the overall "bounds": use them to place the next things.
 
 OPERATIONS (field "op")
-- text: free text. {text, x, y, size?: small|medium|large|heading, bold?, color?, parent?}. text may be "" (a blank text box).
+- text: free text. {text, x, y, size?: small|medium|large|heading, width?, height?, bold?, color?, parent?}. Set width to the available column width; use a wide box for a one-line infographic title. text may be "" (a blank text box).
 - card: a card or shape, the "empty card to write in". {x, y, title?, subtitle?, shape?, width?, height?, color?, fill?, parent?}. Leave title empty for a blank card the user clicks to write in. shape: ${CARD_SHAPES.join(' | ')}.
 - note: a sticky text block. {x, y, title?, body?, titleSize?, bodySize?, width?, height?, parent?}. For longer writing.
 - component: an architecture component. {x, y, label, subtitle?, tier?, icon?, status?, width?, height?, parent?}.
@@ -370,8 +372,8 @@ By default the result is published and links are returned (publish:false keeps i
               y: { type: 'number', description: 'Top edge in canvas px (y grows downward).' },
               dx: { type: 'number', description: 'move: shift right by this many px.' },
               dy: { type: 'number', description: 'move: shift down by this many px.' },
-              width: { type: 'number' },
-              height: { type: 'number' },
+              width: { type: 'number', description: 'Text: optional box width in px (wide for a one-line title, or the column width). Other operations: object width.' },
+              height: { type: 'number', description: 'Text: optional minimum box height in px. Other operations: object height.' },
               text: { type: 'string', description: 'text: the text (may be empty).' },
               title: { type: 'string', description: 'card / note: the title. Empty = a blank card to write in.' },
               subtitle: { type: 'string' },
@@ -585,13 +587,77 @@ async function dispatchTool(name: string, args: ToolArgs, workingSession: string
   switch (name) {
     case 'generate_diagram': {
       const input = GenerateDiagramInputSchema.parse(args);
-      const result = await generateDiagram(input);
+      const previous = input.appendToCanvas ? getDiagramState(workingSession) : undefined;
+      if (input.appendToCanvas && (!previous || (previous.nodes.length === 0 && previous.edges.length === 0))) {
+        return errorResult('appendToCanvas requires an existing diagram in this working session. Call generate_diagram first.');
+      }
+      const result = await generateDiagram(input.appendToCanvas ? { ...input, publish: false } : input);
       if (result.success) {
+        if (input.appendToCanvas && previous) {
+          const existingIds = new Set([...previous.nodes.map(node => node.id), ...previous.edges.map(edge => edge.id)]);
+          const idMap = new Map<string, string>();
+          for (const node of result.nodes) {
+            let id = node.id;
+            let suffix = 2;
+            while (existingIds.has(id) || idMap.has(id)) id = `${node.id}_${suffix++}`;
+            idMap.set(node.id, id);
+          }
+          for (const edge of result.edges) {
+            let id = edge.id;
+            let suffix = 2;
+            while (existingIds.has(id) || idMap.has(id)) id = `${edge.id}_${suffix++}`;
+            idMap.set(edge.id, id);
+          }
+          const priorCanvas = describeCanvas(previous.nodes as never[]).canvas;
+          const addedCanvas = describeCanvas(result.nodes as never[]).canvas;
+          const priorRight = Math.max(...priorCanvas.map(item => item.x + item.width));
+          const priorTop = Math.min(...priorCanvas.map(item => item.y));
+          const addedLeft = Math.min(...addedCanvas.map(item => item.x));
+          const addedTop = Math.min(...addedCanvas.map(item => item.y));
+          const dx = priorRight + 160 - addedLeft;
+          const dy = priorTop - addedTop;
+          const addedNodes = result.nodes.map(node => {
+            const parentNode = node.parentNode ? idMap.get(node.parentNode) : undefined;
+            return {
+              ...node,
+              id: idMap.get(node.id)!,
+              ...(parentNode ? { parentNode } : {}),
+              position: { x: node.position.x + (node.parentNode ? 0 : dx), y: node.position.y + (node.parentNode ? 0 : dy) },
+            };
+          });
+          const addedEdges = result.edges.map(edge => ({
+            ...edge,
+            id: idMap.get(edge.id)!,
+            source: idMap.get(edge.source) ?? edge.source,
+            target: idMap.get(edge.target) ?? edge.target,
+          }));
+          const nodes = [...previous.nodes, ...addedNodes];
+          const edges = [...previous.edges, ...addedEdges];
+          const { canvas, bounds } = describeCanvas(nodes as never[]);
+          const combined = { success: true, nodes: nodes as never[], edges: edges as never[], steps: [], canvas, bounds, revision: previous.revision };
+          const saved = await publishCanvas(previous, nodes as never[], edges as never[], combined as never, false, {
+            label: input.label ?? previous.label, publish: input.publish !== false, style: DEFAULT_MCP_IMAGE_STYLE,
+          });
+          if (!saved.success) return errorResult(saved.error ?? 'Could not append the diagram.');
+          setDiagramState({ ...previous, nodes, edges, sessionId: saved.sessionId ?? previous.sessionId, updateToken: saved.updateToken ?? previous.updateToken, revision: saved.revision, label: input.label ?? previous.label }, workingSession);
+          result.nodes = nodes;
+          result.edges = edges;
+          result.sessionId = saved.sessionId;
+          result.diagramUrl = saved.diagramUrl;
+          result.shareUrl = saved.shareUrl;
+          result.linkError = saved.linkError;
+          result.previewSvg = saved.previewSvg;
+          result.metadata.nodeCount = nodes.filter(node => !node.data?.isGroup).length;
+          result.metadata.groupCount = nodes.filter(node => node.data?.isGroup).length;
+          result.metadata.edgeCount = edges.length;
+        }
+        else {
         setDiagramState({
           nodes: result.nodes, edges: result.edges, sessionId: result.sessionId, updateToken: result.updateToken,
           label: input.label || 'ArchDraw diagram',
           direction: result.metadata.direction === 'DOWN' || result.metadata.direction === 'UP' ? 'TD' : 'LR',
         }, workingSession);
+        }
       }
       const structuredContent = {
         success: result.success,

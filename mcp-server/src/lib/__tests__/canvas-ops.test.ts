@@ -22,6 +22,12 @@ describe('text', () => {
     expect(r.nodes[0].height).toBeGreaterThanOrEqual(200);
   });
 
+  it('honors an explicit width for one-line infographic headings', () => {
+    const r = run([{ op: 'text', id: 'title', text: 'Pretraining vs Post-training', x: 24, y: 20, size: 'heading', width: 1500 }]);
+    expect(r.nodes[0].width).toBe(1500);
+    expect(r.nodes[0].height).toBeLessThan(140);
+  });
+
   it('allows an empty text box to be filled in later', () => {
     const r = run([{ op: 'text', text: '', x: 0, y: 0 }]);
     expect(r.nodes[0].data.text).toBe('');

@@ -22,10 +22,11 @@ describe('opening a saved Studio diagram', () => {
     const recovered = await recoverMcpLayout(nodes, [], 'TD');
     const group = recovered.nodes.find(node => node.id === 'context')!;
     const child = recovered.nodes.find(node => node.id === 'prompt_cache')!;
+    const groupHeight = group.height ?? 0;
 
     expect(group.position.y).toBeLessThan(100);
     expect(child.position.y).toBeGreaterThanOrEqual(48);
-    expect(child.position.y + 80).toBeLessThanOrEqual(group.height - 28);
+    expect(child.position.y + 80).toBeLessThanOrEqual(groupHeight - 28);
   });
 
   it('repairs the overlapping family-tree layout and routes each generation top down', async () => {
