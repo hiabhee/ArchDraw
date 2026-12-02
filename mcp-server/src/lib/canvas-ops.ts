@@ -68,11 +68,11 @@ function lines(text: string | undefined): string[] {
   return String(text ?? '').split(/\n/).filter(Boolean);
 }
 
-export function estimateText(text: string, size = 'medium'): { width: number; height: number } {
+export function estimateText(text: string, size = 'medium', requestedWidth?: number): { width: number; height: number } {
   const font = TEXT_FONT[size] ?? 32;
   const rows = (text || 'Text').split('\n');
   const longest = Math.max(1, ...rows.map(row => row.length));
-  const width = Math.min(560, Math.max(60, Math.round(longest * font * AVG_CHAR + 16)));
+  const width = requestedWidth ?? Math.min(560, Math.max(60, Math.round(longest * font * AVG_CHAR + 16)));
   const columns = Math.max(1, Math.floor((width - 8) / (font * AVG_CHAR)));
   let rowCount = 0;
   for (const row of rows) {
@@ -140,11 +140,11 @@ const HAS_SIZE_FIELDS = new Set(['width', 'height']);
 /** What `update` may set on each kind of node (anything else is an error, not a silent no-op). */
 const UPDATABLE: Record<string, ReadonlySet<string>> = {
   textLabelNode: new Set(['text', 'size', 'bold', 'color', 'x', 'y', 'parent', 'width', 'height']),
-  shapeNode: new Set(['title', 'subtitle', 'color', 'fill', 'shape', 'x', 'y', 'width', 'height', 'parent']),
+  shapeNode: new Set(['title', 'subtitle', 'color', 'fill', 'shape', 'customPath', 'customElements', 'x', 'y', 'width', 'height', 'parent']),
   annotationNode: new Set(['title', 'body', 'x', 'y', 'width', 'height', 'parent']),
   systemNode: new Set(['label', 'title', 'subtitle', 'color', 'x', 'y', 'width', 'height', 'parent']),
   groupNode: new Set(['label', 'color', 'x', 'y', 'width', 'height', 'parent']),
-  decorNode: new Set(['color', 'fill', 'opacity', 'x', 'y', 'width', 'height', 'parent']),
+  decorNode: new Set(['color', 'fill', 'opacity', 'kind', 'pathData', 'x', 'y', 'width', 'height', 'parent']),
   statNode: new Set(['value', 'label', 'caption', 'color', 'fill', 'x', 'y', 'width', 'height', 'parent']),
   edge: new Set(['label', 'color', 'style']),
 };
@@ -228,9 +228,9 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
         checkParent(index, op.op, op.parent);
         const id = resolveId(index, op.op, op.id, 'text');
         const size = op.size ?? 'medium';
-        const dims = estimateText(op.text, size);
+        const dims = estimateText(op.text, size, op.width);
         const node: CanvasNode = {
-          id, type: 'textLabelNode', position: { x: 0, y: 0 }, width: dims.width, height: dims.height, zIndex: 2,
+          id, type: 'textLabelNode', position: { x: 0, y: 0 }, width: dims.width, height: op.height ?? dims.height, zIndex: 2,
           data: { text: op.text, fontSize: size, ...(op.bold !== undefined ? { bold: op.bold } : {}), ...(op.color ? { color: op.color } : {}) },
         };
         place(node, op.x, op.y, op.parent);
@@ -252,6 +252,8 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             label: op.title ?? '',
             ...(op.subtitle ? { subtitle: op.subtitle, sublabel: op.subtitle } : {}),
             shape: shape === 'rectangle' ? 'rounded-rectangle' : shape,
+            ...(op.customPath ? { customPath: op.customPath } : {}),
+            ...(op.customElements ? { customElements: op.customElements } : {}),
             category: 'Compute',
             nodeWidth: width,
             nodeHeight: height,
@@ -304,10 +306,13 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
         checkParent(index, op.op, op.parent);
         const id = resolveId(index, op.op, op.id, 'shape');
         const kind = op.kind ?? 'rectangle';
+        if (kind === 'path' && (!op.pathData || op.pathData.length > 1600 || !/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/.test(op.pathData))) throw new DrawError(index, op.op, 'a path needs safe SVG path commands (M/L/H/V/C/S/Q/T/A/Z and numbers) in a normalized 100×100 viewBox.');
+        if (kind !== 'path' && op.pathData !== undefined) throw new DrawError(index, op.op, 'pathData is only valid when kind is path.');
         const line = kind === 'line' || kind === 'arrow';
         const style: Record<string, unknown> = {};
         let box: { x: number; y: number; w: number; h: number };
         const data: Record<string, unknown> = { kind };
+        if (kind === 'path') data.path = op.pathData;
         if (line) {
           if (op.x2 === undefined || op.y2 === undefined) throw new DrawError(index, op.op, `a ${kind} needs its end point: x2 and y2.`);
           if (op.width !== undefined || op.height !== undefined) throw new DrawError(index, op.op, `a ${kind} runs from x, y to x2, y2; it takes no width or height.`);
@@ -479,6 +484,8 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             if (op.color) { data.color = op.color; data.strokeColor = op.color; data.accentColor = op.color; }
             if (op.fill) data.fillColor = op.fill;
             if (op.shape) data.shape = op.shape === 'rectangle' ? 'rounded-rectangle' : op.shape;
+            if (op.customPath !== undefined) data.customPath = op.customPath;
+            if (op.customElements !== undefined) data.customElements = op.customElements;
           } else if (n.type === 'annotationNode') {
             if (op.title !== undefined) data.title = op.title;
             if (op.body !== undefined) data.body = op.body;
@@ -489,6 +496,8 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             if (op.color) data.stroke = op.color;
             if (op.fill) data.fill = op.fill;
             if (op.opacity !== undefined) data.opacity = op.opacity;
+            if (op.kind !== undefined) data.kind = op.kind;
+            if (op.pathData !== undefined) data.path = op.pathData;
           } else if (n.type === 'statNode') {
             if (op.value !== undefined) data.value = op.value;
             if (op.label !== undefined) data.label = op.label;

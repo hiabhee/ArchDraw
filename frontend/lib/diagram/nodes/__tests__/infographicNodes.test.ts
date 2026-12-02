@@ -21,6 +21,11 @@ describe('decorPrimitives', () => {
     const [rect] = decorPrimitives({ kind: 'rectangle', fill: 'url(javascript:x)' }, 10, 10, false);
     expect(String(rect.attrs.fill)).toMatch(/^#[0-9a-f]{6}$/i);
   });
+
+  it('scales custom path silhouettes from the normalized viewBox and rejects markup', () => {
+    expect(decorPrimitives({ kind: 'path', path: 'M 50 0 L 100 100 Z', fill: '#123456', stroke: '#ffffff' }, 200, 120, false)[0]).toMatchObject({ tag: 'path', attrs: { d: 'M 50 0 L 100 100 Z', transform: 'scale(2 1.2)', fill: '#123456', stroke: '#ffffff' } });
+    expect(decorPrimitives({ kind: 'path', path: 'M 0 0 <script>' }, 200, 100, false)).toEqual([]);
+  });
 });
 
 describe('statNode', () => {
@@ -59,6 +64,18 @@ describe('decoration and routing', () => {
     expect(svg.indexOf('<g id="decor">')).toBeLessThan(svg.indexOf('<g id="edges">'));
     expect(svg).toContain('fill="#223344"');
     expect(svg).toContain('>3x</text>');
+  });
+
+  it('exports custom connected node silhouettes and their internal text', () => {
+    const custom = card('custom', 0, 0) as Node;
+    custom.data = {
+      ...custom.data,
+      customPath: 'M 50 0 L 100 100 L 0 100 Z',
+      customElements: [{ kind: 'text', x: 15, y: 35, width: 70, height: 30, text: 'Worker', fontSize: 16 }],
+    };
+    const svg = generatePureSVG([custom], [], false, '#ffffff', 'LR', 'studio-minimal');
+    expect(svg).toContain('M 50 0 L 100 100 L 0 100 Z');
+    expect(svg).toContain('Worker');
   });
 
   it('raw graphs may carry both kinds', () => {

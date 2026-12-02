@@ -15,6 +15,7 @@ import { fetchWithTimeout, getApiBase, runWithMcpContext, type McpRequestContext
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { updateDiagram } from './tools/update-diagram.js';
 import { drawOnCanvas } from './tools/draw-on-canvas.js';
+import { describeCanvas, publishCanvas } from './tools/draw-on-canvas.js';
 import { layoutDiagram } from './tools/layout-diagram.js';
 import {
   GenerateDiagramInputSchema,
@@ -114,6 +115,7 @@ Use structured nodes and edges only if already supplied. Keep workingSessionId f
           description: 'Set RIGHT or DOWN when the user requires that orientation. Match the Mermaid header. Omit to let ArchDraw fit the diagram.',
         },
         label: { type: 'string', description: 'Diagram title' },
+        appendToCanvas: { type: 'boolean', description: 'Lay this Mermaid diagram out and place it beside the existing diagram in the same working session. Requires an existing diagram. Use draw_on_canvas for text, shapes, notes, stats, and panels.' },
         diagramDescription: { type: 'string', description: 'One-sentence description of what this architecture does' },
         userPrompt: { type: 'string', description: 'The user\'s original request verbatim. Subtitle content must reflect any tech stack/services the user named.' },
         techStack: { type: 'array', items: { type: 'string' }, description: 'Explicit technologies/services extracted from the prompt (e.g. ["Next.js", "PostgreSQL 15"]).' },
@@ -331,15 +333,15 @@ HOW IT WORKS
 - It works on the current diagram (workingSessionId), including one made by generate_diagram or apply_template. For a NEW canvas start with {"op":"clear"} (or omit workingSessionId on a hosted server). The reply lists every node's position and size ("canvas") and the overall "bounds": use them to place the next things.
 
 OPERATIONS (field "op")
-- text: free text. {text, x, y, size?: small|medium|large|heading, bold?, color?, parent?}. text may be "" (a blank text box).
-- card: a card or shape, the "empty card to write in". {x, y, title?, subtitle?, shape?, width?, height?, color?, fill?, parent?}. Leave title empty for a blank card the user clicks to write in. shape: ${CARD_SHAPES.join(' | ')}.
+- text: free text. {text, x, y, size?: small|medium|large|heading, width?, height?, bold?, color?, parent?}. Set width to the available column width; use a wide box for a one-line infographic title. text may be "" (a blank text box).
+- card: a connected node with editable title/subtitle and optional body silhouette. {x, y, title?, subtitle?, shape?, customPath?, customElements?, width?, height?, color?, fill?, parent?}. customPath overrides the outer silhouette; customElements adds up to 32 layered path / rect / circle / line / text elements inside it. Their x/y/width/height are 0..100 percentages of the node box; array order is drawing order. Text elements accept text, color, fontSize and bold. shape: ${CARD_SHAPES.join(' | ')}.
 - note: a sticky text block. {x, y, title?, body?, titleSize?, bodySize?, width?, height?, parent?}. For longer writing.
 - component: an architecture component. {x, y, label, subtitle?, tier?, icon?, status?, width?, height?, parent?}.
-- shape: decoration behind everything; connections ignore it. {kind?: rectangle|circle|line|arrow, x, y, width?, height? (rectangle / circle), x2, y2 (line / arrow: the end point), fill?, stroke?, strokeWidth?, radius?, dashed?, opacity?, parent?}. Use rectangles as panels or bands behind a row of cards, circles as badges or step markers, lines as dividers, arrows to point at things. Cards and stats on a panel are not "overlapping". Draw panels FIRST so they sit underneath.
+- shape: decoration behind everything; connections ignore it. {kind?: rectangle|circle|line|arrow|path, x, y, width?, height? (rectangle / circle / path), x2, y2 (line / arrow: the end point), pathData? (custom SVG path in normalized 100×100 coordinates), fill?, stroke?, strokeWidth?, radius?, dashed?, opacity?, parent?}. Use path to invent custom silhouettes; it accepts SVG path commands and numbers only. E.g. kind:path, pathData:"M 50 0 L 100 100 L 0 100 Z". Shapes scale to width and height, and can be moved, resized, recolored, grouped, layered, or removed like other decorations. Cards and stats on a panel are not "overlapping". Draw panels FIRST so they sit underneath.
 - stat: a big-number card. {x, y, value, label?, caption?, icon?, color?, fill?, width?, height?, parent?}. value is short ("99.9%", "3x", "12 ms"); label says what it is ("uptime"); caption adds a line of context. Sized to fit when width/height are omitted. Can be connected like a card.
 - group: a labelled frame. {id?, label?, children?: [ids], color?} wraps the children (sized to fit them), or give x, y, width, height for an empty frame to fill later (put things in with parent, or update parent). Groups cannot be nested.
 - connect: an arrow. {from, to, label?, style?: solid|dashed|thick, arrow?: end|both, color?, path?: smooth|step|straight|bezier, fromSide?, toSide?: top|right|bottom|left}. Joins nodes, not groups.
-- update: change a node or connection. {id, text? title? subtitle? body? label? value? caption? size? bold? color? fill? opacity? shape? x? y? width? height? parent? (an id, or null to leave a group) style?}. Only fields that apply to that kind of node are accepted.
+- update: change a node or connection. {id, text? title? subtitle? body? label? value? caption? size? bold? color? fill? opacity? shape? customPath? customElements? kind? pathData? x? y? width? height? parent? (an id, or null to leave a group) style?}. Only fields that apply to that kind of node are accepted.
 - move: {ids, dx?, dy?} shift, or {ids, x?, y?} put the selection's top-left there.
 - align: {ids, mode: left|center|right|top|middle|bottom}.
 - distribute: {ids, axis: horizontal|vertical, gap?} even spacing (or a fixed gap).
@@ -370,16 +372,32 @@ By default the result is published and links are returned (publish:false keeps i
               y: { type: 'number', description: 'Top edge in canvas px (y grows downward).' },
               dx: { type: 'number', description: 'move: shift right by this many px.' },
               dy: { type: 'number', description: 'move: shift down by this many px.' },
-              width: { type: 'number' },
-              height: { type: 'number' },
+              width: { type: 'number', description: 'Text: optional box width in px (wide for a one-line title, or the column width). Other operations: object width.' },
+              height: { type: 'number', description: 'Text: optional minimum box height in px. Other operations: object height.' },
               text: { type: 'string', description: 'text: the text (may be empty).' },
               title: { type: 'string', description: 'card / note: the title. Empty = a blank card to write in.' },
               subtitle: { type: 'string' },
+              customPath: { type: 'string', maxLength: 1600, pattern: '^[\\s,0-9.+\\-MmLlHhVvCcSsQqTtAaZz]+$', description: 'card: custom connected-node silhouette, normalized 100×100 SVG path.' },
+              customElements: {
+                type: 'array', maxItems: 32, description: 'card: vector and text layers inside a custom node; x/y/width/height are 0..100 percentages, drawn in array order.',
+                items: {
+                  type: 'object', required: ['kind', 'x', 'y', 'width', 'height'],
+                  properties: {
+                    kind: { type: 'string', enum: ['path', 'rect', 'circle', 'line', 'text'] },
+                    x: { type: 'number', minimum: 0, maximum: 100 }, y: { type: 'number', minimum: 0, maximum: 100 },
+                    width: { type: 'number', minimum: 0, maximum: 100 }, height: { type: 'number', minimum: 0, maximum: 100 },
+                    pathData: { type: 'string', maxLength: 1600, pattern: '^[\\s,0-9.+\\-MmLlHhVvCcSsQqTtAaZz]+$' },
+                    text: { type: 'string', maxLength: 300 }, color: { type: 'string' }, fill: { type: 'string' }, stroke: { type: 'string' },
+                    strokeWidth: { type: 'number', minimum: 0, maximum: 12 }, fontSize: { type: 'number', minimum: 8, maximum: 48 }, bold: { type: 'boolean' },
+                  },
+                },
+              },
               body: { type: 'string', description: 'note: longer text.' },
               label: { type: 'string', description: 'component / group / connect label; stat: what the value measures.' },
-              kind: { type: 'string', enum: ['rectangle', 'circle', 'line', 'arrow'], description: 'shape: rectangle (default), circle, line or arrow.' },
+              kind: { type: 'string', enum: ['rectangle', 'circle', 'line', 'arrow', 'path'], description: 'shape: rectangle (default), circle, line, arrow, or path for a custom silhouette.' },
               x2: { type: 'number', description: 'shape line / arrow: end x.' },
               y2: { type: 'number', description: 'shape line / arrow: end y.' },
+              pathData: { type: 'string', maxLength: 1600, pattern: '^[\\s,0-9.+\\-MmLlHhVvCcSsQqTtAaZz]+$', description: 'shape path: SVG drawing commands using coordinates in a normalized 100×100 viewBox; scales to width and height.' },
               stroke: { type: 'string', description: 'shape: #rrggbb outline or line ink.' },
               strokeWidth: { type: 'number', description: 'shape: outline / line width (0..24).' },
               radius: { type: 'number', description: 'shape rectangle: corner radius.' },
@@ -585,13 +603,77 @@ async function dispatchTool(name: string, args: ToolArgs, workingSession: string
   switch (name) {
     case 'generate_diagram': {
       const input = GenerateDiagramInputSchema.parse(args);
-      const result = await generateDiagram(input);
+      const previous = input.appendToCanvas ? getDiagramState(workingSession) : undefined;
+      if (input.appendToCanvas && (!previous || (previous.nodes.length === 0 && previous.edges.length === 0))) {
+        return errorResult('appendToCanvas requires an existing diagram in this working session. Call generate_diagram first.');
+      }
+      const result = await generateDiagram(input.appendToCanvas ? { ...input, publish: false } : input);
       if (result.success) {
+        if (input.appendToCanvas && previous) {
+          const existingIds = new Set([...previous.nodes.map(node => node.id), ...previous.edges.map(edge => edge.id)]);
+          const idMap = new Map<string, string>();
+          for (const node of result.nodes) {
+            let id = node.id;
+            let suffix = 2;
+            while (existingIds.has(id) || idMap.has(id)) id = `${node.id}_${suffix++}`;
+            idMap.set(node.id, id);
+          }
+          for (const edge of result.edges) {
+            let id = edge.id;
+            let suffix = 2;
+            while (existingIds.has(id) || idMap.has(id)) id = `${edge.id}_${suffix++}`;
+            idMap.set(edge.id, id);
+          }
+          const priorCanvas = describeCanvas(previous.nodes as never[]).canvas;
+          const addedCanvas = describeCanvas(result.nodes as never[]).canvas;
+          const priorRight = Math.max(...priorCanvas.map(item => item.x + item.width));
+          const priorTop = Math.min(...priorCanvas.map(item => item.y));
+          const addedLeft = Math.min(...addedCanvas.map(item => item.x));
+          const addedTop = Math.min(...addedCanvas.map(item => item.y));
+          const dx = priorRight + 160 - addedLeft;
+          const dy = priorTop - addedTop;
+          const addedNodes = result.nodes.map(node => {
+            const parentNode = node.parentNode ? idMap.get(node.parentNode) : undefined;
+            return {
+              ...node,
+              id: idMap.get(node.id)!,
+              ...(parentNode ? { parentNode } : {}),
+              position: { x: node.position.x + (node.parentNode ? 0 : dx), y: node.position.y + (node.parentNode ? 0 : dy) },
+            };
+          });
+          const addedEdges = result.edges.map(edge => ({
+            ...edge,
+            id: idMap.get(edge.id)!,
+            source: idMap.get(edge.source) ?? edge.source,
+            target: idMap.get(edge.target) ?? edge.target,
+          }));
+          const nodes = [...previous.nodes, ...addedNodes];
+          const edges = [...previous.edges, ...addedEdges];
+          const { canvas, bounds } = describeCanvas(nodes as never[]);
+          const combined = { success: true, nodes: nodes as never[], edges: edges as never[], steps: [], canvas, bounds, revision: previous.revision };
+          const saved = await publishCanvas(previous, nodes as never[], edges as never[], combined as never, false, {
+            label: input.label ?? previous.label, publish: input.publish !== false, style: DEFAULT_MCP_IMAGE_STYLE,
+          });
+          if (!saved.success) return errorResult(saved.error ?? 'Could not append the diagram.');
+          setDiagramState({ ...previous, nodes, edges, sessionId: saved.sessionId ?? previous.sessionId, updateToken: saved.updateToken ?? previous.updateToken, revision: saved.revision, label: input.label ?? previous.label }, workingSession);
+          result.nodes = nodes;
+          result.edges = edges;
+          result.sessionId = saved.sessionId;
+          result.diagramUrl = saved.diagramUrl;
+          result.shareUrl = saved.shareUrl;
+          result.linkError = saved.linkError;
+          result.previewSvg = saved.previewSvg;
+          result.metadata.nodeCount = nodes.filter(node => !node.data?.isGroup).length;
+          result.metadata.groupCount = nodes.filter(node => node.data?.isGroup).length;
+          result.metadata.edgeCount = edges.length;
+        }
+        else {
         setDiagramState({
           nodes: result.nodes, edges: result.edges, sessionId: result.sessionId, updateToken: result.updateToken,
           label: input.label || 'ArchDraw diagram',
           direction: result.metadata.direction === 'DOWN' || result.metadata.direction === 'UP' ? 'TD' : 'LR',
         }, workingSession);
+        }
       }
       const structuredContent = {
         success: result.success,

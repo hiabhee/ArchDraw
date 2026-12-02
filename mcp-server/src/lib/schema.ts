@@ -57,6 +57,7 @@ export const GenerateDiagramInputSchema = z.object({
   ),
   direction: z.enum(['RIGHT', 'DOWN', 'LEFT', 'UP']).optional().describe('Set a direction only when the user requires it. Otherwise ArchDraw can choose a compact direction.'),
   label: z.string().optional().describe('Diagram title shown in the header'),
+  appendToCanvas: z.boolean().optional().describe('Lay this Mermaid diagram out and place it beside the existing diagram in the same working session. Requires an existing diagram; use draw_on_canvas to add labels, shapes, notes, or panels.'),
   diagramDescription: z.string().optional().describe('One-sentence description of what this architecture does. Helps with diagram metadata.'),
   userPrompt: z.string().optional().describe(
     'The original user request/prompt verbatim. CRITICAL: When provided, every node subtitle MUST reflect ' +
@@ -236,6 +237,15 @@ const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'colors are #rrggbb');
 const TextSizeEnum = z.enum(['small', 'medium', 'large', 'heading']);
 const SideEnum = z.enum(['top', 'right', 'bottom', 'left']);
 const FreeText = z.string().max(4000);
+const UnitCoord = z.number().finite().min(0).max(100);
+const CustomElementBase = { x: UnitCoord, y: UnitCoord, width: UnitCoord, height: UnitCoord };
+const CustomElementSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('path'), ...CustomElementBase, pathData: z.string().min(1).max(1600).regex(/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/), fill: Hex.optional(), stroke: Hex.optional(), strokeWidth: z.number().finite().min(0).max(12).optional() }),
+  z.object({ kind: z.literal('rect'), ...CustomElementBase, fill: Hex.optional(), stroke: Hex.optional(), strokeWidth: z.number().finite().min(0).max(12).optional() }),
+  z.object({ kind: z.literal('circle'), ...CustomElementBase, fill: Hex.optional(), stroke: Hex.optional(), strokeWidth: z.number().finite().min(0).max(12).optional() }),
+  z.object({ kind: z.literal('line'), ...CustomElementBase, stroke: Hex.optional(), strokeWidth: z.number().finite().min(0).max(12).optional() }),
+  z.object({ kind: z.literal('text'), ...CustomElementBase, text: z.string().max(300), color: Hex.optional(), fontSize: z.number().finite().min(8).max(48).optional(), bold: z.boolean().optional() }),
+]);
 
 export const CARD_SHAPES = [
   'rounded-rectangle', 'rectangle', 'diamond', 'circle', 'cylinder', 'hexagon', 'cloud',
@@ -251,6 +261,8 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
     text: FreeText.describe('The text. May be empty (a blank text box to fill in) and may contain line breaks.'),
     ...At,
     size: TextSizeEnum.optional().describe('small | medium (default) | large | heading.'),
+    width: Length.optional().describe('Optional text box width in px. Set a wide value for a one-line canvas title or the width of its infographic column.'),
+    height: Length.optional().describe('Optional minimum text box height in px.'),
     bold: z.boolean().optional(),
     color: Hex.optional().describe('Ink color. Omit to follow the light/dark theme.'),
     parent: CanvasId.optional().describe('Group to place it in; x / y are then still canvas coordinates.'),
@@ -262,6 +274,8 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
     title: FreeText.optional().describe('Text on the card. Leave empty for a blank card the user can click and write in.'),
     subtitle: FreeText.optional().describe('Smaller second line under the title.'),
     shape: z.enum(CARD_SHAPES).optional().describe('Silhouette; default rounded-rectangle. diamond = decision, cylinder = database, cloud = external service, actor = person.'),
+    customPath: z.string().max(1600).regex(/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/).optional().describe('Optional custom connected-node silhouette in normalized 100×100 SVG path coordinates.'),
+    customElements: z.array(CustomElementSchema).max(32).optional().describe('Optional vector layers and text inside the node. Coordinates are percentages (0..100) of the node box; layers draw in array order.'),
     width: Length.optional(),
     height: Length.optional(),
     color: Hex.optional().describe('Outline and accent color.'),
@@ -296,12 +310,13 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('shape'),
     id: CanvasId.optional(),
-    kind: z.enum(['rectangle', 'circle', 'line', 'arrow']).optional().describe('rectangle (default): a panel or band behind cards; circle; line: a divider; arrow: a pointer that is not a connection. Shapes sit behind everything and connections ignore them.'),
+    kind: z.enum(['rectangle', 'circle', 'line', 'arrow', 'path']).optional().describe('rectangle (default): a panel or band behind cards; circle; line: a divider; arrow: a pointer; path: a custom SVG silhouette.'),
     ...At,
     width: Length.optional().describe('rectangle / circle: default 240 x 140.'),
     height: Length.optional(),
     x2: Coord.optional().describe('line / arrow: the end point (x, y is the start). Required for line and arrow.'),
     y2: Coord.optional(),
+    pathData: z.string().max(1600).regex(/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/).optional().describe('path only: SVG path commands with coordinates in a normalized 100×100 viewBox, e.g. M 50 0 L 100 100 L 0 100 Z. Scales to width and height. Only drawing commands and numbers are accepted.'),
     fill: Hex.optional().describe('rectangle / circle fill. Omit for a soft panel that follows the light/dark theme.'),
     stroke: Hex.optional().describe('Outline of a rectangle / circle, or the ink of a line / arrow.'),
     strokeWidth: z.number().finite().min(0).max(24).optional().describe('Default 3 for lines and arrows, no outline for panels.'),
@@ -358,12 +373,16 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
     value: z.string().min(1).max(24).optional().describe('stat: the big value.'),
     caption: z.string().max(200).optional().describe('stat: the small text.'),
     opacity: z.number().finite().min(0.05).max(1).optional().describe('shape: opacity.'),
+    kind: z.enum(['rectangle', 'circle', 'line', 'arrow', 'path']).optional(),
     label: FreeText.optional().describe('component / group / edge: the label.'),
     size: TextSizeEnum.optional().describe('text nodes: the size.'),
     bold: z.boolean().optional(),
     color: Hex.optional().describe('Accent / outline (shape: its outline or line ink).'),
     fill: Hex.optional(),
     shape: z.enum(CARD_SHAPES).optional(),
+    customPath: z.string().max(1600).regex(/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/).optional(),
+    customElements: z.array(CustomElementSchema).max(32).optional(),
+    pathData: z.string().max(1600).regex(/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/).optional(),
     x: Coord.optional(),
     y: Coord.optional(),
     width: Length.optional(),

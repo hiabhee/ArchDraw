@@ -4,8 +4,31 @@ import { computeDiagramGeometryPlan, findNodeCollisions } from '../geometry/diag
 import { recoverMcpLayout } from './recoverMcpLayout';
 
 const studio = { renderStyleId: 'studio-minimal', iconMode: 'all' } as const;
+const defaultStudio = { renderStyleId: 'studio-minimal', iconMode: 'off' } as const;
 
 describe('opening a saved Studio diagram', () => {
+  it('expands stale MCP group bounds around children before the no-collision fast path', async () => {
+    const nodes: Node[] = [
+      {
+        id: 'context', type: 'groupNode', position: { x: 50, y: 100 }, width: 320, height: 260,
+        data: { label: 'Context for this turn', groupLabel: 'Context for this turn', isGroup: true },
+      },
+      {
+        id: 'prompt_cache', type: 'systemNode', position: { x: 28, y: -50 }, width: 240, height: 80,
+        parentNode: 'context', data: { label: 'Prompt Cache: reuse stable prefix' },
+      },
+    ];
+
+    const recovered = await recoverMcpLayout(nodes, [], 'TD');
+    const group = recovered.nodes.find(node => node.id === 'context')!;
+    const child = recovered.nodes.find(node => node.id === 'prompt_cache')!;
+    const groupHeight = group.height ?? 0;
+
+    expect(group.position.y).toBeLessThan(100);
+    expect(child.position.y).toBeGreaterThanOrEqual(48);
+    expect(child.position.y + 80).toBeLessThanOrEqual(groupHeight - 28);
+  });
+
   it('repairs the overlapping family-tree layout and routes each generation top down', async () => {
     // Positions from the reported canvas. The saved widths are the old card widths.
     const nodes: Node[] = [
@@ -48,8 +71,8 @@ describe('opening a saved Studio diagram', () => {
     const recovered = await recoverMcpLayout(nodes, edges);
     expect(recovered.direction).toBe('TD');
     expect(recovered.nodes.map(node => node.id).sort()).toEqual(nodes.map(node => node.id).sort());
-    expect(findNodeCollisions(recovered.nodes, studio)).toEqual([]);
-    const plan = computeDiagramGeometryPlan(recovered.nodes, edges, { ...studio, direction: 'TD' });
+    expect(findNodeCollisions(recovered.nodes, defaultStudio)).toEqual([]);
+    const plan = computeDiagramGeometryPlan(recovered.nodes, edges, { ...defaultStudio, direction: 'TD' });
     expect(plan.violations.filter(issue => issue.severity === 'hard')).toEqual([]);
     expect(plan.quality.crossings).toBe(0);
     const fan = relationships.shivaji.map(id => plan.routes.get(id)!);

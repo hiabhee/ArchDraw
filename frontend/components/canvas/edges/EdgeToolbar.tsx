@@ -57,7 +57,7 @@ export function EdgeToolbar({ edgeId, currentLabel, labelX, labelY }: Props) {
   return (
     <EdgeLabelRenderer>
       <div
-        className="flex items-center gap-1 rounded-full border border-border bg-card px-2 py-1 shadow-lg"
+        className="flex items-center gap-1 rounded-lg border border-border bg-popover px-2 py-1 shadow-lg"
         style={{
           position: 'absolute',
           transform: `translate(${labelX}px, ${labelY - 24}px) scale(${labelScale}) translate(-50%, -100%)`,
@@ -77,7 +77,7 @@ export function EdgeToolbar({ edgeId, currentLabel, labelX, labelY }: Props) {
                 if (e.key === 'Enter') handleSaveLabel();
                 if (e.key === 'Escape') handleCancelEdit();
               }}
-              className="w-24 rounded border border-border bg-background px-1.5 py-0.5 text-xs text-foreground"
+              className="w-40 rounded border border-border bg-background px-2 py-1 text-xs text-foreground"
               placeholder="Label..."
             />
             <Button
@@ -108,8 +108,8 @@ export function EdgeToolbar({ edgeId, currentLabel, labelX, labelY }: Props) {
             title="Add or edit label"
           >
             <Edit3 className="w-3 h-3" />
-            <span className="max-w-[100px] truncate text-[10px] text-muted-foreground">
-              {currentLabel || 'Label'}
+            <span className="text-xs text-text-primary">
+              Edit label
             </span>
           </Button>
         )}

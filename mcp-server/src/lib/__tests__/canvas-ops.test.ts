@@ -22,6 +22,12 @@ describe('text', () => {
     expect(r.nodes[0].height).toBeGreaterThanOrEqual(200);
   });
 
+  it('honors an explicit width for one-line infographic headings', () => {
+    const r = run([{ op: 'text', id: 'title', text: 'Pretraining vs Post-training', x: 24, y: 20, size: 'heading', width: 1500 }]);
+    expect(r.nodes[0].width).toBe(1500);
+    expect(r.nodes[0].height).toBeLessThan(140);
+  });
+
   it('allows an empty text box to be filled in later', () => {
     const r = run([{ op: 'text', text: '', x: 0, y: 0 }]);
     expect(r.nodes[0].data.text).toBe('');
@@ -42,6 +48,18 @@ describe('card', () => {
   it('takes a title, subtitle, shape and colours', () => {
     const r = run([{ op: 'card', x: 0, y: 0, title: 'Decide', subtitle: 'yes / no', shape: 'diamond', color: '#3b82f6', fill: '#0f172a' }]);
     expect(r.nodes[0].data).toMatchObject({ label: 'Decide', subtitle: 'yes / no', shape: 'diamond', strokeColor: '#3b82f6', fillColor: '#0f172a' });
+  });
+
+  it('supports a custom connected silhouette and layered text/vector content', () => {
+    const customPath = 'M 50 0 L 100 100 L 0 100 Z';
+    const customElements = [
+      { kind: 'circle' as const, x: 8, y: 8, width: 18, height: 18, fill: '#ffffff' },
+      { kind: 'text' as const, x: 20, y: 35, width: 60, height: 25, text: 'Worker', fontSize: 16, bold: true },
+    ];
+    const r = run([{ op: 'card', id: 'worker', x: 0, y: 0, title: '', customPath, customElements }]);
+    expect(node(r, 'worker').data).toMatchObject({ customPath, customElements });
+    expect(DrawOpSchema.safeParse({ op: 'card', x: 0, y: 0, customPath, customElements }).success).toBe(true);
+    expect(DrawOpSchema.safeParse({ op: 'card', x: 0, y: 0, customElements: [{ kind: 'path', x: 0, y: 0, width: 100, height: 100, pathData: '<script>' }] }).success).toBe(false);
   });
 
   it('maps rectangle to the rounded card the editor draws', () => {
@@ -294,6 +312,12 @@ describe('shape', () => {
     expect(h).toBeGreaterThan(0);
   });
 
+  it('creates scalable custom silhouettes from safe SVG path commands', () => {
+    const r = run([{ op: 'shape', id: 'kite', kind: 'path', x: 20, y: 30, width: 180, height: 120, pathData: 'M 50 0 L 100 60 L 50 100 L 0 60 Z', fill: '#112233', stroke: '#ffffff', strokeWidth: 2 }]);
+    expect(node(r, 'kite')).toMatchObject({ type: 'decorNode', width: 180, height: 120, data: { kind: 'path', path: 'M 50 0 L 100 60 L 50 100 L 0 60 Z', fill: '#112233', stroke: '#ffffff' } });
+    expect(() => run([{ op: 'shape', kind: 'path', x: 0, y: 0, pathData: '<script>alert(1)</script>' }])).toThrow(/safe SVG path/);
+  });
+
   it('asks for the end of a line, and refuses a size on it', () => {
     expect(() => run([{ op: 'shape', kind: 'line', x: 0, y: 0 }])).toThrow(/x2 and y2/);
     expect(() => run([{ op: 'shape', kind: 'line', x: 0, y: 0, x2: 10, y2: 10, width: 50 }])).toThrow(/no width/);
@@ -309,6 +333,8 @@ describe('shape', () => {
 
   it('is accepted by the schema', () => {
     expect(DrawOpSchema.safeParse({ op: 'shape', kind: 'circle', x: 0, y: 0, width: 80, height: 80, fill: '#ffffff' }).success).toBe(true);
+    expect(DrawOpSchema.safeParse({ op: 'shape', kind: 'path', x: 0, y: 0, pathData: 'M 50 0 L 100 100 Z' }).success).toBe(true);
+    expect(DrawOpSchema.safeParse({ op: 'shape', kind: 'path', x: 0, y: 0, pathData: 'M 0 0 <script>' }).success).toBe(false);
     expect(DrawOpSchema.safeParse({ op: 'shape', kind: 'blob', x: 0, y: 0 }).success).toBe(false);
   });
 });

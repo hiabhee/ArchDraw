@@ -1,4 +1,5 @@
 import { type ShapeType } from '@/lib/diagram/nodes/shapeRegistry';
+import type { CustomNodeElement } from '@/lib/diagram/nodes/customNodeVisuals';
 
 export interface ShapeNodeData {
   label: string;
@@ -6,6 +7,9 @@ export interface ShapeNodeData {
   /** Alias of `sublabel` written by planTranslator / buildReactFlow. */
   subtitle?: string;
   shape: ShapeType;
+  /** User supplied body silhouette and layered vector/text details, all in normalized 0..100 coordinates. */
+  customPath?: string;
+  customElements?: CustomNodeElement[];
   color?: string;
   accentColor?: string;
   /** Mermaid `fill`/`stroke` styles preserved from pasted source. */
