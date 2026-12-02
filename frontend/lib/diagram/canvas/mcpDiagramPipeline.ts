@@ -7,7 +7,7 @@ export function runMcpMermaidPipeline(mermaid: string, autoDirection: boolean, f
   return run(mermaid, {
     layoutProfile: 'studio-minimal',
     layoutStyle: 'auto',
-    iconMode: 'all',
+    iconMode: 'off',
     areaOrder: 'flow',
     renderStyleId: 'studio-minimal',
     separateSharedStrokes: true,

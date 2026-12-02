@@ -195,10 +195,10 @@ describe('applyRfLayout (canonical entry)', () => {
   it('uses roomy compound defaults for optical-grid nodes', () => {
     const tb = defaultCompoundLayoutOptions('TB');
     const lr = defaultCompoundLayoutOptions('LR');
-    expect(tb.nodeSep).toBe(90);
-    expect(tb.rankSep).toBe(170);
-    expect(lr.nodeSep).toBe(110);
-    expect(lr.rankSep).toBe(170);
+    expect(tb.nodeSep).toBe(140);
+    expect(tb.rankSep).toBe(220);
+    expect(lr.nodeSep).toBe(160);
+    expect(lr.rankSep).toBe(220);
     // Group padding must match the subgraph sizer exactly (layoutConstants).
     expect(tb.paddingLeft).toBe(28);
     expect(tb.paddingTop).toBe(48);

@@ -1,9 +1,10 @@
 import type { Edge, Node } from 'reactflow';
 import { findNodeCollisions } from '../geometry/diagramGeometry';
 import { layoutDiagramViaMermaid, type LayoutDirection } from '../mermaid/relayout';
+import { ensureSubgraphBoundsContainChildren } from '../mermaid/recomputeSubgraphBounds';
 import { getEffectiveNodeDimensions } from '../nodes/shapeNodeDimensions';
 
-const studio = { renderStyleId: 'studio-minimal', iconMode: 'all' } as const;
+const studio = { renderStyleId: 'studio-minimal', iconMode: 'off' } as const;
 
 /** Saved diagrams created before direction was included in preview links. */
 function inferDirection(nodes: Node[], edges: Edge[]): LayoutDirection {
@@ -26,13 +27,14 @@ function inferDirection(nodes: Node[], edges: Edge[]): LayoutDirection {
 export async function recoverMcpLayout(nodes: Node[], edges: Edge[], requestedDirection?: string | null) {
   const direction = requestedDirection === 'TD' || requestedDirection === 'LR'
     ? requestedDirection : inferDirection(nodes, edges);
-  if (!findNodeCollisions(nodes, studio).length) return { nodes, direction };
+  const containedNodes = ensureSubgraphBoundsContainChildren(nodes, studio.renderStyleId, studio.iconMode);
+  if (!findNodeCollisions(containedNodes, studio).length) return { nodes: containedNodes, direction };
 
-  const candidate = await layoutDiagramViaMermaid(nodes, edges, direction, {
+  const candidate = await layoutDiagramViaMermaid(containedNodes, edges, direction, {
     ...studio, layoutProfile: 'studio-minimal', foldLongFlows: false, mixGroupDirections: false,
   });
-  if (!candidate.success || candidate.nodes.length !== nodes.length || findNodeCollisions(candidate.nodes, studio).length) {
-    return { nodes, direction };
+  if (!candidate.success || candidate.nodes.length !== containedNodes.length || findNodeCollisions(candidate.nodes, studio).length) {
+    return { nodes: containedNodes, direction };
   }
   return { nodes: candidate.nodes, direction };
 }
