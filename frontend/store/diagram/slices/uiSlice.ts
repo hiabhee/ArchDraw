@@ -54,7 +54,7 @@ export const createUiSlice: StateCreator<
   guideLines: [],
   edgeAnimations: true,
   showGrid: true,
-  iconMode: 'all',
+  iconMode: 'off',
   diagramChromeMode: 'edit',
   diagramViewMode: 'details',
   diagramStyleTheme: 'studio-minimal',

@@ -117,8 +117,8 @@ export function defaultCompoundLayoutOptions(
 ): LayoutOptions {
   const isVertical = direction === 'TB' || direction === 'BT';
   const base: LayoutOptions = {
-    nodeSep: isVertical ? 90 : 110,
-    rankSep: 170,
+    nodeSep: isVertical ? 140 : 160,
+    rankSep: 220,
     marginX: 48,
     marginY: 48,
     // Group padding must match the subgraph sizer exactly (layoutConstants) so
