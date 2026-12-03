@@ -93,6 +93,7 @@ function exportSnapshot(bgType: ExportBg, element: HTMLElement | null) {
       labelZoom: flow?.getZoom(),
       planKey: state.activeCanvasId ?? 'active-canvas',
     },
+    exportPlan: reactFlowRef.exportPlan,
     background: state.canvasBackground,
     svgBackground: resolveSvgCanvasBackground(state.canvasBackground, state.showGrid, isDark, element),
     showGrid: state.showGrid,
@@ -110,7 +111,7 @@ async function buildExportSvg(snapshot: ReturnType<typeof exportSnapshot>): Prom
   await document.fonts.ready;
   const fill = transparent ? 'none' : background.bgColor ?? resolveCanvasTokens(view).cssVars['--arch-canvas-bg'];
   const svg = generatePureSVG(nodes, edges, view.isDark, fill, view.direction, view.renderStyleId,
-    view.colorThemeId, view.iconMode, svgBackground, view.labelZoom);
+    view.colorThemeId, view.iconMode, svgBackground, view.labelZoom, snapshot.exportPlan);
   return embedExportAssets(svg);
 }
 

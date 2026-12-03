@@ -16,7 +16,10 @@ import { SVGEdgeMarkerDefs } from '@/lib/theme/edgeColorUtils';
 import { resolveCanvasTokens } from '@/lib/theme/renderStyles';
 import type { CanvasBackgroundConfig } from '@/store/diagram/types';
 
+import type { DiagramGeometryPlan } from '@/lib/diagram/geometry/diagramGeometry';
+
 interface CaptureOptions {
+  exportPlan?: DiagramGeometryPlan;
   nodes: Node[];
   edges: Edge[];
   view: CanvasHost & Required<Pick<CanvasHost, 'renderStyleId' | 'isDark'>>;
@@ -42,7 +45,7 @@ function CaptureReady({ onReady, needsNodes, needsRoutes }: {
   return null;
 }
 
-function CaptureCanvas({ nodes, edges, view, background, showGrid, gridOpacity, transparent, showGroupPlates, useGeometryWorker, onReady, onInit }: CaptureOptions & {
+function CaptureCanvas({ nodes, edges, view, background, showGrid, gridOpacity, transparent, showGroupPlates, useGeometryWorker, exportPlan, onReady, onInit }: CaptureOptions & {
   onReady: () => void;
   onInit: (instance: ReactFlowInstance) => void;
 }) {
@@ -52,11 +55,11 @@ function CaptureCanvas({ nodes, edges, view, background, showGrid, gridOpacity, 
   const fill = background.bgColor ?? cssVars['--arch-canvas-bg'];
 
   return (
-    <div data-render-style={renderStyleId} className={isDark ? 'dark diagram-chrome-present' : 'diagram-chrome-present'}
+    <div data-render-style={renderStyleId} data-color-theme={view.colorThemeId} className={isDark ? 'dark diagram-chrome-present' : 'diagram-chrome-present'}
       style={{ ...cssVars, width: '100%', height: '100%', '--arch-canvas-bg': fill } as CSSProperties}>
       <ReactFlowProvider>
         <CanvasHostProvider value={view}>
-          <DiagramGeometryProvider nodes={nodes} edges={edges} isolated useWorker={useGeometryWorker}>
+          <DiagramGeometryProvider nodes={nodes} edges={edges} isolated useWorker={useGeometryWorker} exportPlan={exportPlan}>
             <ReactFlow
               id={id}
               nodes={nodes}
