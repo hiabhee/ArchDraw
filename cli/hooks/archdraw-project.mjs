@@ -132,7 +132,14 @@ export function currentTask(input) {
   return clean ? clean.slice(0, MAX_TASK_CHARS) : null;
 }
 
-function eventFor(input) {
+function eventFor(input, agent) {
+  if (agent === 'codex') {
+    if (input.hook_event_name === 'PreToolUse' && input.tool_name === 'Bash') return 'run';
+    if (input.hook_event_name === 'PostToolUse') {
+      if (input.tool_name === 'apply_patch') return 'edit';
+      if (input.tool_name === 'Bash') return 'run';
+    }
+  }
   // A shell command is starting: only that fact is sent, never the command.
   if (input.hook_event_name === 'PreToolUse') return input.tool_name === 'Bash' ? 'run' : null;
   if (input.hook_event_name === 'PostToolUse') {
@@ -144,13 +151,22 @@ function eventFor(input) {
   return EVENTS[input.hook_event_name] ?? null;
 }
 
-export function buildActivity(input, binding) {
-  const event = eventFor(input);
+export function buildActivity(input, binding, agent) {
+  const event = eventFor(input, agent);
   if (!event || !input.session_id) return null;
   const cwd = input.cwd || process.cwd();
   const payload = { sessionKey: String(input.session_id), event };
+  if (agent) payload.agent = agent;
+  if (agent === 'codex' && event === 'edit') {
+    const patch = input.tool_input?.command;
+    const files = typeof patch === 'string' && patch.startsWith('*** Begin Patch')
+      ? [...new Set([...patch.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gm)].map((m) => toRepoPath(m[1].trim(), binding.checkoutRoot, input.tool_cwd || cwd)).filter(Boolean))].slice(0, 50)
+      : [];
+    if (!files.length) return null;
+    payload.files = files;
+  }
   if (event === 'task') payload.intent = currentTask(input);
-  if (event === 'edit' || event === 'read') {
+  if ((event === 'edit' || event === 'read') && !(agent === 'codex' && event === 'edit')) {
     const toolInput = input.tool_input || {};
     // Read/Edit carry a file; Grep/Glob a directory or file to search in.
     const file = toRepoPath(toolInput.file_path || toolInput.notebook_path || toolInput.path, binding.checkoutRoot, cwd);
@@ -575,7 +591,7 @@ export function titleStateFor(input, lastState) {
   }
 }
 
-async function runHook() {
+async function runHook([agent = 'claude'] = []) {
   let input;
   try {
     input = JSON.parse(await readStdin());
@@ -632,7 +648,7 @@ async function runHook() {
     return;
   }
 
-  const payload = buildActivity(input, binding);
+  const payload = buildActivity(input, binding, agent || 'claude');
   if (!payload) {
     write();
     return;

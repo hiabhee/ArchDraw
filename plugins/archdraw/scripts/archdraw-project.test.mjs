@@ -64,6 +64,21 @@ test('buildActivity maps hook events', () => {
   assert.equal(buildActivity({ hook_event_name: 'UserPromptSubmit', session_id: 's1' }, b), null);
 });
 
+test('buildActivity identifies Codex and extracts only patched repository paths', () => {
+  const b = { ...binding(), checkoutRoot: '/r' };
+  assert.deepEqual(buildActivity({
+    hook_event_name: 'PostToolUse',
+    tool_name: 'apply_patch',
+    session_id: 's1',
+    cwd: '/r',
+    tool_input: { command: '*** Begin Patch\n*** Update File: src/app.ts\n@@\n*** End Patch' },
+  }, b, 'codex'), { sessionKey: 's1', event: 'edit', agent: 'codex', files: ['src/app.ts'] });
+  assert.deepEqual(buildActivity({
+    hook_event_name: 'PreToolUse', tool_name: 'Bash', session_id: 's1', cwd: '/r',
+    tool_input: { command: 'secret command text' },
+  }, b, 'codex'), { sessionKey: 's1', event: 'run', agent: 'codex' });
+});
+
 function runHook(input, env) {
   return new Promise((resolvePromise) => {
     const child = spawn(process.execPath, [SCRIPT, 'hook'], { env: { ...process.env, ...env } });
@@ -113,7 +128,7 @@ test('hook posts paths only and injects session context on start', async () => {
   assert.equal(activity[0].body.event, 'start');
   assert.equal(activity[0].body.branch, 'main');
   assert.equal(activity[0].body.repoName, basename(repo));
-  assert.deepEqual(activity[1].body, { sessionKey: 'sess-1234', event: 'edit', files: ['src/a.ts'] });
+  assert.deepEqual(activity[1].body, { sessionKey: 'sess-1234', event: 'edit', agent: 'claude', files: ['src/a.ts'] });
   assert.ok(requests.every((r) => r.auth === 'Bearer adp_t'));
   assert.ok(!JSON.stringify(requests).includes('SECRET'));
 });

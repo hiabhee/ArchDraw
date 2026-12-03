@@ -145,6 +145,12 @@ export const SESSION_COLORS = [
   '#06b6d4', '#ec4899', '#84cc16', '#6366f1', '#facc15',
 ] as const;
 
+/** Stable identity colors for the supported coding agents. */
+export const AGENT_SESSION_COLORS = {
+  claude: '#D97757',
+  codex: '#10A37F',
+} as const;
+
 export function sessionColor(sessionKey: string): string {
   let hash = 0;
   for (let i = 0; i < sessionKey.length; i++) hash = (hash * 31 + sessionKey.charCodeAt(i)) | 0;
@@ -157,12 +163,16 @@ export function sessionColor(sessionKey: string): string {
  * keeps its hashed colour unless taken, else gets the first unused hue. Order
  * of the list is preserved.
  */
-export function assignDistinctColors<T extends { sessionKey: string; startedAt: number; color: string; status?: AgentSessionStatus }>(sessions: readonly T[]): T[] {
-  const used = new Set<string>();
+export function assignDistinctColors<T extends { sessionKey: string; startedAt: number; color: string; status?: AgentSessionStatus; agent?: keyof typeof AGENT_SESSION_COLORS }>(sessions: readonly T[]): T[] {
+  const used = new Set(sessions.flatMap((session) => session.agent ? [AGENT_SESSION_COLORS[session.agent]] : []));
   const rank = (s: T) => (s.status === 'ended' ? 1 : 0);
   const byStart = [...sessions].sort((a, b) => rank(a) - rank(b) || a.startedAt - b.startedAt || a.sessionKey.localeCompare(b.sessionKey));
   const colors = new Map<string, string>();
   for (const s of byStart) {
+    if (s.agent) {
+      colors.set(s.sessionKey, AGENT_SESSION_COLORS[s.agent]);
+      continue;
+    }
     const preferred = sessionColor(s.sessionKey);
     const color = !used.has(preferred) ? preferred : SESSION_COLORS.find((c) => !used.has(c)) ?? preferred;
     used.add(color);
@@ -216,6 +226,7 @@ export interface LiveAgentSession {
   sessionKey: string;
   /** Short display name, also shown in the session's terminal ("Otter"). */
   name: string;
+  agent?: keyof typeof AGENT_SESSION_COLORS;
   label: string;
   branch: string | null;
   status: AgentSessionStatus;
