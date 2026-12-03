@@ -20,6 +20,7 @@
   /* Signal colors: "needs you" and a working agent. */
   --signal-attention: #f5a524;
   --signal-star: #7cb4ff;
+  --signal-guide: #3b82f6;
 
   /* Motion: one vocabulary for every transition and entrance.
      out: fast start, long soft landing (entrances, hovers, anything the user triggers).

@@ -4,7 +4,7 @@ import { useReactFlow, useStore, type ReactFlowState, type Node } from 'reactflo
 import { useDiagramStore } from '@/store/diagramStore';
 import { getEffectiveNodeDimensions } from '@/lib/diagram/nodes/shapeNodeDimensions';
 
-const GUIDE_COLOR = '#3b82f6';
+const GUIDE_COLOR = 'var(--signal-guide)';
 const ARROW_SIZE = 6;
 const GUIDE_NODE_CLEARANCE = 50;
 
