@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  AGENT_SESSION_COLORS,
   ACTIVITY_LABEL,
   READ_RECENT_MS,
   RUN_RECENT_MS,
@@ -175,6 +176,18 @@ describe('assignDistinctColors', () => {
     const live = Array.from({ length: 5 }, (_, i) => ({ sessionKey: `new${i}`, startedAt: 100 + i, color: 'x', status: 'active' as const }));
     const out = assignDistinctColors([...ended, ...live]);
     expect(new Set(out.slice(10).map((s) => s.color)).size).toBe(5);
+  });
+
+  it('uses stable provider colors and keeps them distinct from other sessions', () => {
+    const out = assignDistinctColors([
+      { sessionKey: 'claude-session', startedAt: 0, color: 'x', agent: 'claude' as const },
+      { sessionKey: 'codex-session', startedAt: 1, color: 'x', agent: 'codex' as const },
+      { sessionKey: 'other-session', startedAt: 2, color: 'x' },
+    ]);
+    expect(out[0].color).toBe(AGENT_SESSION_COLORS.claude);
+    expect(out[1].color).toBe(AGENT_SESSION_COLORS.codex);
+    expect(out[2].color).not.toBe(AGENT_SESSION_COLORS.claude);
+    expect(out[2].color).not.toBe(AGENT_SESSION_COLORS.codex);
   });
 });
 

@@ -33,6 +33,7 @@ export function toLiveSession(row: SessionRow, now: number): LiveAgentSession {
   return {
     id: row.id,
     sessionKey: row.sessionKey,
+    agent: row.agent === 'codex' || row.agent === 'claude' ? row.agent : undefined,
     label: row.label,
     branch: row.branch,
     status: deriveSessionStatus(row.status as AgentSessionStatus, row.lastSeenAt.getTime(), now),

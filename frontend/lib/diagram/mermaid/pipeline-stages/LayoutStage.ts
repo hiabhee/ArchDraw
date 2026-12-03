@@ -504,6 +504,14 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
 
     // Opening an internal rank can clear labels even when extra room between groups cannot.
     if (autoLayoutStyle && canonicalNodes.length <= 40 && canonicalNodes.some(isGroupLike)) {
+      // A long label on a short vertical edge between stacked cards cannot fit
+      // on its route. Open the within-group node gap before giving up on the
+      // candidate; this is cheaper and clearer than moving a label off its edge.
+      for (const nodeSep of [baseNodeSep + 64, baseNodeSep + 128, baseNodeSep + 192]) {
+        if (!best?.geometry.violations.some(issue => issue.code === 'LABEL_COLLISION')) break;
+        evaluate({ nodes: canonicalNodes, options: { ...base, nodeSep, ...candidateAreas } });
+      }
+
       for (const groupRankSep of [112, 152]) {
         if (!best?.geometry.violations.some(issue => issue.code === 'LABEL_COLLISION')) break;
         evaluate({ nodes: canonicalNodes, options: { ...base, groupRankSep, ...candidateAreas } });

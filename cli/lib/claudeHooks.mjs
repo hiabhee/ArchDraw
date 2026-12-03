@@ -30,14 +30,14 @@ const isOurs = (hook) => typeof hook?.command === 'string' && hook.command.inclu
  * Settings with our hooks added (replacing older copies of them). Other hooks
  * and settings are left exactly as they were.
  */
-export function withArchdrawHooks(settings, command) {
+export function withArchdrawHooks(settings, command, events = HOOK_EVENTS) {
   const next = { ...settings, hooks: { ...(settings.hooks ?? {}) } };
-  for (const [event, matcher] of HOOK_EVENTS) {
+  for (const [event, matcher, timeout = 10] of events) {
     const groups = Array.isArray(next.hooks[event]) ? next.hooks[event] : [];
     const kept = groups
       .map((group) => ({ ...group, hooks: (group.hooks ?? []).filter((hook) => !isOurs(hook)) }))
       .filter((group) => group.hooks.length > 0);
-    kept.push({ ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command, timeout: 10 }] });
+    kept.push({ ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command, timeout }] });
     next.hooks[event] = kept;
   }
   return next;
@@ -59,14 +59,14 @@ export function withoutArchdrawHooks(settings) {
   return { ...settings, hooks };
 }
 
-function readSettings(path) {
+export function readSettings(path) {
   if (!existsSync(path)) return {};
   const text = readFileSync(path, 'utf8');
   if (!text.trim()) return {};
   return JSON.parse(text); // throws: the caller reports it and leaves the file alone
 }
 
-function writeSettings(path, settings) {
+export function writeSettings(path, settings) {
   mkdirSync(dirname(path), { recursive: true });
   if (existsSync(path)) copyFileSync(path, `${path}.archdraw-backup`);
   const tmp = `${path}.${process.pid}.tmp`;
@@ -75,7 +75,7 @@ function writeSettings(path, settings) {
 }
 
 /** Copy the hook script to ~/.archdraw/hooks (npx caches are temporary). */
-function installScript(env) {
+export function installScript(env) {
   const source = join(dirname(fileURLToPath(import.meta.url)), '..', 'hooks', HOOK_SCRIPT);
   const target = join(archdrawHome(env), 'hooks', HOOK_SCRIPT);
   mkdirSync(dirname(target), { recursive: true, mode: 0o700 });

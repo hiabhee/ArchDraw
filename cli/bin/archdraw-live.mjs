@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { listFiles } from '../lib/files.mjs';
 import { bindingFilePath, getBinding, removeBinding, saveBinding } from '../lib/binding.mjs';
 import { installClaudeHooks } from '../lib/claudeHooks.mjs';
+import { installCodexHooks } from '../lib/codexHooks.mjs';
 import { isNewer, latestVersion, runVersion, updateCheckDisabled } from '../lib/update.mjs';
 import { detailPrompt, mapAndCheck, mappingPrompt, readMermaid } from '../lib/mapWithClaude.mjs';
 
@@ -118,6 +119,9 @@ function connectHooks() {
   if (hooks.status === 'installed') ok(`Claude Code connected ${dim(`(hooks in ${hooks.path.replace(homedir(), '~')})`)}`);
   else if (hooks.status === 'plugin') ok('Claude Code connected through your ArchDraw plugin');
   else warn(hooks.message);
+  const codex = installCodexHooks();
+  if (codex.status === 'installed') ok(`Codex hooks configured ${dim('(review in Settings > Hooks or /hooks)')}`);
+  else warn(codex.message);
 }
 
 function nextSteps(binding, opened) {
