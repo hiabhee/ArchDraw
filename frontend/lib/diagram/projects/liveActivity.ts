@@ -164,7 +164,7 @@ export function sessionColor(sessionKey: string): string {
  * of the list is preserved.
  */
 export function assignDistinctColors<T extends { sessionKey: string; startedAt: number; color: string; status?: AgentSessionStatus; agent?: keyof typeof AGENT_SESSION_COLORS }>(sessions: readonly T[]): T[] {
-  const used = new Set(sessions.flatMap((session) => session.agent ? [AGENT_SESSION_COLORS[session.agent]] : []));
+  const used = new Set<string>(sessions.flatMap((session) => session.agent ? [AGENT_SESSION_COLORS[session.agent]] : []));
   const rank = (s: T) => (s.status === 'ended' ? 1 : 0);
   const byStart = [...sessions].sort((a, b) => rank(a) - rank(b) || a.startedAt - b.startedAt || a.sessionKey.localeCompare(b.sessionKey));
   const colors = new Map<string, string>();
