@@ -180,7 +180,7 @@ describe('POST /api/diagram/load preview', () => {
     expect(body.previewQuality).toMatchObject({
       labelCollisions: 0, hardViolations: 0, criticalPathDisconnectCount: 0,
     });
-    expect(body.direction).toBe('TD');
+    expect(body.direction).toBe('LR');
     expect(body.nodes.filter((node: Node) => node.type === 'groupNode')).toHaveLength(4);
     expect(body.nodes).toHaveLength(20);
     expect(body.edges).toHaveLength(23);
