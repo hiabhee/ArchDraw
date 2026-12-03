@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import rough from 'roughjs';
+import { describe, expect, it, vi } from 'vitest';
 import { RoughStrokeRenderer } from '../strokeRenderer/roughRenderer';
 import { CrispStrokeRenderer } from '../strokeRenderer/crispRenderer';
 import { SKETCH_ROUGH_OPTIONS } from '../sketch';
@@ -37,6 +38,18 @@ describe('RoughStrokeRenderer', () => {
       strokeWidth: 1.5,
     };
     expect(renderer.renderPrimitive(primitive, 7)).toContain('<path');
+  });
+
+  it('passes the full ellipse dimensions to Rough.js so the cylinder rim meets its walls', () => {
+    const generator = rough.generator();
+    const ellipse = vi.spyOn(generator, 'ellipse');
+    const createGenerator = vi.spyOn(rough, 'generator').mockReturnValue(generator);
+    try {
+      renderer.renderPrimitive({ kind: 'ellipse', bounds: { x: 2, y: 0, width: 236, height: 20 } }, 99);
+      expect(ellipse).toHaveBeenCalledWith(120, 10, 236, 20, expect.any(Object));
+    } finally {
+      createGenerator.mockRestore();
+    }
   });
 
   it('is stable across calls with the same seed', () => {
