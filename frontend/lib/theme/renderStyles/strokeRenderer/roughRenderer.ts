@@ -86,7 +86,7 @@ export class RoughStrokeRenderer implements StrokeRenderer {
           `stroke-width="${p.strokeWidth}"`,
         ];
         if (opacity !== undefined && opacity !== 1) attrs.push(`opacity="${opacity}"`);
-        if (dasharray) attrs.push(`stroke-dasharray="${dasharray}"`);
+        if (dasharray) attrs.push(`stroke-dasharray="${dasharray}" style="stroke-dasharray:${dasharray}"`);
         return `<path ${attrs.join(' ')} />`;
       })
       .join('\n');
@@ -124,7 +124,7 @@ export class RoughStrokeRenderer implements StrokeRenderer {
         break;
       case 'ellipse':
         drawable = gen.toPaths(
-          gen.ellipse(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, bounds.width / 2, bounds.height / 2, opts),
+          gen.ellipse(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, bounds.width, bounds.height, opts),
         );
         break;
       case 'polygon':
@@ -170,54 +170,16 @@ export class RoughStrokeRenderer implements StrokeRenderer {
       roughOpts.dashGap = 0;
     }
     const drawable = gen.toPaths(gen.path(d, roughOpts));
-    return this.toMarkup(drawable, opts.opacity, dasharray);
+    return this.toMarkup(drawable, opts.opacity, dasharray ?? 'none');
   }
 
-  renderArrowhead(tip: Point, angle: number, color: string, seed: number): string {
-    const gen = rough.generator();
-    const size = 12;
-    const spread = 6.5;
+  renderArrowhead(tip: Point, angle: number, color: string, _seed: number): string {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    const backX = tip.x - size * cos;
-    const backY = tip.y - size * sin;
-    const normalX = -sin;
-    const normalY = cos;
-
-    const leftX = backX + normalX * spread;
-    const leftY = backY + normalY * spread;
-    const rightX = backX - normalX * spread;
-    const rightY = backY - normalY * spread;
-
-    // An open chevron drawn in two strokes, the way an arrow is sketched by hand:
-    // a filled rough triangle read as a smudge, especially at small sizes. The tip
-    // vertex is preserved so it stays sharp.
-    try {
-      const drawable = gen.toPaths(
-        gen.linearPath(
-          [
-            [leftX, leftY],
-            [tip.x, tip.y],
-            [rightX, rightY],
-          ],
-          {
-            seed,
-            roughness: 1.1,
-            bowing: 0.8,
-            stroke: color,
-            strokeWidth: 2.1,
-            preserveVertices: true,
-            disableMultiStroke: true,
-          },
-        ),
-      );
-      if (drawable.length > 0) {
-        return this.toMarkup(drawable);
-      }
-    } catch {
-      // fall through to crisp fallback
-    }
-    return `<polyline points="${leftX},${leftY} ${tip.x},${tip.y} ${rightX},${rightY}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />`;
+    const backX = tip.x - 12 * cos;
+    const backY = tip.y - 12 * sin;
+    const d = `M ${backX - 6.5 * sin} ${backY + 6.5 * cos} L ${tip.x} ${tip.y} L ${backX + 6.5 * sin} ${backY - 6.5 * cos}`;
+    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="none" style="stroke-dasharray:none" stroke-linecap="round" stroke-linejoin="round" />`;
   }
 }
 

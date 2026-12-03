@@ -8,6 +8,7 @@ import { computeEdgeRoute, routeEndsAt } from '@/lib/diagram/edges/edgeRouteBuil
 import { buildDragPreviewRoute } from '@/lib/diagram/edges/dragPreviewRoute';
 import { movesWithDrag } from '@/lib/diagram/edges/dragAttachment';
 import { getPointOnPath, findClosestT, shortenSvgPathEnd, SKETCH_ARROWHEAD_TRIM_PX } from '@/lib/diagram/edges/edgeLabelDrag';
+import { pathEndTangentAngle } from '@/lib/diagram/edges/pathTangent';
 import { buildSmoothStepSvg, trimWaypointsEnd } from '@/lib/diagram/edges/collisionFreeEdgePath';
 import { composeEdgeDisplayLabel } from '@/lib/diagram/edges/edgeLabelLayout';
 import { useDiagramDragging, useDiagramGeometryEdge } from './DiagramGeometryProvider';
@@ -466,7 +467,7 @@ export default function SimpleFloatingEdge({
         routeWaypoints.length >= 2
           ? routeWaypoints[routeWaypoints.length - 2]
           : getPointOnPath(stableEdgePath, 0.98);
-      const endAngle = Math.atan2(ty - pathEnd.y, tx - pathEnd.x);
+      const endAngle = pathEndTangentAngle(stableEdgePath) ?? Math.atan2(ty - pathEnd.y, tx - pathEnd.x);
       // Neubrutalism keeps the heavy pill + hard shadow large, so a smaller
       // arrowhead keeps the target marker from being swallowed under the label.
       const arrowhead = brutal ? buildSolidArrowheadPath({ x: tx, y: ty }, endAngle, 10, 8) : buildSolidArrowheadPath({ x: tx, y: ty }, endAngle);
@@ -498,7 +499,7 @@ export default function SimpleFloatingEdge({
           routeWaypoints.length >= 2
             ? trimWaypointsEnd(routeWaypoints, SKETCH_ARROWHEAD_TRIM_PX).at(-1)!
             : getPointOnPath(sketchDrawPath, 1);
-        const endAngle = Math.atan2(ty - pathEnd.y, tx - pathEnd.x);
+        const endAngle = pathEndTangentAngle(stableEdgePath) ?? Math.atan2(ty - pathEnd.y, tx - pathEnd.x);
         parts.push(rough.renderArrowhead({ x: tx, y: ty }, endAngle, strokeColor, seed));
       } catch {
         // ignore — fall back to no arrowhead
@@ -506,7 +507,7 @@ export default function SimpleFloatingEdge({
     }
     return parts.join('\n');
   }, [
-    sketch, sketchDrawPath, strokeStyle.strokeDasharray, showMergedTargetMarker,
+    sketch, sketchDrawPath, stableEdgePath, strokeStyle.strokeDasharray, showMergedTargetMarker,
     routeWaypoints, tx, ty, id, data, isDark, sketchInk,
   ]);
 
