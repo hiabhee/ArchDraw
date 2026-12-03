@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ReactFlow, {
   Background,
   BackgroundVariant,
@@ -23,9 +23,10 @@ import { SVGEdgeMarkerDefs } from '@/lib/theme/edgeColorUtils';
 import { assignEdgeColors } from '@/lib/theme/edgeColors';
 import { edgeThemeInk } from '@/lib/theme/edgeInk';
 import type { LayoutDirection } from '@/lib/diagram/mermaid/relayout';
-import { resolveCanvasTokens, ensureSketchFontLoaded, ensureRenderStyleFontLoaded, type DiagramRenderStyleId } from '@/lib/theme/renderStyles';
+import { resolveCanvasTokens, ensureSketchFontLoaded, ensureRenderStyleFontLoaded, RENDER_STYLES, isRenderStyleId, type DiagramRenderStyleId } from '@/lib/theme/renderStyles';
 import { sketchHandwritingFont } from '@/lib/theme/renderStyles/sketchFont';
 import { NODE_TYPES, EDGE_TYPES } from '@/components/canvas/canvasTypes';
+import type { DiagramGeometryPlan } from '@/lib/diagram/geometry/diagramGeometry';
 import { DiagramGeometryProvider } from '@/components/canvas/edges/DiagramGeometryProvider';
 import { CANVAS_CONFIG, DEFAULT_CANVAS_BACKGROUND, DEFAULT_EDGE_OPTIONS } from '@/lib/config';
 import { CanvasGrid } from '@/components/canvas/CanvasGrid';
@@ -81,6 +82,10 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
   const { isDark, setTheme } = useTheme();
   const { fitView, getNodes, getEdges, getZoom } = useReactFlow();
   const viewerRef = useRef<HTMLDivElement>(null);
+  const geometry = useRef<DiagramGeometryPlan | null>(null);
+  const setGeometry = useCallback((plan: DiagramGeometryPlan | null) => {
+    geometry.current = plan;
+  }, []);
   const editablePreview = Boolean(canvas.isMcpPreview);
   const searchParams = useSearchParams();
 
@@ -172,7 +177,8 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
         nodes: getNodes(),
         edges: getEdges(),
         view: { ...canvasHost, renderStyleId: renderStyle, isDark, labelZoom: getZoom() },
-        background: {
+        exportPlan: geometry.current ?? undefined,
+        background: editablePreview ? DEFAULT_CANVAS_BACKGROUND : {
           variant: 'dots',
           gap: CANVAS_CONFIG.background.gap,
           size: CANVAS_CONFIG.background.size,
@@ -181,7 +187,7 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
         },
         surfaceColor: viewerRef.current ? getComputedStyle(viewerRef.current).backgroundColor : undefined,
         showGrid: true,
-        gridOpacity: 0.6,
+        gridOpacity: editablePreview ? undefined : 0.6,
       });
       let blob: Blob | null = null;
       try {
@@ -309,20 +315,23 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
 
       <div className={`w-full h-full${hoverFocus.css ? ` ${SELECTION_FOCUS_CLASS}` : ''}`}>
         {hoverFocus.css && <style>{hoverFocus.css}</style>}
-        {editablePreview && (
-          <select
-            aria-label="Diagram style"
-            value={renderStyle === 'studio-minimal' || renderStyle === 'studio-metallic' ? renderStyle : ''}
-            onChange={(event) => setRenderStyle(event.target.value === 'studio-metallic' ? 'studio-metallic' : 'studio-minimal')}
-            className="absolute bottom-4 left-16 z-10 cursor-pointer rounded-md bg-surface-page px-2 py-1.5 text-xs text-text-primary hover:bg-secondary"
-          >
-            {renderStyle !== 'studio-minimal' && renderStyle !== 'studio-metallic' && <option value="" disabled>Shared style</option>}
-            <option value="studio-minimal">Studio Minimal</option>
-            <option value="studio-metallic">Studio Metallic</option>
-          </select>
-        )}
+        <select
+          aria-label="Diagram style"
+          value={renderStyle}
+          onChange={(event) => {
+            if (isRenderStyleId(event.target.value)) {
+              geometry.current = null;
+              setRenderStyle(event.target.value);
+            }
+          }}
+          className="absolute bottom-4 left-16 z-10 cursor-pointer rounded-md bg-surface-page px-2 py-1.5 text-xs text-text-primary hover:bg-secondary"
+        >
+          {Object.values(RENDER_STYLES).map(({ id, label }) => (
+            <option key={id} value={id}>{label}</option>
+          ))}
+        </select>
         <CanvasHostProvider value={canvasHost}>
-        <DiagramGeometryProvider nodes={nodes} edges={displayedEdges}>
+        <DiagramGeometryProvider nodes={nodes} edges={displayedEdges} onExportPlan={setGeometry}>
         <ReactFlow
           nodes={displayedNodes}
           edges={displayedEdges}

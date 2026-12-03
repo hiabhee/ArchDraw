@@ -57,7 +57,7 @@ import { useEdgeColors } from '@/lib/theme/edgeColors';
 import { calculateNodeDimensions } from '@/lib/diagram/nodes/nodeSizing';
 import { createNode, createEdge, createBlankShapeNode, createTextLabelNode } from '@/lib/component-library/factory';
 import { levelNearAlignedNodes } from '@/lib/diagram/geometry/levelNearAligned';
-import { reactFlowRef } from '@/lib/client/reactFlowRef';
+import { reactFlowRef, setEditorExportPlan } from '@/lib/client/reactFlowRef';
 import { resolveNodeDropConnection } from '@/lib/diagram/canvas/resolveNodeDropConnection';
 import { NODE_TYPES, EDGE_TYPES } from '@/components/canvas/canvasTypes';
 import { DiagramGeometryProvider } from '@/components/canvas/edges/DiagramGeometryProvider';
@@ -949,7 +949,7 @@ function CanvasInner() {
     >
       {focusStyle && <style>{focusStyle}</style>}
       <CanvasHostProvider value={canvasHost}>
-      <DiagramGeometryProvider nodes={visibleNodes} edges={visibleEdges}>
+      <DiagramGeometryProvider nodes={visibleNodes} edges={visibleEdges} onExportPlan={setEditorExportPlan}>
       <ReactFlow
         className={activeTool === 'text' ? 'arch-tool-text' : undefined}
         nodes={visibleNodes}

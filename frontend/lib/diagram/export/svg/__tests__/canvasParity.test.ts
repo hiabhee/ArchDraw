@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Edge, Node } from 'reactflow';
 import { generatePureSVG } from '../index';
 import { renderShapeNode, renderSystemNode, renderTextLabel } from '../renderNodes';
+import { computeDiagramGeometryPlan } from '@/lib/diagram/geometry/diagramGeometry';
 import { resolveCanvasTokens } from '@/lib/theme/renderStyles';
 
 const card = (id: string, x: number, label: string, subtitle?: string): Node => ({
@@ -17,6 +18,21 @@ const render = (style: 'studio-minimal' | 'studio-metallic' | 'precision') =>
   generatePureSVG(nodes, [edge('e1', 'b', 'a', '5. Verify JWT'), edge('e2', 'a', 'b', '6. Auth OK')], true, '#0b0c0e', 'LR', style, 'default', 'off');
 
 describe('export draws what the canvas draws', () => {
+  it('keeps the settled canvas route when the export would choose different handles', () => {
+    const graph = [nodes[0], { ...nodes[1], position: { x: 0, y: 320 } }];
+    const edges = [edge('e1', 'a', 'b', '')];
+    const canvasEdges = edges.map((item) => ({
+      ...item,
+      data: { ...item.data, sourceSide: 'right', targetSide: 'right', sourceSideLocked: true, targetSideLocked: true },
+    }));
+    const plan = computeDiagramGeometryPlan(graph, canvasEdges, { direction: 'TD' });
+    const exportSvg = (input: Edge[], geometry?: typeof plan) =>
+      generatePureSVG(graph, input, true, '#0b0c0e', 'TD', 'precision', 'default', 'all', undefined, undefined, geometry);
+
+    expect(exportSvg(edges, plan)).toBe(exportSvg(canvasEdges, plan));
+    expect(exportSvg(edges, plan)).not.toBe(exportSvg(edges));
+  });
+
   it('uses the canvas font size and wraps heading text within its box', () => {
     const textStyle = { text: 'Netflix system architecture', fontSize: 'heading' };
     const svg = renderTextLabel({

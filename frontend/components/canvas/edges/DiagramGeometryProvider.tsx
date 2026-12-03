@@ -75,6 +75,8 @@ export function DiagramGeometryProvider({
   isolated = false,
   useWorker = true,
   enabled = true,
+  exportPlan,
+  onExportPlan,
   children,
 }: {
   nodes: Node[];
@@ -82,6 +84,8 @@ export function DiagramGeometryProvider({
   isolated?: boolean;
   useWorker?: boolean;
   enabled?: boolean;
+  exportPlan?: DiagramGeometryPlan;
+  onExportPlan?: (plan: DiagramGeometryPlan | null) => void;
   children: ReactNode;
 }) {
   const [geometryStore] = useState(() => new DiagramGeometryStore());
@@ -130,7 +134,7 @@ export function DiagramGeometryProvider({
   const options = useMemo(() => ({ direction, renderStyleId, iconMode, handleAnchors, ignoreLabelPosition: true, straightEdges: false, repairReturnCrossings: true }), [direction, renderStyleId, iconMode, handleAnchors]);
   const geometryKey = useMemo(() => geometrySnapshotKey(measuredNodes, edges, options), [measuredNodes, edges, options]);
   useEffect(() => {
-    if (!enabled || isDragging) return;
+    if (!enabled || isDragging || exportPlan) return;
     const currentKey = geometryKey;
     if (!isolated && settledPlans.get(planStoreKey)?.key === currentKey) return;
     let cancelled = false;
@@ -152,11 +156,12 @@ export function DiagramGeometryProvider({
       });
     }, 60);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [enabled, isDragging, geometryKey, measuredNodes, edges, options, planStoreKey, isolated, useWorker]);
+  }, [enabled, isDragging, geometryKey, measuredNodes, edges, options, planStoreKey, isolated, useWorker, exportPlan]);
 
   // During a drag the diagram keeps the last plan it had, instead of rebuilding
   // a preview for every pointer move.
   const plan = useMemo(() => {
+    if (exportPlan) return exportPlan;
     if (enabled && workerPlan?.key === geometryKey) return workerPlan;
     if (enabled && !isolated && settledPlan?.key === geometryKey) return settledPlan;
     if (enabled && isDragging) {
@@ -171,9 +176,13 @@ export function DiagramGeometryProvider({
       quality: { hardViolations: 0, crossings: 0, weightedCrossings: 0, unexplainedPrivateOverlapLength: 0,
         criticalPathDisconnectCount: 0, bendCount: 0, totalPathLength: 0, area: 0 }, provisional: true,
     };
-  }, [enabled, isolated, isDragging, settledPlan, workerPlan, geometryKey, geometryStore]);
+  }, [exportPlan, enabled, isolated, isDragging, settledPlan, workerPlan, geometryKey, geometryStore]);
 
   useEffect(() => { geometryStore.set(plan); }, [geometryStore, plan]);
+  useEffect(() => {
+    onExportPlan?.(plan.provisional || isDragging ? null : plan);
+    return () => onExportPlan?.(null);
+  }, [onExportPlan, plan, isDragging]);
   useEffect(() => { geometryStore.setDragging(isDragging); }, [geometryStore, isDragging]);
 
   // Surface collisions and substantial congestion; a single ordinary crossing

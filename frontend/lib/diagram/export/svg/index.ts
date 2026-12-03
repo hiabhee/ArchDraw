@@ -5,7 +5,7 @@ import type { EdgeData } from '@/data/edgeTypes';
 import { isGroupNode, type EdgeRouteDirection } from '@/lib/diagram/edges/edgeRouteBuilder';
 import { composeEdgeDisplayLabel, estimateLabelSize } from '@/lib/diagram/edges/edgeLabelLayout';
 import { buildEdgePathGeometry, pointAtRenderedPath } from '@/lib/diagram/edges/edgePathGeometry';
-import { getCachedDiagramGeometryPlan } from '@/lib/diagram/geometry/diagramGeometry';
+import { getCachedDiagramGeometryPlan, type DiagramGeometryPlan } from '@/lib/diagram/geometry/diagramGeometry';
 import { buildShadowFilter } from './cssShadow';
 import { resolveCanvasTokens, isStudioRenderStyle, type DiagramRenderStyleId } from '@/lib/theme/renderStyles';
 import type { DiagramThemeId } from '@/lib/theme/stylingConstants';
@@ -40,6 +40,7 @@ export function generatePureSVG(
   canvasBackground?: SvgCanvasBackground,
   /** The canvas zoom the diagram is seen at; edge labels are scaled by it as the canvas scales them. */
   viewZoom?: number,
+  exportPlan?: DiagramGeometryPlan,
 ): string {
   const aesthetics = resolveCanvasTokens({ renderStyleId, colorThemeId, isDark });
   const rawNodeMap = new Map(nodes.map((n) => [n.id, n]));
@@ -112,7 +113,7 @@ export function generatePureSVG(
     positionAbsolute: preparedNodes[index].position,
   }));
 
-  const geometry = getCachedDiagramGeometryPlan(routingNodes, processedEdges, {
+  const geometry = exportPlan ?? getCachedDiagramGeometryPlan(routingNodes, processedEdges, {
     direction: layoutDirection,
     renderStyleId,
     iconMode,
@@ -135,8 +136,9 @@ export function generatePureSVG(
     if (!text || data.hideLabel) continue;
     let label = labels.get(id);
     const renderedPath = geometry.paths.get(id);
-    if (renderedPath && data.labelPlacement === 'midpoint') {
-      label = { ...pointAtRenderedPath(renderedPath, 0.5), t: 0.5 };
+    const labelT = data.labelPlacement === 'midpoint' ? 0.5 : data.labelT;
+    if (renderedPath && typeof labelT === 'number') {
+      label = { ...pointAtRenderedPath(renderedPath, labelT), t: labelT };
       labels.set(id, label);
     }
     if (!label) continue;
