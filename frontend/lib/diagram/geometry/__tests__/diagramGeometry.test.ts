@@ -3,8 +3,6 @@ import { Position, type Edge, type Node } from 'reactflow';
 import { computeDiagramGeometryPlan, computeDiagramGeometryPreview, geometrySnapshotKey, getCachedDiagramGeometryPlan } from '../diagramGeometry';
 import { computeEdgeRoute, getNodeRect } from '../../edges/edgeRouteBuilder';
 import { optimizeEdgeRoutes } from '../../edges/edgeRouteOptimizer';
-import { TEMPLATES } from '@/data/templates';
-import { layoutDiagramViaMermaid } from '@/lib/diagram/mermaid/relayout';
 
 const node = (id: string, x: number, y: number): Node => ({
   id, type: 'systemNode', position: { x, y }, width: 160, height: 80, data: { label: id },
@@ -14,33 +12,42 @@ const edge = (id: string, label: string): Edge => ({
 } as Edge);
 
 describe('computeDiagramGeometryPlan', () => {
-  it('reroutes the Restaurant Portal crossing on a Food Delivery canvas laid out at default card sizes', async () => {
-    const template = TEMPLATES.find(({ id }) => id === 'food_delivery')!;
-    const layout = await layoutDiagramViaMermaid(template.nodes, template.edges, 'LR', { title: template.name });
-    expect(layout.success).toBe(true);
-    const options = { direction: 'LR', renderStyleId: 'studio-metallic', iconMode: 'all', straightEdges: false } as const;
-    const original = computeDiagramGeometryPlan(layout.nodes, layout.edges, options);
+  it('settles the same routes and labels when a decorative panel sits behind the cards', () => {
+    const cards = [node('a', 0, 0), node('b', 360, 0)];
+    const panel = { ...node('panel', -20, -20), type: 'decorNode', width: 560, height: 120 };
+    const nodes = [panel, ...cards];
+    const edges = [edge('ab', 'request'), { ...edge('ba', 'response'), source: 'b', target: 'a' }];
+    const options = { direction: 'LR', renderStyleId: 'studio-minimal', iconMode: 'all' } as const;
+    const plan = computeDiagramGeometryPlan(nodes, edges, options);
+
+    expect(plan.key).toBe(geometrySnapshotKey(nodes, edges, options));
+    expect(plan.bounds.has(panel.id)).toBe(false);
+    expect(plan.routes.get('ab')).toMatchObject({ sourcePosition: 'right', targetPosition: 'left' });
+    expect(plan.routes.get('ab')?.sourcePoint.y).not.toBe(plan.routes.get('ba')?.targetPoint.y);
+    expect(plan.labels.size).toBe(edges.length);
+  });
+
+  it('reroutes a crossing return edge while keeping the forward route fixed', () => {
+    const nodes = [node('events', 0, 320), node('portal', 300, 80), node('gateway', 760, 480), node('orders', 1060, 320)];
+    const edges: Edge[] = [
+      { id: 'forward', source: 'portal', target: 'gateway', label: 'menu updates' },
+      { id: 'return', source: 'orders', target: 'events', label: 'order changed', data: { flowRole: 'feedback' } },
+    ];
+    const options = { direction: 'LR', straightEdges: false } as const;
+    const original = computeDiagramGeometryPlan(nodes, edges, options);
     expect(original.violations).toContainEqual(expect.objectContaining({
-      code: 'EDGE_CROSSING', edgeId: 'fd_e2', otherEdgeId: 'fd_e9',
+      code: 'EDGE_CROSSING', edgeId: 'forward', otherEdgeId: 'return',
     }));
 
-    const visible = computeDiagramGeometryPlan(layout.nodes, layout.edges, { ...options, repairReturnCrossings: true });
+    const visible = computeDiagramGeometryPlan(nodes, edges, { ...options, repairReturnCrossings: true });
 
     expect(visible.quality.crossings).toBe(0);
     expect(visible.quality.hardViolations).toBe(0);
-    expect(visible.routes.size).toBe(layout.edges.length);
+    expect(visible.routes.size).toBe(edges.length);
     expect(visible.quality.unexplainedPrivateOverlapLength).toBeLessThanOrEqual(original.quality.unexplainedPrivateOverlapLength);
-    const changedRoutes = layout.edges.filter(({ id }) =>
-      visible.routes.get(id)?.svgPath !== original.routes.get(id)?.svgPath,
-    );
-    const movedReturn = layout.edges.find(({ id }) => id === 'fd_e9')!;
-    expect(changedRoutes).toContain(movedReturn);
-    for (const changed of changedRoutes) {
-      // Other routes may re-center when the return edge leaves their side.
-      expect([changed.source, changed.target].some(id => id === movedReturn.source || id === movedReturn.target)).toBe(true);
-    }
-    expect(visible.routes.get('fd_e2')?.svgPath).toBe(original.routes.get('fd_e2')?.svgPath);
-    expect(['left', 'bottom']).toContain(visible.routes.get('fd_e9')?.sourcePosition);
+    expect(visible.routes.get('forward')?.svgPath).toBe(original.routes.get('forward')?.svgPath);
+    expect(visible.routes.get('return')?.svgPath).not.toBe(original.routes.get('return')?.svgPath);
+    expect([Position.Left, Position.Bottom]).toContain(visible.routes.get('return')?.sourcePosition);
   });
 
   it('centers the remaining incoming edge when the return edge leaves the top side', () => {

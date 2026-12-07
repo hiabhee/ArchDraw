@@ -450,7 +450,7 @@ function SystemNodeComponent({ id, data, selected }: NodeProps<NodeData>) {
                   fontSize: sketch ? 18 : studio ? STUDIO_TITLE_PX : 16.2,
                   fontWeight: sketch ? 400 : brutal ? 700 : 600,
                   fontFamily: sketch
-                    ? 'var(--font-patrick-hand, "Patrick Hand"), var(--arch-font-title, cursive)'
+                    ? 'var(--font-patrick-hand, "Patrick Hand"), "Trebuchet MS", sans-serif'
                     : brutal
                       ? 'var(--arch-font-title, sans-serif)'
                       : undefined,

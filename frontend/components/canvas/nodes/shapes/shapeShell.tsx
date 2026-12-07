@@ -19,7 +19,7 @@ import { ProviderServiceIcon } from '@/components/icons/ProviderServiceIcon';
 import { TechnologyBrandIcon } from '@/components/icons/TechnologyBrandIcon';
 import { getTechnologyBrandSlug } from '@/lib/icons/brandIcons';
 import { type ShapeType } from '@/lib/diagram/nodes/shapeRegistry';
-import { getShapePrimitives, type ShapeGeometryAxis } from '@/lib/theme/shapeGeometry';
+import { getShapePrimitives, verticalDrumGraphicPrimitives, type ShapeGeometryAxis } from '@/lib/theme/shapeGeometry';
 import { applyShapeSurface, getStrokeRenderer, resolveRenderSurface, renderSketchSurface, BRUTAL_SHADOW_FILTER, BRUTAL_SHADOW_FILTER_DARK, BRUTAL_SHADOW_FILTER_ID, BRUTAL_SHADOW_FILTER_ID_DARK, type RenderSurface, type ShapePrimitive } from '@/lib/theme/renderStyles';
 import type { ShapeNodeData } from './types';
 import { resolveShapeLabelLayout } from './labelLayout';
@@ -296,7 +296,7 @@ export function Label({
               fontSize: sketch ? 12.5 : shape === 'diamond' || shape === 'circle' ? 10 : isPipeText ? 10 : undefined,
               lineHeight: 1.2,
               fontFamily: sketch
-                ? 'var(--font-caveat, "Caveat"), var(--arch-font-subtitle, cursive)'
+                ? 'var(--font-patrick-hand, "Patrick Hand"), "Trebuchet MS", sans-serif'
                 : undefined,
               fontWeight: sketch ? 600 : undefined,
               letterSpacing: sketch ? '0.02em' : undefined,
@@ -427,7 +427,9 @@ export function BrutalBody({
   axis?: ShapeGeometryAxis;
   isDark?: boolean;
 }) {
-  const primitives = getShapePrimitives(shape, width, height, axis);
+  const primitives = shape === 'cylinder' && axis !== 'horizontal'
+    ? verticalDrumGraphicPrimitives(width, height)
+    : getShapePrimitives(shape, width, height, axis);
   const renderer = getStrokeRenderer('brutalist');
   let body = applyShapeSurface(primitives, surface)
     .map((p) => renderer.renderPrimitive(p, 0))

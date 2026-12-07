@@ -1,4 +1,5 @@
 import type { Node } from 'reactflow';
+import type { DiagramRenderStyleId } from '@/lib/theme/renderStyles';
 
 const SESSION_ID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
@@ -11,6 +12,7 @@ export function previewCopyUrl(
   copyId: string,
   initial: readonly Pick<Node, 'id' | 'position'>[],
   current: readonly Node[],
+  renderStyle: DiagramRenderStyleId,
 ): string {
   const url = new URL(shareUrl);
   if (!url.pathname.startsWith('/share/') || !isPreviewId(url.pathname.slice(7))) return '';
@@ -21,7 +23,7 @@ export function previewCopyUrl(
     return [[id, position.x, position.y]];
   });
   url.pathname += '/save';
-  url.search = new URLSearchParams({ copy: copyId }).toString();
+  url.search = new URLSearchParams({ copy: copyId, style: renderStyle }).toString();
   url.hash = encodeURIComponent(JSON.stringify(moves));
   return url.href;
 }

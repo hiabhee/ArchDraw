@@ -61,7 +61,7 @@ describe('generatePureSVG render styles', () => {
     expect(svg).not.toContain('marker-end="url(#arrow-e1)"');
     expect(svg).not.toMatch(/<polygon points="80,4 156,50 80,96 4,50" fill=/);
     expect(svg).not.toMatch(/<rect x="1" y="1" width="198" height="98" rx="10" ry="10" fill=/);
-    // Sketch uses handwritten fonts (Patrick Hand / Caveat) not Inter
+    // Sketch uses readable handwritten labels (Patrick Hand) rather than Inter.
     expect(svg).toContain('Patrick Hand');
   });
 

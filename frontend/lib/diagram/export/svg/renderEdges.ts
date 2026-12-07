@@ -1,3 +1,4 @@
+import { BRUTAL_ARROWHEAD_LENGTH, BRUTAL_ARROWHEAD_WIDTH } from '@/lib/theme/renderStyles/neubrutalism';
 import type { EdgeType, PathType } from '@/data/edgeTypes';
 import { getEffectivePathType } from '@/data/edgeTypes';
 import { resolveEdgeStrokeDasharray } from '@/lib/diagram/edges/edgeStroke';
@@ -212,7 +213,7 @@ export function renderEdge(
       stroke="${strokeColor}"
       stroke-width="${strokeWidth}"
       stroke-opacity="${opacity}"
-      stroke-linecap="round"
+      stroke-linecap="${isBrutal ? 'butt' : 'round'}"
       stroke-linejoin="round"
       ${strokeDashAttr}
     />`.trim();
@@ -227,7 +228,7 @@ export function renderEdge(
       const angle = pathEndTangentAngle(d) ?? Math.atan2(end.y - pathEnd.y, end.x - pathEnd.x);
       arrowheadSVG = isSketch
         ? rough.renderArrowhead(end, angle, strokeColor, seed)
-        : `<path data-edge-marker="solid-arrowhead" d="${buildSolidArrowheadPath(end, angle)}" fill="${strokeColor}" stroke="${strokeColor}" stroke-width="0" opacity="${opacity}"/>`;
+        : `<path data-edge-marker="solid-arrowhead" d="${buildSolidArrowheadPath(end, angle, isBrutal ? BRUTAL_ARROWHEAD_LENGTH : undefined, isBrutal ? BRUTAL_ARROWHEAD_WIDTH : undefined)}" fill="${strokeColor}" stroke="${strokeColor}" stroke-width="0" opacity="${opacity}"/>`;
     } catch {
       // ignore — fall back to no arrowhead
     }

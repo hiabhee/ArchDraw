@@ -1,3 +1,4 @@
+import { brutalGroupSurface } from '@/lib/theme/renderStyles/neubrutalism';
 import {
   STATUS_COLORS,
   getConcernColor,
@@ -10,7 +11,7 @@ import { resolveCylinderAxis } from '@/lib/diagram/nodes/cylinderAxis';
 import { semanticShapeBodySvg } from '@/lib/diagram/nodes/shapeSilhouetteSvg';
 import { customNodePrimitives } from '@/lib/diagram/nodes/customNodeVisuals';
 import { resolveTextLabelColor, TEXT_LABEL_FONT_SIZE, TEXT_LABEL_FONT_WEIGHT, TEXT_LABEL_LINE_HEIGHT, wrapTextLabel } from '@/lib/diagram/nodes/textSizing';
-import { getShapePrimitives } from '@/lib/theme/shapeGeometry';
+import { getShapePrimitives, verticalDrumGraphicPrimitives } from '@/lib/theme/shapeGeometry';
 import { Fragment, isValidElement, type ReactNode } from 'react';
 import { CustomNodeIcon, toCustomNodeIconName } from '@/lib/icons/CustomNodeIcon';
 import { resolveNodeIcon, type NodeIconSource } from '@/lib/icons/nodeIconResolver';
@@ -38,8 +39,6 @@ import {
   BRUTAL_NODE_INK_DARK,
   BRUTAL_NODE_INK_SOFT_DARK,
   BRUTAL_SUBTITLE_LIGHT,
-  BRUTAL_GROUP_FILL_LIGHT,
-  BRUTAL_GROUP_FILL_DARK,
   getBrutalNodeFill,
   SKETCH_INK_LIGHT_TITLE,
   SKETCH_INK_LIGHT_SUBTITLE,
@@ -572,13 +571,14 @@ export function renderGroupNode(
   const sketch = renderStyleId === 'sketch';
   const brutal = renderStyleId === 'neubrutalism';
   const brutalBorder = isDark ? BRUTAL_BORDER_DARK : BRUTAL_BORDER;
+  const groupSurface = brutalGroupSurface(groupColor, isDark);
   const bgRgba = brutal
-    ? (isDark ? BRUTAL_GROUP_FILL_DARK : BRUTAL_GROUP_FILL_LIGHT)
+    ? groupSurface.fill
     : sketch
       ? hexToRgba(groupColor, isDark ? 0.06 : 0.04)
       : hexToRgba(groupColor, isDark ? 0.14 : 0.12);
   const borderColor = brutal
-    ? brutalBorder
+    ? groupSurface.border
     : selected
       ? isDark
         ? hexToRgba(groupColor, 0.65)
@@ -614,16 +614,14 @@ export function renderGroupNode(
     });
     zone = `<g transform="translate(-2, -2)">${surface}</g>`;
   } else if (brutal) {
-    const shadowId = isDark ? 'brutal-shadow-dark' : 'brutal-shadow';
     zone = `
       <rect
         x="0" y="0"
         width="${width}" height="${height}"
         fill="${bgRgba}"
         stroke="${borderColor}"
-        stroke-width="3"
+        stroke-width="2"
         rx="8" ry="8"
-        filter="url(#${shadowId})"
       />`;
   } else if (studioZone) {
     // Mirrors GroupNode: a 1px dashed border inside a 16px-radius tinted box.
@@ -755,7 +753,9 @@ export function renderShapeNode(
       // horizontalPipeGeometry). The export previously hand-drew a simplified
       // drum/pipe that dropped the rims, side walls and outline.
       const axis = resolveCylinderAxis(shapeData);
-      body = renderBody(getShapePrimitives('cylinder', W, H, axis, renderStyleId === 'sketch'));
+      body = renderBody(brutalCard && axis !== 'horizontal'
+        ? verticalDrumGraphicPrimitives(W, H)
+        : getShapePrimitives('cylinder', W, H, axis, sketch));
       break;
     }
     default: {

@@ -36,8 +36,8 @@ import { CometTrailCanvas } from '@/components/canvas/CometTrailCanvas';
 import { useCallback, useEffect, useRef, useState, useMemo, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useCanvasTheme } from '@/lib/theme/appTheme';
-import { resolveCanvasTokens, ensureSketchFontLoaded, ensureRenderStyleFontLoaded } from '@/lib/theme/renderStyles';
-import { sketchHandwritingFont, sketchPatrickHandFont, sketchCaveatFont } from '@/lib/theme/renderStyles/sketchFont';
+import { resolveCanvasTokens, ensureSketchFontLoaded, ensureRenderStyleFontLoaded, isRenderStyleId, DEFAULT_RENDER_STYLE_ID } from '@/lib/theme/renderStyles';
+import { sketchHandwritingFont, sketchPatrickHandFont } from '@/lib/theme/renderStyles/sketchFont';
 import '@/components/canvas/nodes/nodeStyles.css';
 import { cn } from '@/lib/utils';
 import { SVGEdgeMarkerDefs } from '@/lib/theme/edgeColorUtils';
@@ -58,6 +58,7 @@ import { useEdgeColors } from '@/lib/theme/edgeColors';
 import { calculateNodeDimensions } from '@/lib/diagram/nodes/nodeSizing';
 import { createNode, createEdge, createBlankShapeNode, createTextLabelNode } from '@/lib/component-library/factory';
 import { levelNearAlignedNodes } from '@/lib/diagram/geometry/levelNearAligned';
+import { spaceNodesForRenderStyle } from '@/lib/diagram/geometry/spaceNodesForRenderStyle';
 import { reactFlowRef, setEditorExportPlan } from '@/lib/client/reactFlowRef';
 import { resolveNodeDropConnection } from '@/lib/diagram/canvas/resolveNodeDropConnection';
 import { NODE_TYPES, EDGE_TYPES } from '@/components/canvas/canvasTypes';
@@ -104,7 +105,7 @@ function CanvasUrlSync() {
     }
   }, [searchParams, addCanvas, importDiagram, renameCanvas, router]);
 
-  const loadSession = useCallback(async (sessionId: string, direction: string | null) => {
+  const loadSession = useCallback(async (sessionId: string, direction: string | null, style: string | null) => {
     try {
       const response = await fetch(`/api/diagram/session/${sessionId}`);
       if (!response.ok) {
@@ -140,22 +141,32 @@ function CanvasUrlSync() {
       });
       const recovered = isMCP ? await recoverMcpLayout(nodesWithType, edgesWithType, direction) : null;
       const canvasName = isMCP ? `MCP: ${data.label || 'Diagram'}` : (data.label || 'Session Diagram');
-      const previousCanvasId = useDiagramStore.getState().activeCanvasId;
-      const canvasId = addCanvas(canvasName, sessionId);
+      const { activeCanvasId: previousCanvasId, canvases } = useDiagramStore.getState();
+      const hasSessionCanvas = canvases.some(canvas => canvas.id === sessionId);
+      const canvasId = hasSessionCanvas ? sessionId : addCanvas(canvasName, sessionId);
+      if (hasSessionCanvas) await switchCanvas(canvasId);
+      const state = useDiagramStore.getState();
+      if (state.activeCanvasId !== canvasId) return;
       if (canvasId === previousCanvasId && canvasId !== sessionId) return;
-      if (recovered) useDiagramStore.getState().setActiveLayoutPresetId(recovered.direction === 'TD' ? 'layered-tb' : 'layered-lr');
-      importDiagram(recovered?.nodes ?? nodesWithType, edgesWithType, { preserveLayout: isMCP });
+      let sessionNodes = nodesWithType;
+      if (recovered) {
+        const renderStyle = isRenderStyleId(style) ? style : DEFAULT_RENDER_STYLE_ID;
+        state.setDiagramRenderStyle(renderStyle);
+        state.setActiveLayoutPresetId(recovered.direction === 'TD' ? 'layered-tb' : 'layered-lr');
+        sessionNodes = spaceNodesForRenderStyle(recovered.nodes, renderStyle, state.iconMode, DEFAULT_RENDER_STYLE_ID);
+      }
+      importDiagram(sessionNodes, edgesWithType, { preserveLayout: isMCP });
       router.replace(`/editor?canvas=${canvasId}`);
       toast.success(`Diagram loaded: ${data.label || 'Untitled'}`);
     } catch {
       toast.error('Failed to load diagram');
     }
-  }, [importDiagram, addCanvas, router]);
+  }, [importDiagram, addCanvas, router, switchCanvas]);
 
   useEffect(() => {
     const sessionId = searchParams.get('session');
     if (!sessionId) return;
-    loadSession(sessionId, searchParams.get('direction'));
+    loadSession(sessionId, searchParams.get('direction'), searchParams.get('style'));
   }, [searchParams, loadSession]);
 
   const requestedCanvasId = searchParams.get('canvas');
@@ -166,9 +177,18 @@ function CanvasUrlSync() {
   useEffect(() => {
     if (requestedCanvasId && requestedCanvasReady && openedUrlCanvas.current !== requestedCanvasId) {
       openedUrlCanvas.current = requestedCanvasId;
-      switchCanvas(requestedCanvasId);
+      void (async () => {
+        await switchCanvas(requestedCanvasId);
+        const state = useDiagramStore.getState();
+        const url = new URL(window.location.href);
+        const style = url.searchParams.get('style');
+        if (state.activeCanvasId !== requestedCanvasId || url.searchParams.get('canvas') !== requestedCanvasId || !isRenderStyleId(style)) return;
+        state.setDiagramRenderStyle(style);
+        url.searchParams.delete('style');
+        router.replace(`${url.pathname}${url.search}${url.hash}`);
+      })();
     }
-  }, [requestedCanvasId, requestedCanvasReady, switchCanvas]);
+  }, [requestedCanvasId, requestedCanvasReady, router, switchCanvas]);
 
   return null;
 }
@@ -230,7 +250,15 @@ function CanvasInner() {
   })));
   const { isDark } = useCanvasTheme();
 
+  const canvasRef = useRef<HTMLDivElement>(null);
   const reactFlowInstance = useReactFlow();
+  const { viewportInitialized } = reactFlowInstance;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const renderer = canvas?.querySelector('.react-flow__renderer');
+    if (viewportInitialized && canvas && renderer) return forwardOverlayPinch(canvas, renderer);
+  }, [viewportInitialized]);
+
   const { onNodesChange, onNodeDragStop: onNodeDragStopSnap } = useSnapping();
   // While a node is lined up with another, alignment wins over the grid so edges can line up exactly.
   const alignmentActive = useDiagramStore((s) => s.guideLines.length > 0);
@@ -250,15 +278,7 @@ function CanvasInner() {
       (n.data as { isGroup?: boolean } | undefined)?.isGroup === true;
     if (!nodes.some((n) => isGroup(n) && n.zIndex !== -1)) return;
     const fixed = nodes.map((n) => (isGroup(n) ? { ...n, zIndex: -1 } : n));
-  const canvasRef = useRef<HTMLDivElement>(null);
     // setNodes normalizes again (keeps -1) and persists
-  const { viewportInitialized } = reactFlowInstance;
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const renderer = canvas?.querySelector('.react-flow__renderer');
-    if (viewportInitialized && canvas && renderer) return forwardOverlayPinch(canvas, renderer);
-  }, [viewportInitialized]);
-
     setNodes(fixed);
   }, [nodes, setNodes]);
 
@@ -369,6 +389,7 @@ function CanvasInner() {
   // removed per frontend-design audit — use token layers and CSS instead.
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const paneRightClick = useRef<{ x: number; y: number } | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
 
@@ -389,7 +410,6 @@ function CanvasInner() {
   const [_isOnboardingFading, _setIsOnboardingFading] = useState(false);
 
   // Keep module ref in sync so store.fitView() can call it directly
-  const paneRightClick = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     reactFlowRef.instance = reactFlowInstance;
     registerFitViewCallback((opts) => reactFlowInstance.fitView(opts ?? { padding: 0.0, duration: 400 }));
@@ -926,7 +946,7 @@ function CanvasInner() {
     [diagramStyleTheme, diagramRenderStyle, isDark],
   );
 
-  // Self-host Nanum Pen Script when sketch is active (next/font + CDN fallback).
+  // Load the readable hand-lettered font when sketch is active.
   useEffect(() => {
     if (diagramRenderStyle === 'sketch') {
       ensureSketchFontLoaded();
@@ -938,13 +958,14 @@ function CanvasInner() {
   const isSketch = diagramRenderStyle === 'sketch';
 
   const sketchFontClass = isSketch
-    ? `${sketchHandwritingFont.variable} ${sketchPatrickHandFont.variable} ${sketchCaveatFont.variable} ${sketchPatrickHandFont.className}`
+    ? `${sketchHandwritingFont.variable} ${sketchPatrickHandFont.variable} ${sketchPatrickHandFont.className}`
     : '';
 
   // React Flow parent MUST have explicit width/height — #1 blank canvas cause (skill Rule 3).
   // Editor.tsx provides fixed inset-0 (100dvh); this div resolves h-full → explicit via style fallback.
   return (
     <div
+      ref={canvasRef}
       className={cn(
         'w-full h-full relative transition-colors duration-200 overscroll-contain',
         !canvasBackground.bgColor && 'bg-[var(--arch-canvas-bg)]',
@@ -965,7 +986,6 @@ function CanvasInner() {
         ...themeVars,
         ...(canvasBackground.bgColor ? {
           backgroundColor: canvasBackground.bgColor,
-      ref={canvasRef}
           ['--arch-canvas-bg' as string]: canvasBackground.bgColor,
         } : {}),
       }}

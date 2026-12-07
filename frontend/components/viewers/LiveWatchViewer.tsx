@@ -8,6 +8,7 @@ import ReactFlow, {
   ConnectionMode,
   Controls,
   ReactFlowProvider,
+  useReactFlow,
   type Edge,
   type Node,
 } from 'reactflow';
@@ -17,20 +18,24 @@ import { SELECTION_FOCUS_CLASS } from '@/lib/diagram/canvas/selectionFocus';
 import { useRouter } from 'next/navigation';
 import { SVGEdgeMarkerDefs } from '@/lib/theme/edgeColorUtils';
 import { assignEdgeColors } from '@/lib/theme/edgeColors';
+import { edgeThemeInk } from '@/lib/theme/edgeInk';
+import { ChevronDown } from 'lucide-react';
 import { NODE_TYPES, EDGE_TYPES } from '@/components/canvas/canvasTypes';
 import { DiagramGeometryProvider } from '@/components/canvas/edges/DiagramGeometryProvider';
 import { CANVAS_CONFIG, DEFAULT_EDGE_OPTIONS } from '@/lib/config';
 import { useTheme } from '@/lib/theme/appTheme';
+import { DEFAULT_RENDER_STYLE_ID, ensureRenderStyleFontLoaded, ensureSketchFontLoaded, RENDER_STYLES, resolveCanvasTokens, type DiagramRenderStyleId } from '@/lib/theme/renderStyles';
+import { sketchHandwritingFont, sketchPatrickHandFont } from '@/lib/theme/renderStyles/sketchFont';
 import { CanvasHostProvider, type CanvasHost } from '@/lib/diagram/canvas/CanvasHostContext';
 import { ACTIVITY_LABEL, buildNodeActivity, livePollBaseMs, liveSessionName, mapCoverage, reuseNodeActivity, sessionActivity, type LiveAgentSession } from '@/lib/diagram/projects/liveActivity';
 import { useProjectLiveStore } from '@/store/projectLiveStore';
 import { AgentAtlasLayer } from '@/components/canvas/AgentAtlasLayer';
+import { LiveAgentMark } from '@/components/canvas/LiveAgentMark';
 import { DetailMapEmpty, MapLevelToggle } from '@/components/canvas/MapLevelToggle';
 import { NeedsYouQueue } from '@/components/canvas/NeedsYouQueue';
 import { ComponentHistoryCard } from '@/components/canvas/ComponentHistoryCard';
 import { SignInButtons } from '@/components/auth/SignInButtons';
 import { useAuthStore } from '@/store/authStore';
-import { LiveAgentMark } from '@/components/canvas/LiveAgentMark';
 import '@/components/canvas/nodes/nodeStyles.css';
 
 /**
@@ -165,6 +170,8 @@ function useClaim(canvasId: string, claimable: boolean) {
 
 function Viewer({ token }: { token: string }) {
   const { isDark } = useTheme();
+  const { fitView } = useReactFlow();
+  const [renderStyle, setRenderStyle] = useState<DiagramRenderStyleId>(DEFAULT_RENDER_STYLE_ID);
   const [name, setName] = useState('');
   const [graph, setGraph] = useState<{ nodes: Node[]; edges: Edge[] } | null>(null);
   const [sessions, setSessions] = useState<LiveAgentSession[]>([]);
@@ -280,18 +287,41 @@ function Viewer({ token }: { token: string }) {
   const closeHistory = useCallback(() => useProjectLiveStore.getState().openHistory(null), []);
 
   const shown = level === 'detail' ? detail : graph;
-  const edges = useMemo(() => assignEdgeColors(shown?.edges ?? NO_EDGES, isDark), [shown, isDark]);
+  const lastFitLevel = useRef<'overview' | 'detail' | null>(null);
+  useEffect(() => {
+    if (!shown?.nodes.length || lastFitLevel.current === level) return;
+    const timer = setTimeout(() => {
+      void fitView({ padding: 0.16, duration: 300 });
+      lastFitLevel.current = level;
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [shown, level, fitView]);
+  useEffect(() => {
+    if (renderStyle === 'sketch') ensureSketchFontLoaded();
+    else ensureRenderStyleFontLoaded(renderStyle);
+  }, [renderStyle]);
+
+  const { cssVars: themeVars, colors } = useMemo(
+    () => resolveCanvasTokens({ renderStyleId: renderStyle, colorThemeId: 'default', isDark }),
+    [renderStyle, isDark],
+  );
+  const edges = useMemo(
+    () => assignEdgeColors(shown?.edges ?? NO_EDGES, isDark, renderStyle === 'sketch', edgeThemeInk(colors)),
+    [shown, isDark, renderStyle, colors],
+  );
   const nodes = shown?.nodes ?? NO_NODES;
   const hoverFocus = useHoverFocus(nodes, edges);
   const labels = useMemo(() => new Map(nodes.map((n) => [n.id, String((n.data as { label?: unknown })?.label ?? n.id)])), [nodes]);
   const host = useMemo<CanvasHost>(() => ({
     readOnly: true,
     showLiveActivity: true,
+    renderStyleId: renderStyle,
+    colorThemeId: 'default',
     nodes,
     edges,
     isDark,
     planKey: `live:${token}:${level}`,
-  }), [nodes, edges, isDark, token, level]);
+  }), [nodes, edges, isDark, renderStyle, token, level]);
   const working = sessions.filter((s) => s.status !== 'ended');
   const coverage = mapCoverage(sessions);
 
@@ -300,14 +330,14 @@ function Viewer({ token }: { token: string }) {
       <div className="flex h-[100dvh] w-screen items-center justify-center bg-[hsl(var(--canvas-bg))] px-6 text-center text-foreground">
         <div className="max-w-sm space-y-2">
           <p className="text-base font-semibold">This live project link no longer works</p>
-          <p className="text-sm text-muted-foreground">The owner stopped the project or the link is wrong. Ask them for a new link.</p>
+          <p className="text-sm text-muted-foreground">The project was stopped or deleted, so this link can’t be reused. If you own it, run <code className="rounded bg-surface-panel px-1 font-mono text-xs">npx -y archdraw-live@latest</code> again from its repository to create a fresh project. Otherwise, ask the owner for a new link.</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={`${isDark ? 'dark' : ''} relative w-screen h-[100dvh] bg-[hsl(var(--canvas-bg))] text-foreground`}>
+    <div className={`${isDark ? 'dark' : ''} relative w-screen h-[100dvh] bg-[hsl(var(--canvas-bg))] text-foreground`} style={{ ...themeVars, backgroundColor: 'var(--arch-canvas-bg)' } as React.CSSProperties} data-render-style={renderStyle}>
       <header className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 bg-background/85 px-4 py-2.5 backdrop-blur">
         <div className="flex min-w-0 items-center gap-2">
           {/* Nothing is known until the first snapshot arrives: do not claim "Live" or "no sessions" before then. */}
@@ -322,6 +352,22 @@ function Viewer({ token }: { token: string }) {
           <h1 className="truncate text-sm font-semibold">{name || 'Live project'}</h1>
           <span className="shrink-0 text-xs text-muted-foreground">· view only</span>
           <MapLevelToggle level={level} onChange={setLevel} hasDetail={detailUpdatedAt != null} className="ml-1 shrink-0" />
+          <div className="relative ml-1 shrink-0">
+            <label className="sr-only" htmlFor="live-preview-render-style">Drawing style</label>
+            <select
+              id="live-preview-render-style"
+              aria-label="Drawing style"
+              value={renderStyle}
+              onChange={(event) => setRenderStyle(event.target.value as DiagramRenderStyleId)}
+              className="h-8 w-[132px] appearance-none rounded-lg border border-border bg-background px-2 pr-7 text-xs text-foreground outline-none transition-colors hover:bg-muted focus:ring-2 focus:ring-ring"
+              title="Choose how the diagram is drawn"
+            >
+              {Object.values(RENDER_STYLES).map((style) => (
+                <option key={style.id} value={style.id} className="bg-background text-foreground">{style.label}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          </div>
           {owned && (
             <a
               href={`/editor?canvas=${encodeURIComponent(canvasId)}`}
@@ -418,7 +464,7 @@ function Viewer({ token }: { token: string }) {
       ) : !graph ? (
         <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Loading live project…</div>
       ) : (
-        <div key={level} className={`h-full w-full pt-12${hoverFocus.css ? ` ${SELECTION_FOCUS_CLASS}` : ''}`}>
+        <div key={level} data-render-style={renderStyle} className={`h-full w-full pt-12${hoverFocus.css ? ` ${SELECTION_FOCUS_CLASS}` : ''} ${renderStyle === 'sketch' ? `${sketchHandwritingFont.className} ${sketchPatrickHandFont.className}` : ''}`}>
           {hoverFocus.css && <style>{hoverFocus.css}</style>}
           <CanvasHostProvider value={host}>
             <DiagramGeometryProvider nodes={nodes} edges={edges}>
@@ -434,9 +480,6 @@ function Viewer({ token }: { token: string }) {
                 nodesDraggable={false}
                 nodesConnectable={false}
                 elementsSelectable={false}
-                // Mounted once data has arrived, so the initial fit sees measured nodes.
-                fitView
-                fitViewOptions={{ padding: 0.15 }}
                 panOnDrag
                 panOnScroll
                 zoomOnScroll={false}

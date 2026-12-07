@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useStore } from 'reactflow';
 import { useHostGraph } from '@/lib/diagram/canvas/CanvasHostContext';
 import { useCanvasTheme } from '@/lib/theme/appTheme';
+import { brutalGroupSurface } from '@/lib/theme/renderStyles/neubrutalism';
 import { useDiagramAesthetics } from '@/lib/theme/useDiagramAesthetics';
 
 /**
@@ -40,29 +41,6 @@ export function GroupBackgroundLayer() {
 
   if (!brutal || groups.length === 0 || !viewportEl) return null;
 
-  // Very light pastel palette — low contrast, soft tints only (no dark/high-contrast fills).
-  // User asked for lighter shades of blue/green/yellow/etc exclusively.
-  const BRUTAL_LIGHT_PALETTE = [
-    '#eff6ff', // blue-50
-    '#f0fdf4', // green-50
-    '#fefce8', // yellow-50
-    '#fdf2f8', // pink-50
-    '#eef2ff', // indigo-50
-    '#fff7ed', // orange-50
-    '#faf5ff', // purple-50
-    '#f0fdfa', // teal-50
-  ] as const;
-  const BRUTAL_DARK_PALETTE = [
-    '#eff6ff', // blue-50 - keep light even in dark mode per request
-    '#f0fdf4', // green-50
-    '#fefce8', // yellow-50
-    '#fdf2f8', // pink-50
-    '#eef2ff', // indigo-50
-    '#fff7ed', // orange-50
-    '#faf5ff', // purple-50
-    '#f0fdfa', // teal-50
-  ] as const;
-
   // Stable order — sorted by id so color doesn't flicker when nodes reorder
   const orderedGroups = [...groups].sort((a, b) => a.id.localeCompare(b.id));
 
@@ -81,7 +59,7 @@ export function GroupBackgroundLayer() {
         zIndex: -1,
       }}
     >
-      {orderedGroups.map((node, idx) => {
+      {orderedGroups.map((node) => {
         // Absolute position in flow coordinates — handle nested groups via
         // parent walk (same logic as edgeHelpers.getAbsolutePosition)
         let absX = node.position.x;
@@ -101,25 +79,7 @@ export function GroupBackgroundLayer() {
         }
         const dataRec = node.data as { accentColor?: string; groupColor?: string; color?: string } | undefined;
         const custom = dataRec?.accentColor || dataRec?.groupColor || dataRec?.color;
-        // Lighten any existing saturated custom color (old diagrams stored #2563eb etc) to pastel
-        const toPastel = (hex: string) => {
-          if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return hex;
-          const r = parseInt(hex.slice(1, 3), 16);
-          const g = parseInt(hex.slice(3, 5), 16);
-          const b = parseInt(hex.slice(5, 7), 16);
-          const nr = Math.round(r * 0.18 + 255 * 0.82);
-          const ng = Math.round(g * 0.18 + 255 * 0.82);
-          const nb = Math.round(b * 0.18 + 255 * 0.82);
-          return `rgb(${nr}, ${ng}, ${nb})`;
-        };
-        const palette = isDark ? BRUTAL_DARK_PALETTE : BRUTAL_LIGHT_PALETTE;
-        const bg = custom ? toPastel(custom) : palette[idx % palette.length];
-        // Low-contrast soft border + subtle shadow per request (no black 3px / 5px hard shadow)
-        // Derive a slightly darker tint of the bg for border - still light, not high-contrast
-        const BRUTAL_LIGHT_BORDER = ['#dbeafe','#dcfce7','#fef08a','#fbcfe8','#ddd6fe','#fed7aa','#e9d5ff','#ccfbf1'] as const;
-        const BRUTAL_DARK_BORDER = ['#dbeafe','#dcfce7','#fef08a','#fbcfe8','#ddd6fe','#fed7aa','#e9d5ff','#ccfbf1'] as const;
-        const borderPalette = isDark ? BRUTAL_DARK_BORDER : BRUTAL_LIGHT_BORDER;
-        const borderColor = custom ? 'rgba(15,23,42,0.12)' : borderPalette[idx % borderPalette.length];
+        const surface = brutalGroupSurface(custom, isDark);
         const width = node.width ?? (node.style as { width?: number })?.width ?? 300;
         const height = node.height ?? (node.style as { height?: number })?.height ?? 200;
 
@@ -132,9 +92,9 @@ export function GroupBackgroundLayer() {
               top: absY,
               width,
               height,
-              backgroundColor: bg,
-              border: `1px solid ${borderColor}`,
-              borderRadius: 10,
+              backgroundColor: surface.fill,
+              border: `2px solid ${surface.border}`,
+              borderRadius: 8,
               boxShadow: isDark ? '0 1px 2px rgba(0,0,0,0.18)' : '0 1px 3px rgba(15,23,42,0.06)',
               pointerEvents: 'none',
             }}

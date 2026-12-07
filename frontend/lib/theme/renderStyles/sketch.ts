@@ -167,11 +167,11 @@ export const SKETCH_RENDER_STYLE: RenderStylePack = {
   roughOptions: SKETCH_ROUGH_OPTIONS,
 
   fonts: {
-    title: '"Patrick Hand", "Nanum Pen Script", cursive',
-    subtitle: '"Caveat", "Patrick Hand", cursive',
-    edgeLabel: '"Patrick Hand", cursive',
-    annotation: '"Caveat", cursive',
-    googleFontFamily: 'Patrick+Hand&family=Caveat:wght@500;700',
+    title: '"Patrick Hand", "Trebuchet MS", sans-serif',
+    subtitle: '"Patrick Hand", "Trebuchet MS", sans-serif',
+    edgeLabel: '"Patrick Hand", "Trebuchet MS", sans-serif',
+    annotation: '"Patrick Hand", "Trebuchet MS", sans-serif',
+    googleFontFamily: 'Patrick+Hand',
   },
 
   geometry: {
