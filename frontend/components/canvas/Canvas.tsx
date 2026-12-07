@@ -29,6 +29,7 @@ import { ComponentHistoryCard } from '@/components/canvas/ComponentHistoryCard';
 import { DetailMapEmpty } from '@/components/canvas/MapLevelToggle';
 import { useProjectLiveStore } from '@/store/projectLiveStore';
 import { anyNodeInView } from '@/lib/diagram/canvas/nodesInView';
+import { forwardOverlayPinch } from '@/lib/diagram/canvas/forwardOverlayPinch';
 import { ContextMenu, type ContextMenuState } from '@/components/editor/ContextMenu';
 import { useSnapping } from '@/hooks/useSnapping';
 import { CometTrailCanvas } from '@/components/canvas/CometTrailCanvas';
@@ -249,7 +250,15 @@ function CanvasInner() {
       (n.data as { isGroup?: boolean } | undefined)?.isGroup === true;
     if (!nodes.some((n) => isGroup(n) && n.zIndex !== -1)) return;
     const fixed = nodes.map((n) => (isGroup(n) ? { ...n, zIndex: -1 } : n));
+  const canvasRef = useRef<HTMLDivElement>(null);
     // setNodes normalizes again (keeps -1) and persists
+  const { viewportInitialized } = reactFlowInstance;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const renderer = canvas?.querySelector('.react-flow__renderer');
+    if (viewportInitialized && canvas && renderer) return forwardOverlayPinch(canvas, renderer);
+  }, [viewportInitialized]);
+
     setNodes(fixed);
   }, [nodes, setNodes]);
 
@@ -380,6 +389,7 @@ function CanvasInner() {
   const [_isOnboardingFading, _setIsOnboardingFading] = useState(false);
 
   // Keep module ref in sync so store.fitView() can call it directly
+  const paneRightClick = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     reactFlowRef.instance = reactFlowInstance;
     registerFitViewCallback((opts) => reactFlowInstance.fitView(opts ?? { padding: 0.0, duration: 400 }));
@@ -565,16 +575,28 @@ function CanvasInner() {
     []
   );
 
-  const onPaneContextMenu = useCallback(
-    (event: React.MouseEvent) => {
-      event.preventDefault();
-      setContextMenu({
-        x: event.clientX,
-        y: event.clientY,
-      });
-    },
-    []
-  );
+  // React Flow v11 can suppress the next pane menu after a viewport change
+  // because its right-drag detector retains the previous mouse button.
+  const onCanvasPointerDown = useCallback((event: React.PointerEvent) => {
+    paneRightClick.current = event.button === 2 && (event.target as Element).classList.contains('react-flow__pane')
+      ? { x: event.clientX, y: event.clientY }
+      : null;
+  }, []);
+
+  const onCanvasPointerMove = useCallback((event: React.PointerEvent) => {
+    const start = paneRightClick.current;
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) {
+      paneRightClick.current = null;
+    }
+  }, []);
+
+  const onCanvasPointerUp = useCallback((event: React.PointerEvent) => {
+    const start = paneRightClick.current;
+    paneRightClick.current = null;
+    if (start && event.button === 2 && (event.target as Element).classList.contains('react-flow__pane')) {
+      setContextMenu({ x: event.clientX, y: event.clientY });
+    }
+  }, []);
 
   // Double-click empty canvas — drop a blank rounded draft under the cursor (inline rename starts).
   const onPaneDoubleClick = useCallback(
@@ -943,6 +965,7 @@ function CanvasInner() {
         ...themeVars,
         ...(canvasBackground.bgColor ? {
           backgroundColor: canvasBackground.bgColor,
+      ref={canvasRef}
           ['--arch-canvas-bg' as string]: canvasBackground.bgColor,
         } : {}),
       }}
@@ -972,7 +995,9 @@ function CanvasInner() {
         onNodeMouseLeave={hoverFocus.onNodeMouseLeave}
         onSelectionChange={projection ? undefined : onSelectionChange}
         onNodeContextMenu={projection ? undefined : onNodeContextMenu}
-        onPaneContextMenu={projection ? undefined : onPaneContextMenu}
+        onPointerDown={projection ? undefined : onCanvasPointerDown}
+        onPointerMove={projection ? undefined : onCanvasPointerMove}
+        onPointerUp={projection ? undefined : onCanvasPointerUp}
         nodesDraggable
         nodesConnectable={!projection}
         elementsSelectable={!projection}
