@@ -23,17 +23,19 @@ import { SVGEdgeMarkerDefs } from '@/lib/theme/edgeColorUtils';
 import { assignEdgeColors } from '@/lib/theme/edgeColors';
 import { edgeThemeInk } from '@/lib/theme/edgeInk';
 import type { LayoutDirection } from '@/lib/diagram/mermaid/relayout';
-import { resolveCanvasTokens, ensureSketchFontLoaded, ensureRenderStyleFontLoaded, RENDER_STYLES, isRenderStyleId, type DiagramRenderStyleId } from '@/lib/theme/renderStyles';
+import { resolveCanvasTokens, ensureSketchFontLoaded, ensureRenderStyleFontLoaded, RENDER_STYLES, isRenderStyleId, DEFAULT_RENDER_STYLE_ID } from '@/lib/theme/renderStyles';
 import { sketchHandwritingFont } from '@/lib/theme/renderStyles/sketchFont';
 import { NODE_TYPES, EDGE_TYPES } from '@/components/canvas/canvasTypes';
 import type { DiagramGeometryPlan } from '@/lib/diagram/geometry/diagramGeometry';
 import { DiagramGeometryProvider } from '@/components/canvas/edges/DiagramGeometryProvider';
 import { CANVAS_CONFIG, DEFAULT_CANVAS_BACKGROUND, DEFAULT_EDGE_OPTIONS } from '@/lib/config';
+import { GroupBackgroundLayer } from '@/components/canvas/GroupBackgroundLayer';
 import { CanvasGrid } from '@/components/canvas/CanvasGrid';
 import { useSearchParams } from 'next/navigation';
 import { useTheme } from '@/lib/theme/appTheme';
 import '@/components/canvas/nodes/nodeStyles.css';
-import { CanvasHostProvider, type CanvasHost } from '@/lib/diagram/canvas/CanvasHostContext';
+import { CanvasHostProvider, useCanvasView, type CanvasHost } from '@/lib/diagram/canvas/CanvasHostContext';
+import { spaceNodesForRenderStyle } from '@/lib/diagram/geometry/spaceNodesForRenderStyle';
 import { previewCopyUrl } from '@/lib/diagram/canvas/previewCopy';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { pngDataUrlToBlob } from '@/lib/diagram/export/prepareReactFlowForImageExport';
@@ -88,22 +90,10 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
   }, []);
   const editablePreview = Boolean(canvas.isMcpPreview);
   const searchParams = useSearchParams();
-
-  // Preserve the creator's render style (if any) from the share URL.
-  // Read in an effect (not a state initializer) so SSR/hydration always
-  // agree on the first render.
-  const [renderStyle, setRenderStyle] = useState<DiagramRenderStyleId>('studio-minimal');
-
-  useEffect(() => {
-    const style = new URLSearchParams(window.location.search).get('style');
-    // Read the URL after hydration to keep the server and first client render identical.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (style === 'sketch') setRenderStyle('sketch');
-    else if (style === 'neubrutalism') setRenderStyle('neubrutalism');
-    else if (style === 'studio-minimal') setRenderStyle('studio-minimal');
-    else if (style === 'studio-metallic') setRenderStyle('studio-metallic');
-    else if (style === 'precision') setRenderStyle('precision');
-  }, []);
+  const { iconMode } = useCanvasView();
+  const requestedStyle = searchParams.get('style');
+  const initialStyle = isRenderStyleId(requestedStyle) ? requestedStyle : DEFAULT_RENDER_STYLE_ID;
+  const [renderStyle, setRenderStyle] = useState(initialStyle);
 
   // The shared diagram's look is passed to nodes via CanvasHostProvider below.
   // It used to be written into the (persisted) editor store, which permanently
@@ -129,8 +119,8 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
     () => normalizeNodes((canvas?.nodes as unknown[]) || []),
     [canvas]
   );
-  const [previewNodes, , onNodesChange] = useNodesState(initialNodes);
-  const nodes = editablePreview ? previewNodes : initialNodes;
+  const spacedNodes = useMemo(() => spaceNodesForRenderStyle(initialNodes, initialStyle, iconMode), [initialNodes, initialStyle, iconMode]);
+  const [nodes, setNodes, onNodesChange] = useNodesState(spacedNodes);
   const edges = useMemo(
     () => normalizeEdges((canvas?.edges as unknown[]) || []),
     [canvas]
@@ -187,6 +177,7 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
         },
         surfaceColor: viewerRef.current ? getComputedStyle(viewerRef.current).backgroundColor : undefined,
         showGrid: true,
+        showGroupPlates: renderStyle === 'neubrutalism',
         gridOpacity: editablePreview ? undefined : 0.6,
       });
       let blob: Blob | null = null;
@@ -284,7 +275,7 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
             <button
               type="button"
               onClick={() => {
-                const url = previewCopyUrl(window.location.href, crypto.randomUUID(), canvas.originalPositions ?? initialNodes, getNodes());
+                const url = previewCopyUrl(window.location.href, crypto.randomUUID(), canvas.originalPositions ?? initialNodes, getNodes(), renderStyle);
                 if (url) window.open(url, '_blank', 'noopener,noreferrer');
               }}
               className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-secondary/80"
@@ -319,9 +310,11 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
           aria-label="Diagram style"
           value={renderStyle}
           onChange={(event) => {
-            if (isRenderStyleId(event.target.value)) {
+            const style = event.target.value;
+            if (isRenderStyleId(style)) {
               geometry.current = null;
-              setRenderStyle(event.target.value);
+              setNodes(current => spaceNodesForRenderStyle(current, style, iconMode, renderStyle));
+              setRenderStyle(style);
             }
           }}
           className="absolute bottom-4 left-16 z-10 cursor-pointer rounded-md bg-surface-page px-2 py-1.5 text-xs text-text-primary hover:bg-secondary"
@@ -372,6 +365,7 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
             className="!bg-card !border-border !text-foreground !shadow-sm"
           />
           <SVGEdgeMarkerDefs />
+          <GroupBackgroundLayer />
           <MiniMap
             zoomable
             pannable

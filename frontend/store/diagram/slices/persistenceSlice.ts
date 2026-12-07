@@ -152,24 +152,38 @@ export const createPersistenceSlice: StateCreator<
   loadCanvasesFromDB: async () => {
     const authEnabled = process.env.NEXT_PUBLIC_AUTH_ENABLED === 'true';
     if (!authEnabled) return;
-    const { activeCanvasId, canvases: localCanvases } = get();
+    const { activeCanvasId, canvases: initialCanvases } = get();
     try {
       const { useAuthStore } = await import('@/store/authStore');
       const { user } = useAuthStore.getState();
       if (!user || user.id === 'guest') return;
 
       const rows = await apiGetUserCanvases();
-      if (rows && rows.length > 0) {
-        const dbCanvases: CanvasTab[] = (rows as CanvasRow[]).map(canvasFromRow);
-
-        const mergedCanvases = mergeCanvases(localCanvases, dbCanvases);
+      if (rows?.length && useAuthStore.getState().user?.id === user.id) {
+        const current = get();
+        const initialById = new Map(initialCanvases.map((canvas) => [canvas.id, canvas]));
+        const currentIds = new Set(current.canvases.map((canvas) => canvas.id));
+        const preferLocal = new Set<string>();
+        for (const canvas of current.canvases) {
+          const initial = initialById.get(canvas.id);
+          if (hasPendingCanvasSave(canvas.id) || !initial
+            || initial.name !== canvas.name || initial.nodes !== canvas.nodes || initial.edges !== canvas.edges) {
+            preferLocal.add(canvas.id);
+          }
+        }
+        // The response may still contain canvases the user deleted during the fetch.
+        const dbCanvases = (rows as CanvasRow[])
+          .filter((row) => !initialById.has(row.id) || currentIds.has(row.id))
+          .map(canvasFromRow);
+        const mergedCanvases = mergeCanvases(current.canvases, dbCanvases, preferLocal);
+        if (mergedCanvases.length === 0) return;
 
         const openIds = mergedCanvases.map((c) => c.id);
         // Read the active canvas now, after the fetch: the user may have switched
         // canvases while the list was loading, and that choice must win over the
         // value captured before the request. Only then fall back to the value the
         // load started with, and finally to the first canvas.
-        const currentActiveId = get().activeCanvasId;
+        const currentActiveId = current.activeCanvasId;
         const targetCanvas =
           mergedCanvases.find((c) => c.id === currentActiveId) ||
           mergedCanvases.find((c) => c.id === activeCanvasId) ||

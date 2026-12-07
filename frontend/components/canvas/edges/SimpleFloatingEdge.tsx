@@ -1,5 +1,6 @@
 'use client';
 
+import { BRUTAL_ARROWHEAD_LENGTH, BRUTAL_ARROWHEAD_WIDTH } from '@/lib/theme/renderStyles/neubrutalism';
 import { useMemo, useRef, useCallback, useState, useEffect } from 'react';
 import { withoutDecorNodes } from '@/lib/diagram/nodes/infographicNodes';
 import ReactDOM from 'react-dom';
@@ -470,7 +471,7 @@ export default function SimpleFloatingEdge({
       const endAngle = pathEndTangentAngle(stableEdgePath) ?? Math.atan2(ty - pathEnd.y, tx - pathEnd.x);
       // Neubrutalism keeps the heavy pill + hard shadow large, so a smaller
       // arrowhead keeps the target marker from being swallowed under the label.
-      const arrowhead = brutal ? buildSolidArrowheadPath({ x: tx, y: ty }, endAngle, 10, 8) : buildSolidArrowheadPath({ x: tx, y: ty }, endAngle);
+      const arrowhead = brutal ? buildSolidArrowheadPath({ x: tx, y: ty }, endAngle, BRUTAL_ARROWHEAD_LENGTH, BRUTAL_ARROWHEAD_WIDTH) : buildSolidArrowheadPath({ x: tx, y: ty }, endAngle);
       return arrowhead;
     } catch {
       return '';
@@ -665,7 +666,7 @@ export default function SimpleFloatingEdge({
         className={!(sketch && route.status === 'ok') && strokeStyle.strokeDasharray && strokeStyle.strokeDasharray !== 'none' ? 'react-flow__edge-path arch-edge-flow' : 'react-flow__edge-path'}
         // Inline `none` for solid edges: React Flow's `.animated` rule would otherwise dash every edge,
         // hiding the solid (call) vs dashed (async) distinction.
-        style={sketch && route.status === 'ok' ? { stroke: 'transparent', strokeWidth: 0, opacity: 0, pointerEvents: 'none' } : { ...strokeStyle, strokeDasharray: strokeStyle.strokeDasharray ?? 'none' }}
+        style={sketch && route.status === 'ok' ? { stroke: 'transparent', strokeWidth: 0, opacity: 0, pointerEvents: 'none' } : { ...strokeStyle, strokeLinecap: brutal && precisionArrowheadPath ? 'butt' : undefined, strokeDasharray: strokeStyle.strokeDasharray ?? 'none' }}
         onContextMenu={handleContextMenu}
         onDoubleClick={handleEdgeDoubleClick}
         onMouseEnter={() => setIsHovered(true)}

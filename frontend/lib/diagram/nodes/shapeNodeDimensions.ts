@@ -149,7 +149,7 @@ export function getEffectiveNodeDimensions(
       cylinderAxis: data.cylinderAxis as 'vertical' | 'horizontal' | undefined,
       nodeWidth: data.nodeWidth as number | undefined,
       nodeHeight: data.nodeHeight as number | undefined,
-      showIcon: data.showIcon as boolean | undefined,
+      showIcon: iconMode ? resolveNodeIconVisibility(iconMode, data.showIcon as boolean | undefined) : data.showIcon as boolean | undefined,
     }, renderStyleId);
   }
 

@@ -5,8 +5,7 @@ const LEGACY_LINK_ID = 'arch-sketch-font';
 
 /**
  * Inject the Google Font stylesheet for any render style that declares one.
- * Supports multi-family slugs (e.g. `Patrick+Hand&family=Caveat:wght@500;700`)
- * and sanitizes each family for the link id.
+ * Supports multi-family slugs and sanitizes each family for the link id.
  */
 export function ensureRenderStyleFontLoaded(styleId: DiagramRenderStyleId): void {
   if (typeof document === 'undefined') return;

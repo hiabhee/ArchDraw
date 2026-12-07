@@ -73,6 +73,26 @@ describe('loadCanvasesFromDB keeps the canvas the user chose', () => {
     expect(useDiagramStore.getState().activeCanvasId).toBe('c');
   });
 
+  it('preserves edits and additions and does not restore deletions made while the list loads', async () => {
+    let resolveRows!: (rows: unknown[]) => void;
+    apiMock.fetchUserCanvases.mockReturnValue(new Promise((resolve) => { resolveRows = resolve; }));
+    const loading = useDiagramStore.getState().loadCanvasesFromDB();
+
+    useDiagramStore.setState((state) => ({
+      canvases: [
+        { ...state.canvases[0], name: 'Renamed while loading', updatedAt: 1, serverUpdatedAt: 10 },
+        state.canvases[2],
+        tab('new', 'Created while loading'),
+      ],
+    }));
+    resolveRows([canvasRow('a', 'Old name'), canvasRow('b', 'Deleted'), canvasRow('server-only', 'From server')]);
+    await loading;
+
+    const canvases = useDiagramStore.getState().canvases;
+    expect(canvases.find((canvas) => canvas.id === 'a')).toMatchObject({ name: 'Renamed while loading', serverUpdatedAt: 10 });
+    expect(canvases.map((canvas) => canvas.id).sort()).toEqual(['a', 'c', 'new', 'server-only']);
+  });
+
   it('lets a guest switch to a guest canvas created with addCanvas', async () => {
     useDiagramStore.setState({
       userProfile: { id: 'guest' },

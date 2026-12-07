@@ -194,7 +194,10 @@ function withoutLabelPosition(data: unknown): unknown {
   return rest;
 }
 
-export function geometrySnapshotKey(nodes: Node[], edges: Edge[], options: DiagramGeometryOptions, bounds: ReadonlyMap<string, Rect> = getBounds(nodes, hasFittedPreviewLabels(edges) ? options : undefined)): string {
+export function geometrySnapshotKey(allNodes: Node[], edges: Edge[], options: DiagramGeometryOptions, measuredBounds?: ReadonlyMap<string, Rect>): string {
+  // The request and the finished plan must use the same routable nodes.
+  const nodes = withoutDecorNodes(allNodes);
+  const bounds = measuredBounds ?? getBounds(nodes, hasFittedPreviewLabels(edges) ? options : undefined);
   return JSON.stringify([
     options.revision ?? 0,
     EDGE_ROUTING_ALGORITHM_REVISION,

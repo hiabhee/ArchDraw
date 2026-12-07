@@ -17,12 +17,12 @@ export const RENDER_STYLES: Record<DiagramRenderStyleId, RenderStylePack> = {
 export const DEFAULT_RENDER_STYLE_ID: DiagramRenderStyleId = 'studio-minimal';
 
 export function getRenderStyle(id?: DiagramRenderStyleId | string | null): RenderStylePack {
-  if (id && id in RENDER_STYLES) return RENDER_STYLES[id as DiagramRenderStyleId];
+  if (isRenderStyleId(id)) return RENDER_STYLES[id];
   return RENDER_STYLES[DEFAULT_RENDER_STYLE_ID];
 }
 
 export function isRenderStyleId(value: string | null | undefined): value is DiagramRenderStyleId {
-  return value != null && value in RENDER_STYLES;
+  return value != null && Object.hasOwn(RENDER_STYLES, value);
 }
 
 export function isStudioRenderStyle(id: DiagramRenderStyleId | string | null | undefined): boolean {

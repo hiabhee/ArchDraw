@@ -3,10 +3,8 @@ import { getRenderStyle } from './registry';
 const LEGACY_LINK_ID = 'arch-sketch-font';
 
 /**
- * Inject the sketch Google Font stylesheet. Supports multi-family slugs
- * (e.g. `Patrick+Hand&family=Caveat:wght@500;700`) and sanitizes each
- * family for the link id. Keeps next/font self-hosted as primary — this
- * link is a CDN fallback for fast sketch toggle without bundle reload.
+ * Inject the sketch Google Font stylesheet. Keeps next/font self-hosted as
+ * primary; this link is a CDN fallback for fast sketch toggling.
  */
 export function ensureSketchFontLoaded(): void {
   if (typeof document === 'undefined') return;

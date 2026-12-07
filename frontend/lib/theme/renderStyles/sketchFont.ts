@@ -5,4 +5,3 @@
  */
 export const sketchHandwritingFont = { variable: '', className: '' };
 export const sketchPatrickHandFont = { variable: '', className: '' };
-export const sketchCaveatFont = { variable: '', className: '' };

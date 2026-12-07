@@ -1,3 +1,4 @@
+import { mixHex } from '../mixHex';
 import type { RenderStylePack } from './types';
 
 // ── Palette ──────────────────────────────────────────────────────────────────
@@ -5,7 +6,9 @@ import type { RenderStylePack } from './types';
 /** Near-black border / shadow — the signature of neubrutalism. */
 export const BRUTAL_BORDER = '#1a1a1a';
 export const BRUTAL_SHADOW = '#1a1a1a';
-export const BRUTAL_SHADOW_OFFSET = 5;
+export const BRUTAL_SHADOW_OFFSET = 3;
+export const BRUTAL_ARROWHEAD_LENGTH = 17;
+export const BRUTAL_ARROWHEAD_WIDTH = 16;
 
 // ── Light mode ───────────────────────────────────────────────────────────────
 
@@ -22,14 +25,10 @@ export const BRUTAL_EDGE_PRIMARY_LIGHT = '#2563eb';
 export const BRUTAL_EDGE_ASYNC_LIGHT = '#7c3aed';
 
 // ── Dark mode ────────────────────────────────────────────────────────────────
-// Dark mode keeps the heavy graphic outline, but inverted: a near-white
-// border and a solid near-white offset plate (the brutalist signature, as the
-// black border and shadow are in light mode). Cards are deep, saturated jewel
-// tones with light ink (see getBrutalNodeFill): rich rather than bright, and
-// not the greyed-out mid-tones that read as mud on a dark canvas.
+// Light outlines keep dark cards legible. A dark offset shadow gives the cards depth.
 export const BRUTAL_FILL_DARK = '#12161d';
 export const BRUTAL_BORDER_DARK = '#e8edf3';
-export const BRUTAL_SHADOW_DARK = '#e8edf3';
+export const BRUTAL_SHADOW_DARK = '#080a0e';
 export const BRUTAL_GROUP_FILL_DARK = '#202a3a';
 export const BRUTAL_CANVAS_BG_DARK = '225 12% 10%';
 export const BRUTAL_GRID_DARK = '220 10% 18%';
@@ -92,6 +91,15 @@ export function getBrutalNodeFill(accentColor: string, isDark: boolean): string 
     fill = hslToHex(h, saturation, lightness);
   }
   return fill;
+}
+
+export function brutalGroupSurface(color: string | undefined, isDark: boolean) {
+  const base = isDark ? BRUTAL_GROUP_FILL_DARK : BRUTAL_GROUP_FILL_LIGHT;
+  const accent = color && /^#[0-9a-f]{6}$/i.test(color) ? color : base;
+  return {
+    fill: mixHex(accent, base, isDark ? 0.16 : 0.1),
+    border: mixHex(accent, isDark ? BRUTAL_SUBTITLE_DARK : BRUTAL_BORDER, isDark ? 0.5 : 0.32),
+  };
 }
 
 /** SVG filter definition for hard drop-shadows. Inject once per SVG root. */

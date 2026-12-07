@@ -3,6 +3,7 @@ import { applyThemeChange } from '@/lib/theme/themeBridge';
 import type { DiagramRenderStyleId } from '@/lib/theme/renderStyles';
 import type { DiagramState } from '../types';
 import { DEFAULT_CANVAS_BACKGROUND } from '@/lib/config';
+import { spaceNodesForRenderStyle } from '@/lib/diagram/geometry/spaceNodesForRenderStyle';
 
 export type UiSlice = Pick<
   DiagramState,
@@ -90,7 +91,16 @@ export const createUiSlice: StateCreator<
   setDiagramChromeMode: (mode) => set({ diagramChromeMode: mode }),
   setDiagramViewMode: (mode) => set({ diagramViewMode: mode }),
   setDiagramStyleTheme: (theme) => set({ diagramStyleTheme: theme }),
-  setDiagramRenderStyle: (style: DiagramRenderStyleId) => set({ diagramRenderStyle: style }),
+  setDiagramRenderStyle: (style: DiagramRenderStyleId) => {
+    const { activeCanvasId, canvases, nodes, diagramRenderStyle, iconMode } = get();
+    if (style === diagramRenderStyle) return;
+    const spaced = spaceNodesForRenderStyle(nodes, style, iconMode, diagramRenderStyle);
+    set({
+      diagramRenderStyle: style,
+      canvases: spaced === nodes ? canvases : canvases.map(canvas =>
+        canvas.id === activeCanvasId ? { ...canvas, nodes: spaced, updatedAt: Date.now() } : canvas),
+    });
+  },
   // A view preference like the render style: never on the undo stack.
   setDiagramLayoutStyle: (style) => set({ diagramLayoutStyle: style }),
   toggleDarkMode: () => {

@@ -30,7 +30,11 @@ export function syncActiveCanvas(
   );
 }
 
-export function mergeCanvases(localCanvases: CanvasTab[], dbCanvases: CanvasTab[]): CanvasTab[] {
+export function mergeCanvases(
+  localCanvases: CanvasTab[],
+  dbCanvases: CanvasTab[],
+  preferLocal?: ReadonlySet<string>,
+): CanvasTab[] {
   const merged = new Map<string, CanvasTab>();
 
   for (const c of dbCanvases) {
@@ -46,7 +50,7 @@ export function mergeCanvases(localCanvases: CanvasTab[], dbCanvases: CanvasTab[
     } else {
       const localTime = local.updatedAt || 0;
       const dbTime = existing.updatedAt || 0;
-      if (localTime > dbTime) {
+      if (preferLocal?.has(local.id) || (local.serverUpdatedAt ?? 0) > dbTime || localTime > dbTime) {
         // The project link is server-owned, so it always comes from the DB copy.
         merged.set(local.id, {
           ...local,

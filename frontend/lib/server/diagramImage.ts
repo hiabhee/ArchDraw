@@ -64,7 +64,7 @@ export class ImageUnavailableError extends Error {}
 /** TTFs bundled with the app (SIL OFL), so PNG text uses each style's own faces on any server. */
 const FONT_FILES = [
   'Inter_400Regular', 'Inter_500Medium', 'Inter_600SemiBold', 'Inter_700Bold',
-  'PatrickHand_400Regular', 'Caveat_500Medium', 'Caveat_700Bold',
+  'PatrickHand_400Regular',
   'SpaceGrotesk_400Regular', 'SpaceGrotesk_500Medium', 'SpaceGrotesk_600SemiBold', 'SpaceGrotesk_700Bold',
   'JetBrainsMono_500Medium', 'JetBrainsMono_600SemiBold',
 ].map((name) => path.join(process.cwd(), 'assets', 'fonts', `${name}.ttf`));

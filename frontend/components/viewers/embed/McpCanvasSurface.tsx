@@ -195,7 +195,7 @@ export function mount(
     fit: () => controls.fit(),
     zoomIn: () => controls.zoomIn(),
     zoomOut: () => controls.zoomOut(),
-    saveUrl: (shareUrl: string) => previewCopyUrl(shareUrl, crypto.randomUUID(), graph.nodes, controls.nodes()),
+    saveUrl: (shareUrl: string) => previewCopyUrl(shareUrl, crypto.randomUUID(), graph.nodes, controls.nodes(), renderStyleId),
     async downloadPng() {
       if (!previewGraph) throw new Error('The preview is still drawing.');
       const { cssVars, colors } = resolveCanvasTokens({ renderStyleId, colorThemeId, isDark });

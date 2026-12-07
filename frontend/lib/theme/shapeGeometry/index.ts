@@ -174,6 +174,17 @@ export function verticalDrumGeometry(W: number, H: number) {
   };
 }
 
+/** A single outer contour and the visible front half of the lid. */
+export function verticalDrumGraphicPrimitives(W: number, H: number): ShapePrimitive[] {
+  const { left, right, topY, bottomY, frontRim, rx, RY } = verticalDrumGeometry(W, H);
+  const silhouette = `${frontRim} L ${right} ${topY} A ${rx} ${RY} 0 0 0 ${left} ${topY} L ${left} ${bottomY} Z`;
+  const bounds = { x: 0, y: 0, width: W, height: H };
+  return [
+    { kind: 'path', bounds, d: silhouette, fillable: true, strokeLinejoin: 'round' },
+    { kind: 'path', bounds, d: `M ${left} ${topY} A ${rx} ${RY} 0 0 0 ${right} ${topY}`, strokeOnly: true, strokeWidth: 1.5 },
+  ];
+}
+
 export function verticalDrumPrimitives(W: number, H: number): ShapePrimitive[] {
   const { RY, left, right, topY, bottomY, silhouette, backRim, frontRim } = verticalDrumGeometry(W, H);
   return [
@@ -242,7 +253,7 @@ export function verticalDrumSketchPrimitives(W: number, H: number): ShapePrimiti
   const right = W - 2;
   const topY = RY;
   const bottomY = H - RY;
-  
+
   const silhouette = [
     `M ${left} ${topY}`,
     `L ${left} ${bottomY}`,
@@ -251,49 +262,15 @@ export function verticalDrumSketchPrimitives(W: number, H: number): ShapePrimiti
     `A ${rx} ${RY} 0 0 1 ${left} ${topY}`,
     'Z',
   ].join(' ');
-  
+  const outline = [
+    `M ${left} ${topY}`,
+    `L ${left} ${bottomY}`,
+    `A ${rx} ${RY} 0 0 0 ${right} ${bottomY}`,
+    `L ${right} ${topY}`,
+  ].join(' ');
+
   return [
-    { kind: 'path', bounds: { x: 0, y: 0, width: W, height: H }, d: silhouette, fillable: true },
-    { kind: 'rect', bounds: { x: left, y: topY, width: W - 4, height: bottomY - topY } },
-    {
-      kind: 'ellipse',
-      bounds: { x: 2, y: bottomY - RY, width: W - 4, height: RY * 2 },
-    },
-    {
-      kind: 'path',
-      bounds: { x: 0, y: 0, width: W, height: H },
-      d: `M ${left} ${bottomY} A ${rx} ${RY} 0 0 1 ${right} ${bottomY}`,
-      dasharray: '4 3',
-      strokeLinecap: 'round',
-      strokeOnly: true,
-    },
-    {
-      kind: 'path',
-      bounds: { x: 0, y: 0, width: W, height: H },
-      d: `M ${left} ${bottomY} A ${rx} ${RY} 0 0 0 ${right} ${bottomY}`,
-      strokeLinecap: 'round',
-      strokeOnly: true,
-    },
-    {
-      kind: 'line',
-      bounds: { x: 0, y: 0, width: W, height: H },
-      x1: left,
-      y1: topY,
-      x2: left,
-      y2: bottomY,
-      strokeLinecap: 'round',
-      strokeOnly: true,
-    },
-    {
-      kind: 'line',
-      bounds: { x: 0, y: 0, width: W, height: H },
-      x1: right,
-      y1: topY,
-      x2: right,
-      y2: bottomY,
-      strokeLinecap: 'round',
-      strokeOnly: true,
-    },
+    { kind: 'path', bounds: { x: 0, y: 0, width: W, height: H }, d: silhouette, fillable: true, stroke: 'none', strokeWidth: 0 },
     {
       kind: 'ellipse',
       bounds: { x: 2, y: topY - RY, width: W - 4, height: RY * 2 },
@@ -302,8 +279,9 @@ export function verticalDrumSketchPrimitives(W: number, H: number): ShapePrimiti
     {
       kind: 'path',
       bounds: { x: 0, y: 0, width: W, height: H },
-      d: silhouette,
+      d: outline,
       strokeLinejoin: 'round',
+      strokeLinecap: 'round',
       strokeOnly: true,
     },
   ];
