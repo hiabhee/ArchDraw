@@ -22,7 +22,7 @@ import { DiagramGeometryProvider } from '@/components/canvas/edges/DiagramGeomet
 import { CANVAS_CONFIG, DEFAULT_EDGE_OPTIONS } from '@/lib/config';
 import { useTheme } from '@/lib/theme/appTheme';
 import { CanvasHostProvider, type CanvasHost } from '@/lib/diagram/canvas/CanvasHostContext';
-import { ACTIVITY_LABEL, buildNodeActivity, livePollBaseMs, mapCoverage, reuseNodeActivity, sessionActivity, type LiveAgentSession } from '@/lib/diagram/projects/liveActivity';
+import { ACTIVITY_LABEL, buildNodeActivity, livePollBaseMs, liveSessionName, mapCoverage, reuseNodeActivity, sessionActivity, type LiveAgentSession } from '@/lib/diagram/projects/liveActivity';
 import { useProjectLiveStore } from '@/store/projectLiveStore';
 import { AgentAtlasLayer } from '@/components/canvas/AgentAtlasLayer';
 import { DetailMapEmpty, MapLevelToggle } from '@/components/canvas/MapLevelToggle';
@@ -30,6 +30,7 @@ import { NeedsYouQueue } from '@/components/canvas/NeedsYouQueue';
 import { ComponentHistoryCard } from '@/components/canvas/ComponentHistoryCard';
 import { SignInButtons } from '@/components/auth/SignInButtons';
 import { useAuthStore } from '@/store/authStore';
+import { LiveAgentMark } from '@/components/canvas/LiveAgentMark';
 import '@/components/canvas/nodes/nodeStyles.css';
 
 /**
@@ -342,11 +343,11 @@ function Viewer({ token }: { token: string }) {
                 key={s.id}
                 onClick={() => setFocusedSession(focused ? null : s.sessionKey)}
                 aria-pressed={focused}
-                title={[s.name, s.branch, ACTIVITY_LABEL[activity], where ? `on ${where}` : null, s.intent, timeAgo(s.lastSeenAt, serverTime)].filter(Boolean).join(' · ')}
+                title={[liveSessionName(s), s.branch, ACTIVITY_LABEL[activity], where ? `on ${where}` : null, s.intent, timeAgo(s.lastSeenAt, serverTime)].filter(Boolean).join(' · ')}
                 className={`inline-flex max-w-[22rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors ${focused ? 'border-foreground/40 bg-foreground/[0.06]' : 'border-border/70 hover:bg-foreground/[0.04]'} ${s.status === 'ended' ? 'opacity-50' : ''}`}
               >
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden />
-                <span className="shrink-0 font-medium">{s.name}</span>
+                <LiveAgentMark session={s} />
+                <span className="shrink-0 font-medium">{liveSessionName(s)}</span>
                 {where && <span className="truncate text-muted-foreground">· {where}</span>}
                 {s.status === 'active' && <span className="shrink-0 text-muted-foreground" style={activity === 'writing' || activity === 'running' ? { color: s.color } : undefined}>· {ACTIVITY_LABEL[activity]}</span>}
               </button>
@@ -376,8 +377,7 @@ function Viewer({ token }: { token: string }) {
             <div className="pointer-events-auto w-full max-w-md rounded-xl border border-border/70 bg-background/95 px-4 py-3 text-sm shadow-lg backdrop-blur">
               <p className="font-semibold">Waiting for your first agent</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Start Claude Code in this project&apos;s folder (run <code className="rounded bg-foreground/[0.07] px-1 py-0.5 font-mono">claude</code>).
-                Each session shows up here as a star that moves to the part of the code it is working on.
+                Start Claude Code or Codex in this project&apos;s folder. Each session appears with its app icon.
               </p>
             </div>
           )}

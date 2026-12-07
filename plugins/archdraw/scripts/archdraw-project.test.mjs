@@ -57,22 +57,71 @@ test('buildActivity maps hook events', () => {
   const b = { ...binding(), checkoutRoot: '/r' };
   assert.deepEqual(
     buildActivity({ hook_event_name: 'PostToolUse', session_id: 's1', cwd: '/r', tool_input: { file_path: '/r/a/b.ts' } }, b),
-    { sessionKey: 's1', event: 'edit', files: ['a/b.ts'] },
+    { sessionKey: 's1', event: 'edit', agent: 'claude', files: ['a/b.ts'] },
   );
   assert.equal(buildActivity({ hook_event_name: 'PostToolUse', session_id: 's1', cwd: '/r', tool_input: { file_path: '/tmp/x' } }, b), null);
-  assert.deepEqual(buildActivity({ hook_event_name: 'Stop', session_id: 's1', cwd: '/r' }, b), { sessionKey: 's1', event: 'stop' });
+  assert.deepEqual(buildActivity({ hook_event_name: 'Stop', session_id: 's1', cwd: '/r' }, b), { sessionKey: 's1', event: 'stop', agent: 'claude' });
   assert.equal(buildActivity({ hook_event_name: 'UserPromptSubmit', session_id: 's1' }, b), null);
 });
 
-function runHook(input, env) {
+function runHook(input, env, options = {}) {
   return new Promise((resolvePromise) => {
-    const child = spawn(process.execPath, [SCRIPT, 'hook'], { env: { ...process.env, ...env } });
+    const args = options.preload ? ['--require', options.preload, SCRIPT] : [SCRIPT];
+    const child = spawn(process.execPath, [...args, 'hook', ...(options.agent ? [options.agent] : [])], { env: { ...process.env, ...env } });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.on('close', (code) => resolvePromise({ code, out }));
     child.stdin.end(JSON.stringify(input));
   });
 }
+
+test('Codex lifecycle reports only activity and paths from the linked repository', async () => {
+  const repo = makeRepo();
+  const patch = [
+    '*** Begin Patch',
+    '*** Update File: before.ts',
+    '*** Move to: after.ts',
+    '@@',
+    '+SECRET_CONTENT',
+    '*** Add File: ../../outside.ts',
+    '+SECRET_CONTENT',
+    '*** End Patch',
+  ].join('\n');
+  const env = { ARCHDRAW_HOME: makeHome({ [repo]: binding() }) };
+  const requestLog = join(env.ARCHDRAW_HOME, 'requests.jsonl');
+  const preload = join(env.ARCHDRAW_HOME, 'mock-fetch.cjs');
+  writeFileSync(preload, `
+    const { appendFileSync } = require('node:fs');
+    globalThis.fetch = async (url, options) => {
+      const request = { url, auth: options.headers.Authorization, body: JSON.parse(options.body) };
+      appendFileSync(${JSON.stringify(requestLog)}, JSON.stringify(request) + '\\n');
+      return new Response('{}');
+    };
+  `);
+  const options = { agent: 'codex', preload };
+  const events = [
+    { hook_event_name: 'SessionStart' },
+    { hook_event_name: 'UserPromptSubmit', prompt: 'SECRET_PROMPT' },
+    { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'SECRET_COMMAND' } },
+    { hook_event_name: 'PermissionRequest' },
+    { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_response: 'SECRET_OUTPUT' },
+    { hook_event_name: 'PostToolUse', tool_name: 'apply_patch', tool_cwd: join(repo, 'src'), tool_input: { command: patch } },
+    { hook_event_name: 'Stop' },
+    { hook_event_name: 'SessionEnd' },
+  ];
+  for (const input of events) {
+    assert.deepEqual(await runHook({ cwd: repo, session_id: 'codex-session', ...input }, env, options), { code: 0, out: '' });
+  }
+  const logged = readFileSync(requestLog, 'utf8');
+  const requests = logged.trim().split('\n').map((line) => JSON.parse(line));
+  assert.deepEqual(requests.map(({ body }) => body.event), ['start', 'think', 'run', 'wait', 'think', 'edit', 'stop', 'end']);
+  assert.ok(requests.every(({ url, auth, body }) => url === 'http://127.0.0.1:1/api/projects/c1/activity' && auth === 'Bearer adp_t' && body.agent === 'codex'));
+  assert.equal(requests[0].body.branch, 'main');
+  assert.deepEqual(requests[5].body.files, ['src/before.ts', 'src/after.ts']);
+  assert.doesNotMatch(JSON.stringify(requests), /SECRET|outside\.ts/);
+  assert.deepEqual(await runHook({ cwd: makeRepo(), session_id: 'unlinked', hook_event_name: 'SessionStart' }, env, options), { code: 0, out: '' });
+  assert.equal(readFileSync(requestLog, 'utf8'), logged);
+});
 
 test('hook posts paths only and injects session context on start', async () => {
   const repo = makeRepo();
@@ -113,7 +162,7 @@ test('hook posts paths only and injects session context on start', async () => {
   assert.equal(activity[0].body.event, 'start');
   assert.equal(activity[0].body.branch, 'main');
   assert.equal(activity[0].body.repoName, basename(repo));
-  assert.deepEqual(activity[1].body, { sessionKey: 'sess-1234', event: 'edit', files: ['src/a.ts'] });
+  assert.deepEqual(activity[1].body, { sessionKey: 'sess-1234', event: 'edit', agent: 'claude', files: ['src/a.ts'] });
   assert.ok(requests.every((r) => r.auth === 'Bearer adp_t'));
   assert.ok(!JSON.stringify(requests).includes('SECRET'));
 });
@@ -275,14 +324,14 @@ test('reads, searches and permission prompts become read/wait events', () => {
   const b = { ...binding(), checkoutRoot: '/r' };
   assert.deepEqual(
     buildActivity({ hook_event_name: 'PostToolUse', tool_name: 'Read', session_id: 's1', cwd: '/r', tool_input: { file_path: '/r/src/auth.ts' } }, b),
-    { sessionKey: 's1', event: 'read', files: ['src/auth.ts'] },
+    { sessionKey: 's1', event: 'read', agent: 'claude', files: ['src/auth.ts'] },
   );
   assert.deepEqual(
     buildActivity({ hook_event_name: 'PostToolUse', tool_name: 'Grep', session_id: 's1', cwd: '/r', tool_input: { pattern: 'SECRET', path: '/r/lib' } }, b),
-    { sessionKey: 's1', event: 'read', files: ['lib'] },
+    { sessionKey: 's1', event: 'read', agent: 'claude', files: ['lib'] },
   );
   assert.equal(buildActivity({ hook_event_name: 'PostToolUse', tool_name: 'Bash', session_id: 's1', cwd: '/r', tool_input: { command: 'ls' } }, b), null);
-  assert.deepEqual(buildActivity({ hook_event_name: 'Notification', session_id: 's1', cwd: '/r' }, b), { sessionKey: 's1', event: 'wait' });
+  assert.deepEqual(buildActivity({ hook_event_name: 'Notification', session_id: 's1', cwd: '/r' }, b), { sessionKey: 's1', event: 'wait', agent: 'claude' });
 });
 
 test('a task is matched to a component locally', () => {
@@ -321,7 +370,7 @@ test('a prompt sends only the matched component id, never the text', async () =>
   server.close();
 
   const aim = requests.find((r) => r.body?.event === 'aim');
-  assert.deepEqual(aim.body, { sessionKey: session, event: 'aim', componentIds: ['group'] });
+  assert.deepEqual(aim.body, { sessionKey: session, event: 'aim', agent: 'claude', componentIds: ['group'] });
   assert.ok(!JSON.stringify(requests).includes('SECRET123'));
 });
 
@@ -354,7 +403,7 @@ test('a session gets its map name in the terminal: message, session title and wi
 test('a shell command reports that it runs, never what it runs', () => {
   const b = { ...binding(), checkoutRoot: '/r' };
   const run = buildActivity({ hook_event_name: 'PreToolUse', tool_name: 'Bash', session_id: 's1', cwd: '/r', tool_input: { command: 'npm test -- --secret=x' } }, b);
-  assert.deepEqual(run, { sessionKey: 's1', event: 'run' });
+  assert.deepEqual(run, { sessionKey: 's1', event: 'run', agent: 'claude' });
   assert.doesNotMatch(JSON.stringify(run), /npm|secret/);
   // Other tools before use send nothing.
   assert.equal(buildActivity({ hook_event_name: 'PreToolUse', tool_name: 'Read', session_id: 's1', cwd: '/r', tool_input: {} }, b), null);
@@ -369,7 +418,7 @@ test('the to-do item in progress is the task line; nothing in progress sends not
   ];
   assert.deepEqual(
     buildActivity({ hook_event_name: 'PostToolUse', tool_name: 'TodoWrite', session_id: 's1', cwd: '/r', tool_input: { todos } }, b),
-    { sessionKey: 's1', event: 'task', intent: 'Adding retry to the uploader' },
+    { sessionKey: 's1', event: 'task', agent: 'claude', intent: 'Adding retry to the uploader' },
   );
   assert.equal(buildActivity({ hook_event_name: 'PostToolUse', tool_name: 'TodoWrite', session_id: 's1', cwd: '/r', tool_input: { todos: todos.map((t) => ({ ...t, status: 'completed' })) } }, b), null);
   assert.equal(currentTask({ tool_input: { taskId: '3', status: 'in_progress', activeForm: 'Fixing the\nlogin  bug' } }), 'Fixing the login bug');

@@ -152,8 +152,7 @@
   list-style: none;
 }
 .legend li { display: inline-flex; align-items: center; gap: 8px; }
-.lgStar, .lgHollow { width: 12px; height: 12px; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); background: var(--star); }
-.lgHollow { background: transparent; box-shadow: inset 0 0 0 1.5px var(--star); clip-path: none; border-radius: 50%; width: 10px; height: 10px; }
+.lgHollow { box-shadow: inset 0 0 0 1.5px var(--star); border-radius: 50%; width: 10px; height: 10px; }
 .lgFlag { position: relative; width: 10px; height: 13px; border-left: 1.5px solid var(--ink); }
 .lgFlag::after { position: absolute; top: 0; left: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 9px solid #ff8fc8; content: ''; }
 .lgFlag[data-tone='attention']::after { border-left-color: var(--attention); }

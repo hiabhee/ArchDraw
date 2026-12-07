@@ -1,21 +1,21 @@
-// Ask the user's own Claude Code (`claude -p`, read-only tools) to read the
-// repository and draw an accurate architecture map. Claude alone draws it: it
-// analyses what the code does and how the parts talk, and backs every edge
+// Shared prompts, parsing and checking for the user's own Claude Code or Codex
+// CLI to draw an accurate architecture map. The selected agent analyses what
+// the code does and how the parts talk, and backs every edge
 // with the code that proves it. The answer is checked against the repository (`checkMapping`) and sent back once with the problems
-// found (`repairPrompt`). Runs on this machine with the user's Claude
-// account; only the resulting diagram and paths are sent, never the evidence.
+// found (`repairPrompt`). Runs locally with the user's agent account; only the
+// resulting diagram and paths are sent, never the evidence.
 
 import { spawn } from 'node:child_process';
 
 export const MAP_TIMEOUT_MS = 8 * 60 * 1000;
 
-const READ_ONLY = 'Use only Read, Grep and Glob. Do not modify anything.';
+const READ_ONLY = 'Inspect and search repository files only. Do not edit files or run code. Read-only tools and commands such as rg, find, sed and cat are allowed.';
 
 /** How to analyse a codebase before drawing it. Shared by both prompts. */
 const ANALYSIS = [
   'Accuracy matters more than polish: every box, edge and path must be true to the code. Work through these steps before you answer.',
   'Work efficiently: you have about 6 minutes. Search the whole repository with Grep (one pattern per kind of boundary, e.g.',
-  '`fetch\\(|axios|requests\\.`) and Glob instead of opening files one by one; open only manifests, entry points and the files your searches point to.',
+  '`fetch\\(|axios|requests\\.`) and file search instead of opening files one by one; open only manifests, entry points and the files your searches point to.',
   '',
   'Step 1 — Find what runs. Read the README and every manifest (package.json, pyproject.toml, go.mod, Cargo.toml, pom.xml, …) and the run/deploy files',
   '(Dockerfile, docker-compose, Procfile, vercel.json, serverless or terraform files, CI workflows). List the processes that really run: web or API servers,',
@@ -144,7 +144,7 @@ function cleanPaths(paths) {
 }
 
 /**
- * The diagram, component paths and edge evidence from Claude's answer, or
+ * The diagram, component paths and edge evidence from an agent's answer, or
  * null. Accepts `{"paths", "evidence"}` or a bare id → paths object.
  */
 export function parseMapping(text) {
@@ -187,7 +187,7 @@ function stripBodies(line) {
 }
 
 /**
- * Ids, areas and edges of a Mermaid `graph`. Good enough for maps Claude
+ * Ids, areas and edges of a Mermaid `graph`. Good enough for maps the agents
  * writes (one statement per line, `a --> b`, `a -->|"x"| b`, chains, `&`).
  * `undeclared` lists ids used by edges but never given a label.
  */
@@ -372,7 +372,10 @@ function runOnce(root, prompt, args, { onTick, timeoutMs, command }) {
     child.on('error', () => done({ ok: false, reason: 'Claude Code is not installed (npm install -g @anthropic-ai/claude-code).' }));
     child.on('close', (code, signal) => {
       if (signal || timedOut) done({ ok: false, reason: 'Claude took too long; kept the quick map.' });
-      else if (code !== 0) done({ ok: false, reason: (err.trim().split('\n').pop() || `Claude exited with code ${code}`).slice(0, 300), stderr: err });
+      else if (code !== 0) {
+        const diagnostic = (err || out).trim().split('\n').pop();
+        done({ ok: false, reason: (diagnostic || `Claude exited with code ${code}`).slice(0, 300), stderr: err });
+      }
       else done({ ok: true, text: out });
     });
   });

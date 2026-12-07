@@ -9,17 +9,18 @@ import type { TokenUsage, UsageByComponent } from './sessionUsage';
 export type AgentSessionStatus = 'active' | 'idle' | 'ended';
 
 /** `run`: a shell command started (never its text). `task`: the agent moved to another to-do item (carries it as `intent`). */
-export type ActivityEvent = 'start' | 'read' | 'run' | 'edit' | 'task' | 'aim' | 'wait' | 'stop' | 'end';
+export type ActivityEvent = 'start' | 'think' | 'read' | 'run' | 'edit' | 'task' | 'aim' | 'wait' | 'stop' | 'end';
 
 /**
  * What a session did last; drives its figure on the canvas. `run`: started a
  * shell command; `waiting`: asked for permission; `done`: finished its turn
  * (the user's move).
  */
-export type SessionAction = 'start' | 'read' | 'run' | 'edit' | 'waiting' | 'done';
+export type SessionAction = 'start' | 'think' | 'read' | 'run' | 'edit' | 'waiting' | 'done';
 
 const ACTION_FOR_EVENT: Partial<Record<ActivityEvent, SessionAction>> = {
   start: 'start',
+  think: 'think',
   read: 'read',
   run: 'run',
   edit: 'edit',
@@ -145,6 +146,19 @@ export const SESSION_COLORS = [
   '#06b6d4', '#ec4899', '#84cc16', '#6366f1', '#facc15',
 ] as const;
 
+/** Stable provider colors keep Claude and Codex recognizable across sessions. */
+export const AGENT_SESSION_COLORS = {
+  claude: '#D97757',
+  codex: '#10A37F',
+} as const;
+
+export const AGENT_SESSION_ICONS = {
+  // Claude Code documentation favicon: https://code.claude.com/docs/en/overview
+  claude: '/agent-icons/claude.png',
+  // Codex macOS product icon: https://github.com/backnotprop/orchestrator/tree/main/assets/providers
+  codex: '/agent-icons/codex.png',
+} as const;
+
 export function sessionColor(sessionKey: string): string {
   let hash = 0;
   for (let i = 0; i < sessionKey.length; i++) hash = (hash * 31 + sessionKey.charCodeAt(i)) | 0;
@@ -152,17 +166,20 @@ export function sessionColor(sessionKey: string): string {
 }
 
 /**
- * Give the sessions of one snapshot different colours (up to the palette size).
- * Live sessions pick first (ended ones only fill in), earliest first; a session
- * keeps its hashed colour unless taken, else gets the first unused hue. Order
- * of the list is preserved.
+ * Give each provider a stable color and other sessions a distinct palette color.
+ * Live sessions pick first (ended ones only fill in), earliest first. Order of
+ * the list is preserved.
  */
-export function assignDistinctColors<T extends { sessionKey: string; startedAt: number; color: string; status?: AgentSessionStatus }>(sessions: readonly T[]): T[] {
-  const used = new Set<string>();
+export function assignDistinctColors<T extends { sessionKey: string; startedAt: number; color: string; status?: AgentSessionStatus; agent?: 'codex' | 'claude' }>(sessions: readonly T[]): T[] {
+  const used = new Set<string>(sessions.flatMap((session) => session.agent ? [AGENT_SESSION_COLORS[session.agent]] : []));
   const rank = (s: T) => (s.status === 'ended' ? 1 : 0);
   const byStart = [...sessions].sort((a, b) => rank(a) - rank(b) || a.startedAt - b.startedAt || a.sessionKey.localeCompare(b.sessionKey));
   const colors = new Map<string, string>();
   for (const s of byStart) {
+    if (s.agent) {
+      colors.set(s.sessionKey, AGENT_SESSION_COLORS[s.agent]);
+      continue;
+    }
     const preferred = sessionColor(s.sessionKey);
     const color = !used.has(preferred) ? preferred : SESSION_COLORS.find((c) => !used.has(c)) ?? preferred;
     used.add(color);
@@ -216,6 +233,7 @@ export interface LiveAgentSession {
   sessionKey: string;
   /** Short display name, also shown in the session's terminal ("Otter"). */
   name: string;
+  agent?: 'codex' | 'claude';
   label: string;
   branch: string | null;
   status: AgentSessionStatus;
@@ -244,6 +262,10 @@ export interface LiveAgentSession {
   usage?: TokenUsage;
   /** Tokens by the component the session was at when it spent them. */
   usageByComponent?: UsageByComponent;
+}
+
+export function liveSessionName(session: Pick<LiveAgentSession, 'agent' | 'name'>): string {
+  return session.agent === 'codex' ? `Codex · ${session.name}` : session.name;
 }
 
 /** Below this many edited files a coverage figure means little. */

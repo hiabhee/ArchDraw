@@ -13,7 +13,8 @@ Use ArchDraw for plain-language requests to create or refine diagrams. Choose th
 - For simple diagrams, aim for 3–6 named nodes and use one generation call with `compactResponse: true`. Reopen the canvas only when the user asks or after a separate edit.
 - For broad architecture requests, show the major components and primary flows in an overview. Include the subsystem details and secondary connections the user requests. Use the `direction` argument when the user asks for a specific orientation.
 - Include the user's original request in `userPrompt` when available. Pass named technologies through `techStack` and explicitly requested special requirements through `customFeatures`.
-- Use subgraphs to group tiers or trust boundaries when they make the system easier to read. Keep labels concise and add communication labels for asynchronous, event, or streaming edges.
+- Keep the main flow easy to follow. Put branches beside it and keep return paths clear of the main flow. Use subgraphs for tiers or trust boundaries that help the reader. Keep node and edge labels short.
+- Use Mermaid for connected flows. Use canvas drawing operations for annotations and deliberate placements after layout. Keep explanatory prose in the reply unless the user asks for it on the canvas.
 - Before generation, check each edge against the intended architecture. Keep real replies, feedback, and data delivery to clients. Show a hub when the system has one.
 - Keep the `workingSessionId` returned by `generate_diagram` / `apply_template` and pass it on every later call about that diagram (`update_diagram`, `get_diagram_state`). The hosted server requires it.
 

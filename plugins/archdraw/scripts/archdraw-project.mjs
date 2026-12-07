@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ArchDraw live projects — Claude Code hook + agent helper. Zero dependencies.
 //
-//   hook                      Claude Code hook entry (reads the hook JSON on stdin)
+//   hook [codex]              Agent hook entry (reads the hook JSON on stdin)
 //   map                       Print the project's component → code-path map
 //   mermaid [--out DIR] [--direction LR|TD]
 //                             Current diagram as Mermaid (+ paths.json with --out) to edit and republish
@@ -108,6 +108,14 @@ async function api(binding, path, init = {}) {
 }
 
 const EVENTS = { SessionStart: 'start', Notification: 'wait', Stop: 'stop', SessionEnd: 'end' };
+const CODEX_EVENTS = {
+  SessionStart: 'start',
+  UserPromptSubmit: 'think',
+  PermissionRequest: 'wait',
+  Stop: 'stop',
+  Interrupt: 'stop',
+  SessionEnd: 'end',
+};
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set(['Read', 'Grep', 'Glob']);
 const TASK_TOOLS = new Set(['TodoWrite', 'TaskCreate', 'TaskUpdate']);
@@ -144,13 +152,38 @@ function eventFor(input) {
   return EVENTS[input.hook_event_name] ?? null;
 }
 
-export function buildActivity(input, binding) {
-  const event = eventFor(input);
+function codexEvent(input) {
+  if (input.hook_event_name === 'PreToolUse') return input.tool_name === 'Bash' ? 'run' : null;
+  if (input.hook_event_name === 'PostToolUse') {
+    if (input.tool_name === 'apply_patch') return 'edit';
+    if (input.tool_name === 'Bash') return 'think';
+  }
+  return CODEX_EVENTS[input.hook_event_name] ?? null;
+}
+
+function codexEditedPaths(input, checkoutRoot, cwd) {
+  const patch = input.tool_input?.command;
+  if (typeof patch !== 'string' || !patch.startsWith('*** Begin Patch')) return [];
+  const files = new Set();
+  for (const [, path] of patch.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gm)) {
+    const file = toRepoPath(path.trim(), checkoutRoot, input.tool_cwd || cwd);
+    if (file && file.length <= 1024) files.add(file);
+    if (files.size === 50) break;
+  }
+  return [...files];
+}
+
+export function buildActivity(input, binding, agent = 'claude') {
+  const event = agent === 'codex' ? codexEvent(input) : eventFor(input);
   if (!event || !input.session_id) return null;
   const cwd = input.cwd || process.cwd();
-  const payload = { sessionKey: String(input.session_id), event };
+  const payload = { sessionKey: String(input.session_id), event, agent };
   if (event === 'task') payload.intent = currentTask(input);
-  if (event === 'edit' || event === 'read') {
+  if (agent === 'codex' && event === 'edit') {
+    const files = codexEditedPaths(input, binding.checkoutRoot, cwd);
+    if (!files.length) return null;
+    payload.files = files;
+  } else if (event === 'edit' || event === 'read') {
     const toolInput = input.tool_input || {};
     // Read/Edit carry a file; Grep/Glob a directory or file to search in.
     const file = toRepoPath(toolInput.file_path || toolInput.notebook_path || toolInput.path, binding.checkoutRoot, cwd);
@@ -575,7 +608,7 @@ export function titleStateFor(input, lastState) {
   }
 }
 
-async function runHook() {
+async function runHook([agent] = []) {
   let input;
   try {
     input = JSON.parse(await readStdin());
@@ -585,6 +618,15 @@ async function runHook() {
   const binding = loadBinding(input.cwd || process.cwd());
   if (!binding) return;
   const cwd = input.cwd || process.cwd();
+  if (agent === 'codex') {
+    const payload = buildActivity(input, binding, agent);
+    if (payload) {
+      // A short, ordered report keeps Stop from racing the preceding tool event.
+      // Hook failures are swallowed by the entry point.
+      await api(binding, '/activity', { method: 'POST', body: JSON.stringify(payload), timeoutMs: 1_500 });
+    }
+    return;
+  }
   const sessionId = input.session_id ? String(input.session_id) : null;
   const output = {};
   const write = () => {
@@ -618,7 +660,7 @@ async function runHook() {
       const partHit = matchPromptToComponent(prompt, map.parts ?? []);
       const componentId = matchPromptToComponent(prompt, map.components ?? []) ?? (map.parts ?? []).find((p) => p.id === partHit)?.parentId ?? null;
       if (componentId) {
-        sendInBackground(cwd, { sessionKey: sessionId, event: 'aim', componentIds: [componentId] });
+        sendInBackground(cwd, { sessionKey: sessionId, event: 'aim', agent: 'claude', componentIds: [componentId] });
         const brief = taskContext(componentId, map, sessionId);
         if (brief) output.hookSpecificOutput = { hookEventName: 'UserPromptSubmit', additionalContext: brief };
       }

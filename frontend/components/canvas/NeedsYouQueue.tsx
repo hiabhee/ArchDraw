@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Panel, useStore } from 'reactflow';
 import { Bell, BellOff } from 'lucide-react';
+import { LiveAgentMark } from '@/components/canvas/LiveAgentMark';
 import { useCanvasView } from '@/lib/diagram/canvas/CanvasHostContext';
-import { attentionQueue, type AttentionItem } from '@/lib/diagram/projects/liveActivity';
+import { attentionQueue, liveSessionName, type AttentionItem } from '@/lib/diagram/projects/liveActivity';
 import { highSpendSessions, sessionCostUsd } from '@/lib/diagram/projects/sessionInsights';
 import { formatUsd } from '@/lib/diagram/projects/sessionUsage';
 import { useProjectLiveStore } from '@/store/projectLiveStore';
@@ -70,7 +71,7 @@ export function NeedsYouQueue({ className = '' }: { className?: string }) {
         if (seen.current.get(key) === current.get(key)) continue;
         try {
           const place = where(item);
-          new Notification(item.reason === 'waiting' ? `${item.session.name} needs you` : `${item.session.name} finished`, {
+          new Notification(item.reason === 'waiting' ? `${liveSessionName(item.session)} needs you` : `${liveSessionName(item.session)} finished`, {
             body: `${item.reason === 'waiting' ? 'Waiting for your permission' : 'Your turn'}${place ? ` · ${place}` : ''}`,
             tag: `archdraw-${key}`,
           });
@@ -118,18 +119,21 @@ export function NeedsYouQueue({ className = '' }: { className?: string }) {
           const s = item.session;
           const isFocused = focused === s.sessionKey;
           const place = where(item);
+          const name = liveSessionName(s);
+          const state = item.reason === 'waiting' ? 'waiting for your permission' : 'finished its turn';
+          const terminal = item.reason === 'waiting' ? `● ${s.name} needs you` : `✓ ${s.name} · your turn`;
           return (
             <button
               key={s.sessionKey}
               onClick={() => setFocused(isFocused ? null : s.sessionKey)}
               aria-pressed={isFocused}
-              title={`${s.name}: ${item.reason === 'waiting' ? 'waiting for your permission' : 'finished its turn'} — look for the terminal titled "${item.reason === 'waiting' ? `● ${s.name} needs you` : `✓ ${s.name} · your turn`}"`}
+              title={s.agent === 'codex' ? `${name} · ${state}` : `${name} · ${state} · Terminal title: ${terminal}`}
               className={`inline-flex min-w-0 max-w-[20rem] items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 transition-colors ${
                 isFocused ? 'border-foreground/40 bg-foreground/[0.07]' : 'border-border/70 hover:bg-foreground/[0.05]'
               }`}
             >
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden />
-              <span className="shrink-0 font-semibold">{s.name}</span>
+              <LiveAgentMark session={s} />
+              <span className="shrink-0 font-semibold">{name}</span>
               <span className={`shrink-0 ${item.reason === 'waiting' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>
                 {item.reason === 'waiting' ? 'permission' : 'your turn'}
               </span>
@@ -147,7 +151,7 @@ export function NeedsYouQueue({ className = '' }: { className?: string }) {
             title={`${s.name} has used about ${formatUsd(sessionCostUsd(s) ?? 0)} (estimate, list prices). Check it is not stuck in a loop.`}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-500/50 px-2.5 py-1 text-amber-700 hover:bg-amber-500/10 dark:text-amber-400"
           >
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden />
+            <LiveAgentMark session={s} />
             <span className="font-semibold">{s.name}</span>
             <span>high spend ≈{formatUsd(sessionCostUsd(s) ?? 0)}</span>
           </button>

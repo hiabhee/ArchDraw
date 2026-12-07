@@ -34,7 +34,7 @@ test('rejects answers without both blocks or with broken JSON', () => {
 
 test('the prompt is read-only and asks Claude to draw the map from the code alone', () => {
   const prompt = mappingPrompt();
-  assert.match(prompt, /Do not modify anything/);
+  assert.match(prompt, /Do not edit files or run code/);
   assert.doesNotMatch(prompt, /folder scan/);
 });
 
@@ -57,6 +57,16 @@ test('reports a missing Claude install', async () => {
   assert.match(result.reason, /not installed/);
 });
 
+test('shows Claude authentication errors written to stdout', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'failed-claude-'));
+  const fake = join(dir, 'claude');
+  writeFileSync(fake, `#!/usr/bin/env node\nconsole.log('Failed to authenticate: login expired.');\nprocess.exit(1);\n`);
+  chmodSync(fake, 0o755);
+  const result = await runClaudeMapping(dir, 'map it', { command: fake });
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /Failed to authenticate: login expired/);
+});
+
 test('the overview prompt asks for detail lines, labelled flows and separate data stores', () => {
   const prompt = mappingPrompt();
   assert.match(prompt, /<br\/>/);
@@ -71,7 +81,7 @@ test('the detailed prompt keeps the overview ids and carries its code paths', ()
   assert.match(prompt, /<component_id>__<part>/);
   assert.match(prompt, /scene_prep\("Scene prep"\)/);
   assert.match(prompt, /"src\/prep\/\*\*"/);
-  assert.match(prompt, /Use only Read, Grep and Glob/);
+  assert.match(prompt, /Read-only tools and commands/);
 });
 
 test('parses a nested detailed map with labelled edges', () => {

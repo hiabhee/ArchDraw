@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Copy, Eye, Loader2, Plus, Power, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { LiveAgentMark } from '@/components/canvas/LiveAgentMark';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { UpgradeModal, UPGRADE_BENEFITS } from '@/components/editor/modals/UpgradeModal';
 import { approveAgentPairing, makeCanvasProject, unlinkCanvasProject } from '@/lib/client/api-client';
-import { ACTIVITY_LABEL, collisions, mapCoverage, sessionActivity, type LiveAgentSession } from '@/lib/diagram/projects/liveActivity';
+import { ACTIVITY_LABEL, collisions, liveSessionName, mapCoverage, sessionActivity, type LiveAgentSession } from '@/lib/diagram/projects/liveActivity';
 import { sessionCostUsd } from '@/lib/diagram/projects/sessionInsights';
 import { addUsage, emptyUsage, formatTokens, formatUsd, totalTokens } from '@/lib/diagram/projects/sessionUsage';
 import { getCodePaths } from '@/lib/diagram/projects/pathMatcher';
@@ -227,6 +228,13 @@ function LinkCommand() {
 
 
 function Avatar({ session, size = 'md' }: { session: LiveAgentSession; size?: 'sm' | 'md' }) {
+  if (session.agent) {
+    return (
+      <span className={`inline-flex shrink-0 ${session.status === 'ended' ? 'opacity-50' : ''}`}>
+        <LiveAgentMark session={session} size={size === 'sm' ? 20 : 28} />
+      </span>
+    );
+  }
   const handle = session.name;
   const dims = size === 'sm' ? 'h-5 w-5 text-[8.5px]' : 'h-7 w-7 text-[9.5px]';
   const live = session.status === 'active';
@@ -338,7 +346,7 @@ function ProjectView({
         <button
           onClick={() => setFocusedSession(focused ? null : s.sessionKey)}
           aria-pressed={focused}
-          title={[`${s.name} — the terminal title shows this name`, s.label, note].filter(Boolean).join('\n')}
+          title={[liveSessionName(s), s.label, s.agent === 'codex' ? null : 'The terminal title shows this name', note].filter(Boolean).join('\n')}
           className={`group flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors ${
             focused ? 'bg-text-primary/[0.07]' : 'hover:bg-text-primary/[0.04]'
           }`}
@@ -349,7 +357,7 @@ function ProjectView({
               {where ?? 'Not on the map yet'}
             </span>
             <span className="mt-0.5 flex items-center gap-1.5 text-[10.5px] leading-tight text-text-muted">
-              <span className="shrink-0 font-semibold text-text-primary/80">{s.name}</span>
+              <span className="shrink-0 font-semibold text-text-primary/80">{liveSessionName(s)}</span>
               {s.branch && <span className="truncate font-mono">{s.branch}</span>}
               <span aria-hidden>·</span>
               <span className={`shrink-0 ${busy ? 'text-text-primary' : ''}`} style={busy ? { color: s.color } : undefined}>
@@ -400,7 +408,7 @@ function ProjectView({
               <button
                 onClick={() => setFocusedSession(focused ? null : s.sessionKey)}
                 aria-pressed={focused}
-                aria-label={[s.name, ACTIVITY_LABEL[activity], where ? `on ${where}` : null, task].filter(Boolean).join(', ')}
+                aria-label={[liveSessionName(s), ACTIVITY_LABEL[activity], where ? `on ${where}` : null, task].filter(Boolean).join(', ')}
                 className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${focused ? 'bg-text-primary/[0.08]' : 'hover:bg-text-primary/[0.05]'}`}
               >
                 <Avatar session={s} />
@@ -409,7 +417,7 @@ function ProjectView({
               <div className="pointer-events-none absolute left-full top-1/2 z-10 ml-2.5 hidden w-max max-w-[240px] -translate-y-1/2 rounded-xl border border-border bg-surface-panel px-3 py-2 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.35)] group-hover:block group-focus-within:block">
                 <p className="truncate text-[12px] font-medium leading-tight">{where ?? 'Not on the map yet'}</p>
                 <p className="mt-0.5 text-[10.5px] leading-tight text-text-muted">
-                  <span className="font-semibold text-text-primary/80">{s.name}</span>
+                  <span className="font-semibold text-text-primary/80">{liveSessionName(s)}</span>
                   {' · '}
                   <span style={busy ? { color: s.color } : undefined}>{ACTIVITY_LABEL[activity]}</span>
                 </p>
@@ -471,8 +479,8 @@ function ProjectView({
             {sessions.length === 0 ? (
               <p className="px-2 pb-2 text-[11.5px] leading-relaxed text-text-muted">
                 {linkedCheckouts > 0
-                  ? 'Start Claude in your linked checkout and it appears here, on the component it touches.'
-                  : 'Link a checkout once; every Claude session started there appears here.'}
+                  ? 'Start Claude Code or Codex with ArchDraw hooks in this checkout.'
+                  : 'Link a checkout to see its agent sessions here.'}
                 {!hasMappings && ' Ask it to map this codebase first.'}
               </p>
             ) : (
@@ -643,7 +651,7 @@ function ConnectAgent({
     setBusy(true);
     try {
       await approveAgentPairing({ userCode: code, projectId: agenticProjectId, workspaceId });
-      toast.success('Checkout linked. Every Claude session started there now shows up here.');
+      toast.success('Checkout linked. Start an agent with ArchDraw hooks to see it here.');
       setCode('');
       onDone();
     } catch (err) {
