@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatPreviewLinks } from '../../lib/preview-links.js';
+import { formatPreviewLinks, publishedPreviewLinks } from '../../lib/preview-links.js';
 import { GenerateDiagramInputSchema } from '../../lib/schema.js';
 
 const API = 'https://archdraw.test';
@@ -18,6 +18,13 @@ function json(body: unknown, ok = true, status = 200) {
 }
 
 describe('formatPreviewLinks', () => {
+  it('uses the same style and layout direction in preview and edit URLs', () => {
+    const { shareUrl, diagramUrl } = publishedPreviewLinks(API, 's1', 'studio-metallic', 'TD');
+    expect(new URL(shareUrl).searchParams.get('style')).toBe('studio-metallic');
+    expect(new URL(diagramUrl).searchParams.get('style')).toBe('studio-metallic');
+    expect(new URL(diagramUrl).searchParams.get('direction')).toBe('TD');
+  });
+
   it('puts the preview and edit links first with an instruction to show them', () => {
     const text = formatPreviewLinks({ shareUrl: `${API}/share/s1`, diagramUrl: `${API}/editor?session=s1` });
     expect(text.split('\n')[0]).toMatch(/Show these links to the user/);

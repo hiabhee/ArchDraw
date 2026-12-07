@@ -79,6 +79,73 @@ describe('hosted (stateless HTTP) mode', () => {
     expect(diagram?.edges).toHaveLength(2);
   });
 
+  it.each(['draw_on_canvas', 'layout_diagram', 'generate_diagram'])(
+    'keeps private %s edits detached from an existing share',
+    async (tool) => {
+      const store = memoryStore();
+      const generated = await callTool(store, vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(json(previewBody))
+        .mockResolvedValueOnce(json({ sessionId: 'original-share', updateToken: 'original-token' })),
+      'generate_diagram', { mermaid: MERMAID });
+      const workingSessionId = generated.structuredContent?.workingSessionId as string;
+      const edit = tool === 'draw_on_canvas'
+        ? { ops: [{ op: 'text', id: 'draft', text: 'Draft', x: 0, y: 200 }] }
+        : tool === 'layout_diagram'
+          ? { direction: 'TD' }
+          : { mermaid: MERMAID, appendToCanvas: true };
+      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => json(previewBody));
+
+      const result = await callTool(store, fetchImpl, tool, { workingSessionId, publish: false, ...edit });
+      expect(result.isError).toBeFalsy();
+      expect(fetchImpl).toHaveBeenCalled();
+      for (const [, init] of fetchImpl.mock.calls) {
+        expect(JSON.parse(String(init?.body))).toMatchObject({ dryRun: true });
+      }
+      expect(result.structuredContent?.shareUrl).toBeUndefined();
+      expect(result.structuredContent?.sessionId).toBeUndefined();
+      expect(store.data.get(workingSessionId)?.diagram?.sessionId).toBeUndefined();
+      expect(store.data.get(workingSessionId)?.diagram?.updateToken).toBeUndefined();
+
+      const publish = vi.fn<typeof fetch>().mockResolvedValue(json({ sessionId: 'new-share', updateToken: 'new-token' }));
+      const published = await callTool(store, publish, 'draw_on_canvas', {
+        workingSessionId, publish: true, ops: [{ op: 'text', text: 'Published draft', x: 0, y: 400 }],
+      });
+      expect(published.structuredContent?.sessionId).toBe('new-share');
+      expect(JSON.parse(String(publish.mock.calls[0][1]?.body))).toMatchObject({ source: 'mcp', publish: true });
+    },
+  );
+
+  it('rejects an overlapping tool call and allows it to retry against the saved edit', async () => {
+    const store = memoryStore();
+    const preview = vi.fn<typeof fetch>().mockImplementation(async () => json(previewBody));
+    const initial = await callTool(store, preview, 'generate_diagram', { mermaid: MERMAID, publish: false });
+    const workingSessionId = initial.structuredContent?.workingSessionId as string;
+    let started!: () => void;
+    let finish!: () => void;
+    const startedPreview = new Promise<void>((resolve) => { started = resolve; });
+    const finishPreview = new Promise<void>((resolve) => { finish = resolve; });
+    const slowPreview: typeof fetch = async () => {
+      started();
+      await finishPreview;
+      return json({});
+    };
+    const draw = (id: string, fetchImpl: typeof fetch) => callTool(store, fetchImpl, 'draw_on_canvas', {
+      workingSessionId, publish: false, ops: [{ op: 'text', id, text: id, x: 0, y: 200 }],
+    });
+    const pending = draw('first', slowPreview);
+    await startedPreview;
+    try {
+      const overlapping = await draw('second', preview);
+      expect(overlapping.isError).toBe(true);
+      expect(overlapping.content[0].text).toMatch(/canvas is busy/i);
+    } finally {
+      finish();
+      await pending;
+    }
+    expect((await draw('second', preview)).structuredContent?.success).toBe(true);
+    expect(store.data.get(workingSessionId)?.diagram?.nodes.map((node) => node.id)).toEqual(['Web', 'API', 'first', 'second']);
+  });
+
   it('persists the working session between requests and routes fetches through the request context', async () => {
     const store = memoryStore();
     const fetchImpl = vi.fn<typeof fetch>()
@@ -144,9 +211,30 @@ describe('hosted (stateless HTTP) mode', () => {
     expect(result.content[0].text).toMatch(/workingSessionId/);
   });
 
-  it('rejects a workingSessionId that is not a UUID', async () => {
-    const result = await callTool(memoryStore(), vi.fn(), 'get_diagram_state', { workingSessionId: 'default' });
+  it('ignores an invented workingSessionId on a creating call and returns a real UUID', async () => {
+    const store = memoryStore();
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(json(previewBody))
+      .mockResolvedValueOnce(json({ sessionId: 's2', updateToken: 't2' }));
+
+    const result = await callTool(store, fetchImpl, 'generate_diagram', {
+      mermaid: MERMAID, workingSessionId: 'my-architecture-diagram',
+    });
+    expect(result.isError).toBeFalsy();
+    const workingSessionId = result.structuredContent?.workingSessionId as string;
+    expect(workingSessionId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(workingSessionId).not.toBe('my-architecture-diagram');
+    expect(store.data.get(workingSessionId)?.diagram?.nodes).toHaveLength(2);
+
+    const next = await callTool(store, vi.fn(), 'get_diagram_state', { workingSessionId });
+    expect(JSON.parse(next.content[0].text).nodes).toHaveLength(2);
+  });
+
+  it('rejects an invented workingSessionId on an edit with an actionable message', async () => {
+    const result = await callTool(memoryStore(), vi.fn(), 'update_diagram', { workingSessionId: 'default' });
     expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(/exact workingSessionId UUID returned by generate_diagram/);
+    expect(result.content[0].text).toMatch(/never invent/i);
   });
 
   describe('draw_on_canvas', () => {

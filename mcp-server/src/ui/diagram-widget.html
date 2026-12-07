@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,7 @@
   <style>
     :root {
       --paper: #000;
+      color-scheme: dark;
       --grid: #1b1f28;
       --ink: #f1f5f9;
       --muted: #a1aab8;
@@ -17,7 +18,7 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html, body { margin: 0; background: var(--paper); }
-    .stage { position: relative; height: 480px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
+    .stage { position: relative; height: 480px; background-color: var(--paper); overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
     .stage.has-diagram:not(.live) {
       background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
       background-size: var(--grid-size, 24px) var(--grid-size, 24px);
@@ -223,10 +224,25 @@
         if (!event.target.closest('button, a, select')) zoomAt(1.6, ...local(event));
       });
 
+      function syncLiveLinks(style) {
+        const open = $('open');
+        if (!open.hidden) {
+          const url = new URL(open.href);
+          url.searchParams.set('style', style);
+          open.href = url.href;
+        }
+        const saveUrl = shareLink && liveCanvas?.saveUrl(shareLink);
+        if (saveUrl) {
+          $('save').href = saveUrl;
+          $('save').hidden = false;
+        }
+      }
+
       $('diagram-style').addEventListener('change', (event) => {
         const style = event.target.value;
         if (!liveCanvas || !isStudioStyle(style)) return;
         liveCanvas.setStyle(style);
+        syncLiveLinks(style);
         preferredStyle = style;
         try { window.localStorage.setItem(STYLE_PREFERENCE_KEY, style); } catch {}
       });
@@ -387,18 +403,14 @@
               $('controls').hidden = false;
               $('download').hidden = false;
               $('diagram-style').hidden = false;
-              if (shareLink) {
-                const saveUrl = liveCanvas.saveUrl(shareLink);
-                if (saveUrl) {
-                  $('save').href = saveUrl;
-                  $('save').hidden = false;
-                }
-              }
+              syncLiveLinks(initialStyle);
               requestAnimationFrame(fitView);
             }, () => {
               if (version !== renderVersion) return;
               stage.classList.remove('live');
               $('diagram-style').hidden = true;
+              $('save').hidden = true;
+              if (!$('open').hidden) $('open').href = link;
               if (image.hidden) showMessage(link ? 'Open the diagram in ArchDraw to view it.' : 'The preview could not be drawn.');
             }, initialStyle);
           } catch {

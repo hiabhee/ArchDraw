@@ -4,7 +4,7 @@ import { getDiagramState } from '../lib/diagram-state.js';
 import { applyDrawOps, DrawError, type CanvasEdge, type CanvasNode, type DrawStep } from '../lib/canvas-ops.js';
 import { validateGraph } from './validate-diagram.js';
 import { fetchWithTimeout, getApiBase } from '../lib/http.js';
-import { describeSaveFailure, previewOptions, type ImageStyleName } from '../lib/preview-links.js';
+import { describeSaveFailure, previewOptions, publishedPreviewLinks, type ImageStyleName } from '../lib/preview-links.js';
 import { checkLayout, type LayoutIssue } from '../lib/layout-check.js';
 
 /** One line per node: where it is on the canvas and how big, so the next drawing can be placed exactly. */
@@ -142,7 +142,8 @@ export interface PublishInput { label?: string; publish: boolean; style: ImageSt
 /**
  * Saves the canvas the way every drawing tool does: updated in place when it is published already
  * (with its capability token and revision), published as a new canvas for a link otherwise, or kept
- * in this session. `cleared` starts a new canvas instead of updating the old one.
+ * in this session. Clearing or making a private edit detaches the working
+ * canvas from the old share.
  */
 export async function publishCanvas(
   state: { sessionId?: string; updateToken?: string; revision: number },
@@ -155,7 +156,9 @@ export async function publishCanvas(
   const apiBase = getApiBase();
   const links = apiBase && nodes.length > 0;
 
-  // Start over after a `clear`: the old published canvas is not this drawing any more.
+  if (!input.publish) return links ? withPreview(base, await preview(apiBase, nodes, edges, input.style)) : base;
+
+  // Start over after a `clear`, even when publishing.
   const sessionId = cleared ? undefined : state.sessionId;
   const updateToken = cleared ? undefined : state.updateToken;
 
@@ -174,7 +177,7 @@ export async function publishCanvas(
       const saved = await response.json() as { sessionId: string; revision: number };
       return {
         ...withPreview(base, await preview(apiBase, nodes, edges, input.style)), revision: saved.revision, sessionId: saved.sessionId, updateToken,
-        diagramUrl: `${apiBase}/editor?session=${saved.sessionId}`, shareUrl: `${apiBase}/share/${saved.sessionId}`,
+        ...publishedPreviewLinks(apiBase, saved.sessionId, input.style),
       };
     } catch {
       return fail('Could not reach ArchDraw to update the published canvas. Nothing was drawn.', { revision: state.revision });
@@ -182,7 +185,7 @@ export async function publishCanvas(
   }
 
   // A new canvas: published for a link when asked (the default), otherwise kept in this session.
-  if (links && input.publish) {
+  if (links) {
     try {
       const response = await fetchWithTimeout(`${apiBase}/api/diagram/load`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -192,7 +195,7 @@ export async function publishCanvas(
         const saved = await response.json() as PreviewResponse & { sessionId: string; updateToken?: string; revision?: number };
         return {
           ...withPreview(base, saved), revision: saved.revision ?? 1, sessionId: saved.sessionId, updateToken: saved.updateToken,
-          diagramUrl: `${apiBase}/editor?session=${saved.sessionId}`, shareUrl: `${apiBase}/share/${saved.sessionId}`,
+          ...publishedPreviewLinks(apiBase, saved.sessionId, input.style),
         };
       }
       return { ...withPreview(base, await preview(apiBase, nodes, edges, input.style)), linkError: describeSaveFailure(response.status) };
@@ -201,5 +204,5 @@ export async function publishCanvas(
     }
   }
 
-  return links ? withPreview(base, await preview(apiBase, nodes, edges, input.style)) : base;
+  return base;
 }
