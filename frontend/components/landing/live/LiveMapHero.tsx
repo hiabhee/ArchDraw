@@ -8,6 +8,7 @@ import { SELECTION_FOCUS_CLASS } from '@/lib/diagram/canvas/selectionFocus';
 import { NODE_TYPES, EDGE_TYPES } from '@/components/canvas/canvasTypes';
 import { DiagramGeometryProvider } from '@/components/canvas/edges/DiagramGeometryProvider';
 import { AgentAtlasLayer } from '@/components/canvas/AgentAtlasLayer';
+import { LiveAgentMark } from '@/components/canvas/LiveAgentMark';
 import { NeedsYouQueue } from '@/components/canvas/NeedsYouQueue';
 import { MapLevelToggle } from '@/components/canvas/MapLevelToggle';
 import { CANVAS_CONFIG, DEFAULT_EDGE_OPTIONS } from '@/lib/config';
@@ -149,7 +150,7 @@ function HeroCanvas({ graphs }: { graphs: HeroGraphs }) {
             const where = s.site ? 'new code' : s.currentComponentId ? labels.get(s.currentComponentId) : null;
             return (
               <span key={s.id} className="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full border border-border/70 px-2.5 py-1 text-[11px] text-foreground">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden />
+                <LiveAgentMark session={s} size={12} />
                 <span className="truncate font-medium">{s.name}</span>
                 {where && <span className="truncate text-muted-foreground">· {where}</span>}
               </span>
@@ -208,8 +209,8 @@ export function LiveMapHero({ graphs }: { graphs: HeroGraphs }) {
       className={`dark ${styles.frame}`}
       data-render-style={RENDER_STYLE}
       data-color-theme="studio-minimal"
-      role="img"
-      aria-label="A live ArchDraw map of an online shop with five Claude Code sessions on it. Otter is waiting for permission at Payments, Fox has finished at Orders, Lynx is building a new Refund worker."
+      role="region"
+      aria-label="Live architecture map demo for an online shop"
       style={{ ...APPEARANCE.cssVars, ['--arch-canvas-bg' as string]: APPEARANCE.cssVars['--arch-canvas-bg'] } as CSSProperties}
     >
       {hydrated ? (

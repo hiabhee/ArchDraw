@@ -36,7 +36,8 @@ const tokenCount = z.number().int().min(0).max(1e13);
 const activitySchema = z.object({
   sessionKey: z.string().trim().min(1).max(200),
   /** read: the agent read/searched files (moves its figure, does not count as an edit). run: started a shell command (never its text). task: moved to another to-do item, sent as `intent`. aim: componentIds the task points at. wait: asked for permission. */
-  event: z.enum(['start', 'read', 'run', 'edit', 'task', 'aim', 'wait', 'stop', 'end']),
+  event: z.enum(['start', 'think', 'read', 'run', 'edit', 'task', 'aim', 'wait', 'stop', 'end']),
+  agent: z.enum(['codex', 'claude']).optional(),
   files: z.array(z.string().max(1024)).max(50).optional(),
   componentIds: z.array(z.string().max(200)).max(50).optional(),
   label: z.string().trim().max(120).optional(),
@@ -172,6 +173,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         };
       })();
       const actionFields = {
+        ...(body.agent ? { agent: body.agent } : {}),
         ...(detailComponentId !== undefined ? { detailComponentId } : {}),
         ...(action ? { lastAction: action, lastActionAt: now } : {}),
         ...(aimComponentId ? { aimComponentId } : {}),

@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 // archdraw-live — see your coding agents work on a live map of your codebase.
 //
-//   npx -y archdraw-live              set up the live map, connect Claude Code, let Claude draw the map
-//   npx -y archdraw-live --map        let Claude Code read the code and (re)draw the overview map
+//   npx -y archdraw-live              set up the live map and choose Claude Code or Codex to draw it
+//   npx -y archdraw-live --map        choose an installed agent to (re)draw the overview map
 //   npx -y archdraw-live --detail     draw the detailed map (on demand: the Detailed button asks for this)
 //   npx -y archdraw-live update       switch to the newest release
 //   npx -y archdraw-live status       where this repository's live map is
 //   npx -y archdraw-live stop         disconnect this repository
 //
-// The map is drawn by your own Claude Code, nothing else. What leaves this
-// machine: component names and repository-relative paths
-// (folder globs), then — from Claude Code hooks — which files each session
-// reads or edits. Never file contents, diffs or prompts.
+// The map is drawn by your own Claude Code or Codex CLI. ArchDraw receives the
+// resulting diagram and paths, plus hook activity metadata; the selected AI
+// provider may receive repository context under its own account and policies.
 
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -21,8 +20,11 @@ import { fileURLToPath } from 'node:url';
 import { listFiles } from '../lib/files.mjs';
 import { bindingFilePath, getBinding, removeBinding, saveBinding } from '../lib/binding.mjs';
 import { installClaudeHooks } from '../lib/claudeHooks.mjs';
+import { installCodexHooks } from '../lib/codexHooks.mjs';
 import { isNewer, latestVersion, runVersion, updateCheckDisabled } from '../lib/update.mjs';
-import { detailPrompt, mapAndCheck, mappingPrompt, readMermaid } from '../lib/mapWithClaude.mjs';
+import { detailPrompt, mapAndCheck, mappingPrompt, readMermaid, runClaudeMapping } from '../lib/mapWithClaude.mjs';
+import { mapWithCodex } from '../lib/mapWithCodex.mjs';
+import { chooseAgent } from '../lib/agentChoice.mjs';
 
 const DEFAULT_API = 'https://archdraw.hiabhee.online';
 const VERSION = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8')).version;
@@ -47,7 +49,7 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (!arg.startsWith('--')) out._.push(arg);
     else if (arg.includes('=')) out[arg.slice(2, arg.indexOf('='))] = arg.slice(arg.indexOf('=') + 1);
-    else if (['api', 'query'].includes(arg.slice(2))) out[arg.slice(2)] = argv[++i];
+    else if (['api', 'query', 'agent'].includes(arg.slice(2))) out[arg.slice(2)] = argv[++i];
     else out[arg.slice(2)] = true;
   }
   return out;
@@ -102,11 +104,12 @@ function liveUrl(binding) {
   return `${binding.apiBase}/editor?canvas=${encodeURIComponent(binding.canvasId)}`;
 }
 
-async function request(url, init, timeoutMs = 60_000) {
+async function request(url, init, timeoutMs = 60_000, { failOnNetworkError = true } = {}) {
   let res;
   try {
     res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   } catch {
+    if (!failOnNetworkError) return { ok: false, status: 0, body: {} };
     fail(`Couldn't reach ArchDraw at ${new URL(url).origin}. Check your connection and try again.`);
   }
   const body = await res.json().catch(() => ({}));
@@ -118,6 +121,10 @@ function connectHooks() {
   if (hooks.status === 'installed') ok(`Claude Code connected ${dim(`(hooks in ${hooks.path.replace(homedir(), '~')})`)}`);
   else if (hooks.status === 'plugin') ok('Claude Code connected through your ArchDraw plugin');
   else warn(hooks.message);
+  const codex = installCodexHooks();
+  if (codex.status === 'installed') {
+    ok(`Codex hooks configured ${dim(`(review in Settings > Hooks or /hooks)`)}`);
+  } else warn(codex.message);
 }
 
 function nextSteps(binding, opened) {
@@ -126,28 +133,24 @@ function nextSteps(binding, opened) {
   console.log(opened ? `${bold('Your live map is open in the browser.')}` : `${bold('Your live map:')} ${url}`);
   if (opened) console.log(dim(`  ${binding.watchUrl ?? url}`));
   console.log('');
-  console.log(`${bold('Next:')} start Claude Code in this folder${hasCommand('claude') ? ` (run ${bold('claude')})` : ''}. Each session appears as a star`);
-  console.log('that moves to the part of the code it is working on.');
-  console.log(`To see several at once, open another terminal in this folder and run ${bold('claude')} again.`);
-  console.log(dim('Claude Code sessions that were already open may need a restart before they show up.'));
-  if (!hasCommand('claude')) {
-    console.log('');
-    warn(`Claude Code isn't installed yet: ${bold('npm install -g @anthropic-ai/claude-code')}`);
-  }
+  console.log(`${bold('Next:')} start Claude Code or Codex in this folder. Each session appears with its app icon.`);
+  console.log(dim('Restart an existing session to load the hooks. Codex requires hook trust before reporting activity.'));
+  if (!hasCommand('claude') && !hasCommand('codex')) warn('Install Codex CLI or Claude Code to draw the overview map.');
   if (binding.anonymous) {
     console.log('');
     console.log(dim('No account needed. To keep the project and edit the diagram, sign in from the live map.'));
   }
-  console.log(dim('Tip: ask Claude "improve the ArchDraw diagram of this repo" for a sharper map.'));
+  console.log(dim('Tip: run `npx -y archdraw-live --map` to redraw the map with Claude Code or Codex.'));
 }
 
-/** Progress line while Claude reads, and a note when its answer goes back for fixes. */
-function checkedRun(tty) {
+/** Progress line while the selected agent reads, and a note when its answer goes back for fixes. */
+function checkedRun(tty, agent) {
+  const name = agent === 'codex' ? 'Codex' : 'Claude';
   return {
     onTick: (seconds) => { if (tty) process.stdout.write(`\r  ${dim(`reading… ${seconds}s`)}   `); },
     onRepair: (problems) => {
       if (tty) process.stdout.write('\r\x1b[2K');
-      console.log(dim(`Checked the map against your code: ${problems.length} problem${problems.length === 1 ? '' : 's'} (for example: ${problems[0]}). Asking Claude to fix them.`));
+      console.log(dim(`Checked the map against your code: ${problems.length} problem${problems.length === 1 ? '' : 's'} (for example: ${problems[0]}). Asking ${name} to fix them.`));
     },
   };
 }
@@ -159,15 +162,15 @@ function reportLeftovers(problems) {
   for (const problem of problems.slice(0, 5)) console.log(dim(`  - ${problem}`));
 }
 
-/** Claude reads the code and publishes the map. */
-async function mapWithClaude(root, binding, query) {
-  if (!hasCommand('claude')) {
-    warn(`Claude Code isn't installed, so the map stays empty. Install it, then run ${bold('npx -y archdraw-live --map')}: ${bold('npm install -g @anthropic-ai/claude-code')}`);
-    return false;
-  }
-  console.log(dim('Claude is reading your code (read-only) to draw the map. You can watch it on the live map.'));
+/** The selected coding agent reads the code and publishes the map. */
+async function mapWithAgent(agent, root, binding, query) {
+  const name = agent === 'codex' ? 'Codex' : 'Claude';
+  console.log(dim(`${name} is reading your code (read-only) to draw the map. You can watch it on the live map.`));
   const tty = process.stdout.isTTY;
-  const result = await mapAndCheck(root, mappingPrompt(query), listFiles(root), checkedRun(tty));
+  const prompt = mappingPrompt(query);
+  const result = agent === 'codex'
+    ? await mapWithCodex(root, prompt, listFiles(root), checkedRun(tty, agent))
+    : await mapAndCheck(root, prompt, listFiles(root), { ...checkedRun(tty, agent), run: runClaudeMapping });
   if (tty) process.stdout.write('\r\x1b[2K');
   if (!result.ok) {
     warn(`${result.reason} Try \`npx -y archdraw-live --map\` again.`);
@@ -181,10 +184,10 @@ async function mapWithClaude(root, binding, query) {
     body: JSON.stringify({ mermaid: mapping.mermaid, componentPaths: mapping.componentPaths, relayout: true }),
   });
   if (!res.ok) {
-    warn(`ArchDraw couldn't use Claude's diagram (${res.body.error || res.status}). Try \`npx -y archdraw-live --map\` again.`);
+    warn(`ArchDraw couldn't use ${name}'s diagram (${res.body.error || res.status}). Try \`npx -y archdraw-live --map\` again.`);
     return false;
   }
-  ok(`Claude mapped ${bold(res.body.componentCount)} components ${dim('(the live map has updated)')}`);
+  ok(`${name} mapped ${bold(res.body.componentCount)} components ${dim('(the live map has updated)')}`);
   return true;
 }
 
@@ -192,11 +195,8 @@ async function mapWithClaude(root, binding, query) {
  * The detailed map: Claude opens each overview component up into its
  * modules and files. Shown with the Overview | Detailed switch on the map.
  */
-async function mapDetailWithClaude(root, binding, query) {
-  if (!hasCommand('claude')) {
-    warn(`Claude Code isn't installed. Install it to draw the detailed map: ${bold('npm install -g @anthropic-ai/claude-code')}`);
-    return false;
-  }
+async function mapDetailWithAgent(agent, root, binding, query) {
+  const name = agent === 'codex' ? 'Codex' : 'Claude';
   const diagramUrl = `${binding.apiBase}/api/projects/${encodeURIComponent(binding.canvasId)}/diagram`;
   const headers = { Authorization: `Bearer ${binding.token}`, 'Content-Type': 'application/json' };
   const overview = await request(`${diagramUrl}?format=mermaid`, { headers });
@@ -204,13 +204,14 @@ async function mapDetailWithClaude(root, binding, query) {
     warn(`Couldn't read the overview map (${overview.body.error || overview.status}).`);
     return false;
   }
-  console.log(dim('Now the detailed map: Claude opens each component up into its modules and files. The overview is ready to look at meanwhile.'));
+  console.log(dim(`Now the detailed map: ${name} opens each component up into its modules and files. The overview is ready to look at meanwhile.`));
   const tty = process.stdout.isTTY;
   const { nodes, areas } = readMermaid(overview.body.mermaid);
-  const result = await mapAndCheck(root, detailPrompt(overview.body, query), listFiles(root), {
-    ...checkedRun(tty),
-    requiredIds: [...areas.keys(), ...nodes.keys()],
-  });
+  const prompt = detailPrompt(overview.body, query);
+  const runOptions = { ...checkedRun(tty, agent), requiredIds: [...areas.keys(), ...nodes.keys()] };
+  const result = agent === 'codex'
+    ? await mapWithCodex(root, prompt, listFiles(root), runOptions)
+    : await mapAndCheck(root, prompt, listFiles(root), { ...runOptions, run: runClaudeMapping });
   if (tty) process.stdout.write('\r\x1b[2K');
   if (!result.ok) {
     warn(`${result.reason} Try again with ${bold('npx -y archdraw-live --detail')}.`);
@@ -227,35 +228,90 @@ async function mapDetailWithClaude(root, binding, query) {
     warn(`ArchDraw couldn't use the detailed map (${res.body.error || res.status}). Try again with ${bold('npx -y archdraw-live --detail')}.`);
     return false;
   }
-  ok(`Detailed map: ${bold(res.body.componentCount)} parts ${dim('(switch to "Detailed" at the top of the live map)')}`);
+  ok(`Detailed map: ${bold(res.body.componentCount)} parts ${dim(`(drawn by ${name}; switch to "Detailed" at the top of the live map)`)}`);
   return true;
 }
 
 /** The overview only. The detailed map is drawn on demand with --detail. */
-async function mapAll(root, binding, flags) {
-  return mapWithClaude(root, binding, flags.query);
+async function mapAll(agent, root, binding, flags) {
+  return mapWithAgent(agent, root, binding, flags.query);
+}
+
+function availableAgents() {
+  return ['codex', 'claude'].filter((name) => hasCommand(name));
+}
+
+async function selectAgent(flags, binding) {
+  if (flags.agent && !['codex', 'claude'].includes(flags.agent)) fail('Choose --agent codex or --agent claude.');
+  const available = availableAgents();
+  if (flags.agent) {
+    if (!available.includes(flags.agent)) fail(`${flags.agent === 'codex' ? 'Codex CLI' : 'Claude Code'} is not installed or not on PATH.`);
+    return flags.agent;
+  }
+  if (binding?.mapper && available.includes(binding.mapper)) return binding.mapper;
+  if (!available.length) {
+    warn(`Install Codex CLI or Claude Code to draw the map. Then run ${bold('npx -y archdraw-live --map')}.`);
+    return null;
+  }
+  return chooseAgent(available, binding?.mapper);
 }
 
 async function setup(flags) {
-  const base = apiBase(flags.api);
-  if (!base) fail('Pass an https URL with --api (or http://localhost for development).');
+  const requestedApi = flags.api || process.env.ARCHDRAW_API;
+  const defaultBase = apiBase(requestedApi);
+  if (!defaultBase) fail('Pass an https URL with --api (or http://localhost for development).');
   const root = repoRoot(process.cwd());
   if (root === homedir() || root === '/' || dirname(root) === root) {
     fail('Run this inside your project folder (the one with your code), not your home folder.');
   }
   const repoName = basename(root);
-  const existing = getBinding(root);
+  let existing = getBinding(root);
+  const base = existing?.apiBase ?? defaultBase;
+  if (existing && requestedApi && apiBase(existing.apiBase) !== defaultBase) {
+    fail(`This checkout is linked to ${existing.apiBase}. Use that server to reopen its map, or run setup from a different checkout to link to ${defaultBase}.`);
+  }
+
+  if (existing) {
+    let healthUrl = `${existing.apiBase}/api/projects/${encodeURIComponent(existing.canvasId)}/diagram`;
+    if (existing.watchUrl) {
+      const watchUrl = new URL(existing.watchUrl);
+      watchUrl.pathname = watchUrl.pathname.replace(/^\/live\//, '/api/live/');
+      watchUrl.hash = '';
+      healthUrl = watchUrl.toString();
+    }
+    const health = await request(healthUrl, existing.watchUrl ? {} : {
+      headers: { Authorization: `Bearer ${existing.token}` },
+    }, 60_000, { failOnNetworkError: false });
+    if (health.status === 0) {
+      fail(`Couldn't reach the saved ArchDraw server at ${base}. Check the server and try again.`);
+    }
+    if (health.status === 401 || health.status === 404) {
+      existing = null;
+      if (!flags.detail) warn('The saved ArchDraw project was deleted or stopped. Creating a new project for this checkout.');
+    } else if (!health.ok) {
+      fail(`Couldn't verify the saved ArchDraw project (${health.body.error || health.status}). Try again in a minute.`);
+    }
+  }
 
   if (existing && flags.map) {
+    const agent = await selectAgent(flags, existing);
+    if (!agent) {
+      warn('No agent was selected. Run this command in a terminal to choose one.');
+      process.exitCode = 1;
+      return;
+    }
+    existing.mapper = agent;
+    saveBinding(root, existing);
     connectHooks();
     if (!flags['no-open']) openBrowser(liveUrl(existing));
-    await mapAll(root, existing, flags);
+    if (!(await mapAll(agent, root, existing, flags))) process.exitCode = 1;
     return;
   }
 
   if (flags.detail) {
     if (!existing) fail(`This repository isn't connected yet. Run ${bold('npx -y archdraw-live')} first.`);
-    await mapDetailWithClaude(root, existing);
+    const agent = await selectAgent(flags, existing);
+    if (!agent || !(await mapDetailWithAgent(agent, root, existing, flags.query))) process.exitCode = 1;
     return;
   }
 
@@ -266,9 +322,12 @@ async function setup(flags) {
     return;
   }
 
-  // Running the command is the consent: Claude draws the map unless --no-map (or CI, where nobody is watching).
-  const canClaude = hasCommand('claude');
-  const draw = Boolean(flags.map) || (!flags['no-map'] && canClaude && !process.env.CI);
+  if (flags.agent && !['codex', 'claude'].includes(flags.agent)) fail('Choose --agent codex or --agent claude.');
+  // Interactive first setup asks which signed-in local agent should draw the map.
+  const shouldOfferMap = !flags['no-map'] && !process.env.CI;
+  const agent = flags.map || shouldOfferMap ? await selectAgent(flags, null) : null;
+  if (flags.map && !agent) fail('No agent was selected. Run this command in a terminal to choose one.');
+  const draw = Boolean(agent) && (Boolean(flags.map) || shouldOfferMap);
 
   console.log(`Setting up a live map for ${bold(repoName)}…`);
 
@@ -290,6 +349,7 @@ async function setup(flags) {
     linkedAt: new Date().toISOString(),
     anonymous: true,
     watchUrl: `${base}${watchPath}`,
+    ...(agent ? { mapper: agent } : {}),
     ...(claimSecret ? { claimSecret } : {}),
   };
   saveBinding(root, binding);
@@ -298,9 +358,12 @@ async function setup(flags) {
   const opened = flags['no-open'] ? false : openBrowser(liveUrl(binding));
   console.log('');
   if (draw) {
-    console.log(dim('Claude (your Claude account, read-only) now reads your code and draws the overview: 1–3 minutes. Skip it with --no-map. The detailed map is drawn only when you ask for it.'));
-    await mapAll(root, binding, flags);
-  } else if (canClaude) console.log(dim(`The map stays empty until Claude draws it: ${bold('npx -y archdraw-live --map')}`));
+    console.log(dim(`${agent === 'codex' ? 'Codex' : 'Claude Code'} will read your code in read-only mode and draw the overview. The detailed map is drawn only when you ask for it.`));
+    const mapped = await mapAll(agent, root, binding, flags);
+    if (flags.map && !mapped) process.exitCode = 1;
+  } else if (!flags['no-map'] && !process.env.CI) {
+    console.log(dim(`The map is empty for now. Run ${bold('npx -y archdraw-live --map --agent codex')} or choose Claude Code with ${bold('--agent claude')}.`));
+  }
   nextSteps(binding, opened);
 }
 
@@ -343,21 +406,22 @@ function stop() {
   const root = repoRoot(process.cwd());
   const removed = removeBinding(root);
   console.log(removed
-    ? `Disconnected ${bold(basename(root))}. Claude Code sessions here no longer report activity.`
+    ? `Disconnected ${bold(basename(root))}. Agent sessions here no longer report activity.`
     : `${basename(root)} was not connected.`);
 }
 
 const HELP = `${bold('archdraw-live')} ${VERSION} — watch your coding agents on a live map of your codebase
 
-  npx -y archdraw-live              set up the live map, connect Claude Code, let Claude draw the map
-  npx -y archdraw-live --map        let Claude Code read the code and (re)draw the overview
-  npx -y archdraw-live --detail     draw the detailed map: each component's modules and files (on demand)
+  npx -y archdraw-live              set up the live map and choose Claude Code or Codex to draw the overview
+  npx -y archdraw-live --map        choose an installed agent to (re)draw the overview
+  npx -y archdraw-live --map --agent codex   use Codex CLI directly
+  npx -y archdraw-live --detail     draw the detailed map with the selected agent
   npx -y archdraw-live update       switch to the newest release (it also checks on every run)
   npx -y archdraw-live status       show this repository's live map link
   npx -y archdraw-live stop         disconnect this repository
 
-Options: --api <url> (default ${DEFAULT_API}), --query <text> (custom prompt for the AI), --no-open, --no-map (set up without drawing the map)
-Sent: component names, folder paths, and which files each session reads or edits. Never code or prompts.`;
+Options: --api <url> (default ${DEFAULT_API}), --agent codex|claude, --query <text>, --no-open, --no-map
+The chosen agent reads files locally and sends the diagram and component paths to ArchDraw. It never sends code.`;
 
 const flags = parseArgs(process.argv.slice(2));
 const [command] = flags._;

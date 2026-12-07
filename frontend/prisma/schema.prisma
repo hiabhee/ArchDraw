@@ -306,6 +306,8 @@ model AgentSession {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   canvasId           String   @map("canvas_id")
   sessionKey         String   @map("session_key")
+  /// Agent runtime, when the client identifies it.
+  agent              String?
   label              String
   branch             String?
   status             String   @default("active")

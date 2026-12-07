@@ -37,7 +37,7 @@ Try: "Draw the architecture of this repo", "Add a Redis cache in front of the AP
 | Surface | Status |
 | --- | --- |
 | Claude Code (terminal, IDE, desktop Code tab) | Skill and MCP tools |
-| Codex (CLI, IDE, desktop app) | Skill and MCP tools |
+| Codex (CLI, IDE, desktop app) | Skill and MCP tools. For live activity, set up hooks with `npx -y archdraw-live` and trust them in Codex. |
 | Cowork | Skill and MCP tools |
 | Claude apps (claude.ai web, desktop, mobile) | Skill and MCP tools (hosted server) |
 

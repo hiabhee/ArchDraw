@@ -2,6 +2,7 @@ import { LiveMapShot } from '../LiveMapShot';
 
 import Link from 'next/link';
 import { body, display, mono } from '../fonts';
+import { LiveAgentMark } from '@/components/canvas/LiveAgentMark';
 import { LandingBootstrap } from '@/components/landing/LandingBootstrap';
 import { LandingNav } from '@/components/landing/LandingNav';
 import { LandingReveal } from '@/components/landing/LandingReveal';
@@ -17,6 +18,7 @@ import {
 import styles from './LiveLanding.module.css';
 import { TUTORIALS } from '@/data/tutorials';
 import { TEMPLATES } from '@/data/templates/index';
+import { AGENT_SESSION_COLORS } from '@/lib/diagram/projects/liveActivity';
 import { templateHeading, templateSlug } from '@/lib/site/templateCatalog';
 import { tutorialHeading } from '@/lib/tutorial/tutorialArticle';
 
@@ -38,7 +40,7 @@ export const LIVE_FAQS = [
   },
   {
     question: 'Which coding agents does it follow?',
-    answer: 'Claude Code, through its hooks. Every session started in a connected repository appears on the map, including sessions in git worktrees of that repository.',
+    answer: 'Claude Code and Codex, through their hooks. Sessions started in a connected repository or its git worktrees appear on the map.',
   },
   {
     question: 'Does mapping use my Claude plan?',
@@ -79,7 +81,7 @@ const FEATURES = [
   },
   {
     title: 'See where a task is headed',
-    body: 'Send a prompt and the session’s star points at the part of the system it’s about. The prompt is matched on your machine and never sent.',
+    body: 'Send a prompt and the session’s marker points at the part of the system it’s about. The prompt is matched on your machine and never sent.',
     art: <AimVignette />,
   },
   {
@@ -121,7 +123,7 @@ const STEPS = [
   {
     n: '03',
     title: 'Start your sessions',
-    body: 'Each new Claude Code session in the repo appears as a named star and walks to the code it is working on. Run as many as you like.',
+    body: 'Each new Claude Code session in the repo appears with its name and the Claude logo, then walks to the code it is working on. Run as many as you like.',
   },
 ];
 
@@ -178,7 +180,7 @@ export default async function LiveLanding() {
               </em>
             </h1>
             <p className={styles.heroLead}>
-              A live map of your codebase with every Claude Code session on it. See where each one works, what it is
+              A live map of your codebase with your Claude Code and Codex sessions on it. See where each one works, what it is
               doing, and which one is blocked.
             </p>
             <div className={styles.ctaRow}>
@@ -190,7 +192,13 @@ export default async function LiveLanding() {
             <ScrollTilt><LazyLiveMapHero graphs={heroGraphs} /></ScrollTilt>
             <ul className={styles.legend} aria-label="How to read the map">
               <li><span className={styles.liveDot} /> live</li>
-              <li><span className={styles.lgStar} /> working</li>
+              <li>
+                <span className="inline-flex gap-1">
+                  <LiveAgentMark session={{ agent: 'claude', color: AGENT_SESSION_COLORS.claude }} />
+                  <LiveAgentMark session={{ agent: 'codex', color: AGENT_SESSION_COLORS.codex }} />
+                </span>
+                working
+              </li>
               <li><span className={styles.lgHollow} /> heading there</li>
               <li><span className={styles.lgFlag} data-tone="attention" /> needs permission</li>
               <li><span className={styles.lgFlag} /> finished, your turn</li>
@@ -227,7 +235,7 @@ export default async function LiveLanding() {
                   { before: 'claude', after: 'Gecko' },
                 ]}
               />
-              <p className={styles.note}>Every session gets a name, a star on the map and a terminal title that tells you when it’s blocked.</p>
+              <p className={styles.note}>Every Claude session gets a name, a marker on the map and a terminal title that tells you when it’s blocked.</p>
             </div>
           </LandingReveal>
         </section>
@@ -382,7 +390,7 @@ export default async function LiveLanding() {
             <h2 id="final-title" className={styles.finalTitle}><WordRise text="Open the map." /><br /><WordRise text="" italic="Then start the agents." /></h2>
             <CopyCommand size="lg" track="landing_copy_final" />
             <p className={styles.fineprint}>
-              Free. No account to start. Needs Node 18 or later and Claude Code.
+              Free. No account to start. Requires Node 18 or later and either Claude Code or Codex.
             </p>
           </div>
         </section>

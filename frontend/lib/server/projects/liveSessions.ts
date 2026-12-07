@@ -13,7 +13,7 @@ import {
   type SessionAction,
 } from '@/lib/diagram/projects/liveActivity';
 
-const ACTIONS = new Set<SessionAction>(['start', 'read', 'run', 'edit', 'waiting', 'done']);
+const ACTIONS = new Set<SessionAction>(['start', 'think', 'read', 'run', 'edit', 'waiting', 'done']);
 
 /** Sessions seen within this window are returned (ended ones included, for context). */
 export const LIVE_WINDOW_MS = 6 * 60 * 60 * 1000;
@@ -33,6 +33,7 @@ export function toLiveSession(row: SessionRow, now: number): LiveAgentSession {
   return {
     id: row.id,
     sessionKey: row.sessionKey,
+    agent: row.agent === 'codex' || row.agent === 'claude' ? row.agent : undefined,
     label: row.label,
     branch: row.branch,
     status: deriveSessionStatus(row.status as AgentSessionStatus, row.lastSeenAt.getTime(), now),

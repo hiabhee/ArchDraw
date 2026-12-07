@@ -19,6 +19,7 @@
   ],
   "extensions": {
     "com.openai": {
+      "hooks": { "hooks": {} },
       "interface": {
         "displayName": "ArchDraw",
         "shortDescription": "Design architecture diagrams",

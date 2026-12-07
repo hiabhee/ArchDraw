@@ -10,11 +10,11 @@
  * fixed diagram is published in its place) and installs the hooks; a session
  * start is registered; an edit lands on the right component; a Stop report
  * carries token counts read from a transcript (and is not double counted);
- * two sessions on one component are flagged as contested; the public watch
- * link shows both sessions but no spend; stopping disconnects the checkout.
+ * a Codex edit lands on the same component; the component is flagged as
+ * contested and the public watch link identifies Codex while hiding spend.
  *
- * The server must be running and share this machine's DATABASE_URL
- * (.env.local). Everything the run creates (the anonymous user, its canvas and
+ * The server must be running and use the same DATABASE_URL as this script.
+ * An exported DATABASE_URL takes precedence over .env.local. Everything the run creates (the anonymous user, its canvas and
  * sessions) is deleted at the end, unless --keep.
  */
 import { spawnSync } from 'node:child_process';
@@ -27,7 +27,7 @@ import { config } from 'dotenv';
 const here = dirname(fileURLToPath(import.meta.url));
 const frontendRoot = resolve(here, '..', '..');
 const repoRoot = resolve(frontendRoot, '..');
-config({ path: join(frontendRoot, '.env.local'), override: true, quiet: true });
+config({ path: [join(frontendRoot, '.env.local'), join(frontendRoot, '.env')], quiet: true });
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -61,6 +61,7 @@ async function until<T>(read: () => Promise<T>, done: (value: T) => boolean, tim
 const sandbox = realpathSync(mkdtempSync(join(tmpdir(), 'archdraw-e2e-')));
 const home = join(sandbox, 'home');
 const claudeDir = join(sandbox, 'claude');
+const codexDir = join(sandbox, 'codex');
 const repo = join(sandbox, 'shop');
 mkdirSync(home, { recursive: true });
 mkdirSync(claudeDir, { recursive: true });
@@ -69,6 +70,7 @@ const env = {
   HOME: sandbox,
   ARCHDRAW_HOME: home,
   CLAUDE_CONFIG_DIR: claudeDir,
+  CODEX_HOME: codexDir,
   NO_COLOR: '1',
   // Run the checkout's CLI as it is, not whatever the registry calls latest.
   ARCHDRAW_NO_UPDATE_CHECK: '1',
@@ -101,8 +103,8 @@ function makeRepo() {
 }
 
 const hookCommand = () => join(home, 'hooks', 'archdraw-project.mjs');
-function hook(event: Record<string, unknown>) {
-  return run(process.execPath, [hookCommand(), 'hook'], { input: JSON.stringify({ cwd: repo, ...event }) });
+function hook(event: Record<string, unknown>, agent: 'claude' | 'codex' = 'claude') {
+  return run(process.execPath, [hookCommand(), 'hook', agent], { input: JSON.stringify({ cwd: repo, ...event }) });
 }
 
 const assistantLine = (id: string, output: number) =>
@@ -129,19 +131,30 @@ async function main() {
 
   // 1. Setup
   const setup = run(process.execPath, [join(repoRoot, 'cli', 'bin', 'archdraw-live.mjs'), '--api', API, '--no-open', '--no-map']);
-  check(setup.status === 0, 'archdraw-live setup exits cleanly', (setup.stderr || setup.stdout).slice(-400));
-  check(/open another terminal/i.test(setup.stdout) && /restart/i.test(setup.stdout), 'next steps mention a second terminal and restarting open sessions');
+  const setupOutput = (setup.stderr || setup.stdout || setup.error?.message || '').trim().slice(-400);
+  check(setup.status === 0, 'archdraw-live setup exits cleanly',
+    [setupOutput, `Check the Next.js server log for POST /api/projects/quickstart at ${API}.`].filter(Boolean).join('\n    '));
+  if (setup.status !== 0) return;
+  check(/Codex as a diamond/i.test(setup.stdout) && /restart/i.test(setup.stdout), 'next steps explain the Codex marker and restarting open sessions');
   const settingsPath = join(claudeDir, 'settings.json');
   const settings = existsSync(settingsPath) ? JSON.parse(readFileSync(settingsPath, 'utf8')) : {};
   check(Boolean(settings.hooks?.Stop && settings.hooks?.PostToolUse && settings.hooks?.SessionStart), 'Claude Code hooks installed (SessionStart, PostToolUse, Stop)');
+  const codexPath = join(codexDir, 'hooks.json');
+  const codexSettings = existsSync(codexPath) ? JSON.parse(readFileSync(codexPath, 'utf8')) : {};
+  check(Boolean(codexSettings.hooks?.SessionStart && codexSettings.hooks?.PostToolUse && codexSettings.hooks?.PermissionRequest), 'Codex hooks installed in the test home');
   check(existsSync(hookCommand()), 'hook script copied outside the repo');
 
-  const projects = JSON.parse(readFileSync(join(home, 'projects.json'), 'utf8')).projects ?? {};
+  const bindingPath = join(home, 'projects.json');
+  const projects = existsSync(bindingPath) ? JSON.parse(readFileSync(bindingPath, 'utf8')).projects ?? {} : {};
   const binding = Object.values(projects)[0] as { canvasId: string; token: string; watchUrl: string; apiBase: string } | undefined;
   check(Boolean(binding?.canvasId && binding?.token), 'project link saved with a token');
   if (!binding) return;
   watchLink = binding.watchUrl;
   check(binding.apiBase === API, 'link points at the server under test', `${binding.apiBase} != ${API}`);
+  const otherServer = new URL(API);
+  otherServer.port = otherServer.port === '3101' ? '3102' : '3101';
+  const mismatch = run(process.execPath, [join(repoRoot, 'cli', 'bin', 'archdraw-live.mjs'), '--api', otherServer.origin, '--no-open', '--no-map']);
+  check(mismatch.status === 1 && mismatch.stderr.includes(`linked to ${API}`), 'an explicit server mismatch reports the saved server');
 
   const canvas = await prisma.userCanvas.findUnique({ where: { id: binding.canvasId }, select: { userId: true, nodes: true } });
   canvasOwner = canvas?.userId ?? null;
@@ -203,10 +216,15 @@ async function main() {
   const again = await prisma.agentSession.findUnique({ where: { canvasId_sessionKey: { canvasId: binding.canvasId, sessionKey: sessionA } } });
   check((again?.usage as Record<string, number>)?.output === 500, 'a repeated Stop does not double count');
 
-  // 3. Session B on the same component
+  // 3. Codex edits the same component
   const sessionB = 'e2e-session-b';
-  hook({ hook_event_name: 'SessionStart', session_id: sessionB, source: 'startup' });
-  hook({ hook_event_name: 'PostToolUse', tool_name: 'Edit', session_id: sessionB, tool_input: { file_path: join(repo, 'api', 'routes.ts') } });
+  hook({ hook_event_name: 'SessionStart', session_id: sessionB, source: 'startup' }, 'codex');
+  hook({
+    hook_event_name: 'PostToolUse',
+    tool_name: 'apply_patch',
+    session_id: sessionB,
+    tool_input: { command: '*** Begin Patch\n*** Update File: api/routes.ts\n@@\n-export const routes = [server];\n+export const routes = [server, server];\n*** End Patch' },
+  }, 'codex');
   hook({ hook_event_name: 'PostToolUse', tool_name: 'Edit', session_id: sessionA, tool_input: { file_path: join(repo, 'api', 'server.ts') } });
   const now = Date.now();
   const rows = await until(
@@ -216,14 +234,17 @@ async function main() {
   );
   const sessions = rows.map((row) => toLiveSession(row, Date.now()));
   check(sessions.length === 2, 'both sessions are in the live snapshot', `got ${sessions.length}`);
+  const codex = sessions.find((session) => session.sessionKey === sessionB);
+  check(codex?.agent === 'codex' && codex.currentComponentId === apiComponent.id, 'the Codex edit places its marker on the API component');
   const activity = buildNodeActivity(sessions, Date.now());
   check(activity[apiComponent.id]?.contested === true, 'two sessions editing one component are flagged as contested', JSON.stringify(activity[apiComponent.id]));
   check(new Set(sessions.map((s) => s.name)).size === 2, 'the sessions have distinct names', sessions.map((s) => s.name).join(', '));
 
   // 4. The public watch link: sessions yes, spend no
   const watch = await fetch(binding.watchUrl.replace(/\/live\//, '/api/live/'));
-  const watchBody = (await watch.json()) as { sessions?: Array<{ usage?: unknown; model?: unknown; usageByComponent?: Record<string, unknown>; unmappedPaths?: unknown[] }> };
+  const watchBody = (await watch.json()) as { sessions?: Array<{ agent?: string; usage?: unknown; model?: unknown; usageByComponent?: Record<string, unknown>; unmappedPaths?: unknown[] }> };
   check(watch.status === 200 && (watchBody.sessions?.length ?? 0) === 2, 'the watch link shows both sessions', `status ${watch.status}`);
+  check(watchBody.sessions?.filter((s) => s.agent === 'codex').length === 1, 'the watch snapshot identifies the Codex session');
   check(watchBody.sessions?.every((s) => s.usage === undefined && !s.model && Object.keys(s.usageByComponent ?? {}).length === 0) ?? false, 'the watch link hides spend and model');
 
   // 5. Stop

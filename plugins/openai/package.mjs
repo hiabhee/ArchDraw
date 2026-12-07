@@ -33,6 +33,8 @@ export async function buildPackage(outputDirectory = resolve(here, '..')) {
     throw new Error('The public package requires a hosted HTTPS MCP server.');
   }
   const openai = manifest.extensions['com.openai'];
+  // The hosted directory package has no local lifecycle hooks.
+  delete openai.hooks;
   openai.interface.supportURL = `${manifest.repository}/issues`;
   openai.interface.defaultPrompt = [
     'Draw a web application with an API, Postgres database, and Redis cache.',

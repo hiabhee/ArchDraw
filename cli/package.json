@@ -1,6 +1,6 @@
 {
   "name": "archdraw-live",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "description": "See your coding agents work on a live architecture map of your codebase. One command, no account.",
   "type": "module",
   "bin": {
@@ -8,18 +8,20 @@
   },
   "files": [
     "bin",
+    "!bin/*.test.mjs",
     "lib/*.mjs",
     "!lib/*.test.mjs",
     "hooks"
   ],
   "scripts": {
-    "test": "node --test lib/*.test.mjs"
+    "test": "node --test bin/*.test.mjs lib/*.test.mjs"
   },
   "engines": {
     "node": ">=18.17"
   },
   "keywords": [
     "claude-code",
+    "codex-cli",
     "coding-agents",
     "architecture",
     "diagram",

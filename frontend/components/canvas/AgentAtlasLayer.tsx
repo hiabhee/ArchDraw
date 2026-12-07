@@ -1,28 +1,60 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { useStoreApi, type Edge, type Node } from 'reactflow';
 import { useCanvasView } from '@/lib/diagram/canvas/CanvasHostContext';
 import { useCanvasTheme } from '@/lib/theme/appTheme';
-import { ACTIVITY_LABEL, sessionActivity, sessionsForLevel, type LiveAgentSession, type LiveSite } from '@/lib/diagram/projects/liveActivity';
+import { ACTIVITY_LABEL, AGENT_SESSION_ICONS, liveSessionName, sessionActivity, sessionsForLevel, type LiveAgentSession, type LiveSite, type SessionAction } from '@/lib/diagram/projects/liveActivity';
 import { useProjectLiveStore } from '@/store/projectLiveStore';
 import { useDiagramGeometryPlan } from '@/components/canvas/edges/DiagramGeometryProvider';
+import { LiveAgentMark } from '@/components/canvas/LiveAgentMark';
 import type { DiagramGeometryPlan } from '@/lib/diagram/geometry/diagramGeometry';
 
 /**
- * Agent Atlas: every live coding-agent session is a star on the architecture
+ * Agent Atlas: every live coding-agent session has a marker on the architecture
  * map. It stands at the component it works on, walks along real
  * edges when it moves, sends code into a node while editing and pulls it out
  * while reading, raises a flag when it needs the user, and waits at Arrivals
  * until it touches the map. One canvas, redrawn per frame from refs — no React
- * renders per frame. View-only (pointer-events: none), never exported.
+ * renders per frame. HTML hit areas follow the figures and tags so their
+ * activity and task can be read on hover or focus. Never exported.
  * New code no component owns yet is a dashed construction site beside the
- * component with the nearest code; the star works there until the agent
+ * component with the nearest code; the marker stays there until the agent
  * puts it on the diagram.
  */
 
 type Point = { x: number; y: number };
 type Rect = { x: number; y: number; w: number; h: number };
+type MarkerElements = Map<string, HTMLDivElement>;
+
+/** Keep the DOM targets aligned with the canvas and give the card room to open. */
+function positionMarker(marker: HTMLDivElement, figure: Rect, tag: Rect | null, task: Rect | null, canvas: Rect, viewport: Rect) {
+  const boxes = [figure, tag, task];
+  const visible = boxes.some((r) => r && overlaps(r, canvas, 0));
+  const inset = (r: Rect | null, parent: Rect) => r
+    ? [r.y - parent.y, parent.x + parent.w - r.x - r.w, parent.y + parent.h - r.y - r.h, r.x - parent.x]
+      .map((edge) => `${Math.round(edge)}px`).join(' ')
+    : '0 100% 100% 0';
+  const top = Math.max(viewport.y, Math.min(figure.y, tag?.y ?? Infinity, task?.y ?? Infinity));
+  const bottom = Math.min(viewport.y + viewport.h, Math.max(figure.y + figure.h, (tag?.y ?? 0) + (tag?.h ?? 0), (task?.y ?? 0) + (task?.h ?? 0)));
+  const roomAbove = top - viewport.y;
+  const roomBelow = viewport.y + viewport.h - bottom;
+  const above = roomAbove >= roomBelow;
+  const cardWidth = Math.max(0, Math.min(288, viewport.w - 16));
+  const cardLeft = Math.round(Math.max(viewport.x + 8, Math.min(figure.x + figure.w / 2 - cardWidth / 2, viewport.x + viewport.w - cardWidth - 8)));
+  const style = visible ? [
+    'visibility:visible',
+    `--atlas-figure:${inset(figure, canvas)}`,
+    `--atlas-tag:${inset(tag, figure)}`,
+    `--atlas-task:${inset(task, figure)}`,
+    `--atlas-card-left:${cardLeft}px`,
+    `--atlas-card-width:${cardWidth}px`,
+    `--atlas-card-top:${above ? 'auto' : `${Math.round(bottom + 6)}px`}`,
+    `--atlas-card-bottom:${above ? `${Math.round(canvas.h - top + 6)}px` : 'auto'}`,
+    `--atlas-card-height:${Math.max(0, Math.round(Math.max(roomAbove, roomBelow) - 14))}px`,
+  ].join(';') : '';
+  if (marker.getAttribute('style') !== style) marker.setAttribute('style', style);
+}
 
 /** Easing: Exponential Out (fast start, soft settle) */
 const expoOut = (t: number) => t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
@@ -39,7 +71,7 @@ interface Walker {
   /** What the walker is heading to: a node id, `aim:<id>` or `dock`. */
   targetKey: string | null;
   fromNodeId: string | null;
-  /** Screen-space slot offset (spreads stars at one place), eased. */
+  /** Screen-space slot offset (spreads markers at one place), eased. */
   slot: Point;
   particles: Particle[];
   nextParticleAt: number;
@@ -64,13 +96,13 @@ interface Particle {
 }
 
 const GLYPHS = ['{ }', '=>', 'fn', '</>', '( )', ';', '[ ]', '++', '&&', '::'];
-/** Rising from the star while it runs a shell command. */
+/** Rising from the marker while the agent runs a shell command. */
 const RUN_GLYPHS = ['>_', '$', '>_', '…'];
 const WALK_SPEED_PX = 320; // screen px per second
 const MAX_WALK_MS = 2400;
 /** The task line under a name tag, in characters. */
 const TASK_CHARS = 46;
-/** Below this zoom only stars show; tags stay for agents that need the user. */
+/** Below this zoom only markers show; tags stay for agents that need the user. */
 const TAG_MIN_ZOOM = 0.45;
 const SITE_W = 150;
 const SITE_H = 52;
@@ -139,7 +171,8 @@ function shortestPath(from: string, to: string, edges: readonly Edge[], limit = 
 }
 
 function shortName(s: LiveAgentSession): string {
-  return s.name.length > 18 ? `${s.name.slice(0, 17)}…` : s.name;
+  const name = liveSessionName(s);
+  return name.length > 22 ? `${name.slice(0, 21)}…` : name;
 }
 
 type Mood = 'arriving' | 'editing' | 'working' | 'reading' | 'running' | 'waiting' | 'done' | 'idle' | 'aiming';
@@ -183,6 +216,7 @@ export function AgentAtlasLayer() {
   const { isDark } = useCanvasTheme();
   const rfStore = useStoreApi();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const markers = useRef<MarkerElements>(new Map());
   // Planned edge routes: construction sites are placed clear of them.
   const plan = useDiagramGeometryPlan();
   const planRef = useRef<DiagramGeometryPlan | null>(plan);
@@ -193,34 +227,52 @@ export function AgentAtlasLayer() {
   useEffect(() => {
     if (!showLiveActivity) return;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const parent = canvas?.parentElement;
+    if (!canvas || !parent) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const icons = new Map<keyof typeof AGENT_SESSION_ICONS, HTMLImageElement>();
     const walkers = new Map<string, Walker>();
     let snapshotRef: unknown = null;
     let clockOffset = 0; // server time − client time
     let width = 0;
     let height = 0;
+    const canvasBounds: Rect = { x: 0, y: 0, w: 0, h: 0 };
+    let viewport = canvasBounds;
     let dpr = 1;
     let raf = 0;
     let last = performance.now();
 
+    const measureViewport = () => {
+      const { left, top } = parent.getBoundingClientRect();
+      const x = Math.max(0, -left);
+      const y = Math.max(0, -top);
+      viewport = {
+        x,
+        y,
+        w: Math.max(0, Math.min(width, window.innerWidth - left) - x),
+        h: Math.max(0, Math.min(height, window.innerHeight - top) - y),
+      };
+    };
     const resize = () => {
-      const parent = canvas.parentElement;
-      if (!parent) return;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = parent.clientWidth;
       height = parent.clientHeight;
+      canvasBounds.w = width;
+      canvasBounds.h = height;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
+      measureViewport();
     };
     resize();
     const observer = new ResizeObserver(resize);
-    if (canvas.parentElement) observer.observe(canvas.parentElement);
+    observer.observe(parent);
+    window.addEventListener('scroll', measureViewport, { capture: true, passive: true });
+    window.addEventListener('resize', measureViewport);
 
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame);
@@ -259,9 +311,12 @@ export function AgentAtlasLayer() {
         maxY = Math.max(maxY, r.y + r.h);
         if (n.type !== 'groupNode') solidRects.push(r);
       }
-      if (!Number.isFinite(minX)) return;
+      const hasMap = Number.isFinite(minX);
+      const dockZoom = Math.max(zoom, 0.05);
       // Arrivals: a column left of the diagram, starting a little below its top.
-      const dockAnchor = { x: minX - 90 / Math.max(zoom, 0.05) - 60, y: minY + 70 / Math.max(zoom, 0.05) };
+      const dockAnchor = hasMap
+        ? { x: minX - 90 / dockZoom - 60, y: minY + 70 / dockZoom }
+        : { x: (width / 2 - tx) / dockZoom, y: (height / 3 - ty) / dockZoom };
 
       const sessions = sessionsForLevel(snapshot.sessions, live.level).filter((s) => s.status !== 'ended');
       // Figures are objects on the map: they scale with the diagram (about 60%
@@ -320,7 +375,7 @@ export function AgentAtlasLayer() {
       const counts = new Map<string, number>();
       const totals = new Map<string, number>();
       const draft = sessions.map((s) => {
-        const siteRect = s.site ? siteRectFor(s.site) : null;
+        const siteRect = hasMap && s.site ? siteRectFor(s.site) : null;
         const currentRect = siteRect ?? (s.currentComponentId ? nodeRect(nodes.get(s.currentComponentId)) : null);
         const aimRect = !currentRect && s.aimComponentId ? nodeRect(nodes.get(s.aimComponentId)) : null;
         const key = siteRect ? `site:${s.site!.key}` : currentRect ? s.currentComponentId! : aimRect ? `aim:${s.aimComponentId}` : 'dock';
@@ -526,12 +581,12 @@ export function AgentAtlasLayer() {
       }
 
       // Code particles: into the node while editing, out of it while reading,
-      // up from the star while a command runs.
+      // up from the marker while a command runs.
       for (const p of placed) {
         const w = p.w;
         const walking = (w as Walker & { walking?: boolean }).walking;
         if (!reduceMotion && !walking && p.mood === 'running' && now >= w.nextParticleAt) {
-          // A command running: prompt glyphs rise from the star.
+          // A command running: prompt glyphs rise from the marker.
           const hand = { x: w.pos.x + w.slot.x / zoom, y: w.pos.y + (w.slot.y - 22 * scale) / zoom };
           w.particles.push({
             from: hand,
@@ -587,35 +642,35 @@ export function AgentAtlasLayer() {
         ctx.save();
         ctx.globalAlpha = faded ? 0.5 : focused && focused !== p.s.sessionKey ? 0.35 : 1;
 
-        // The session: a five-point star in its colour. It glows, turns slowly
-        // while editing, and is drawn hollow while only its task points here.
         const cx = x;
         const cy = y - 11 * scale + bob;
-        const outer = 9.5 * scale;
-        const inner = outer * 0.45;
-        const spin = reduceMotion || p.mood !== 'editing' ? 0 : tSec * 1.6;
-        ctx.beginPath();
-        for (let k = 0; k < 10; k++) {
-          const r = k % 2 === 0 ? outer : inner;
-          const a = -Math.PI / 2 + spin + (k * Math.PI) / 5;
-          const px = cx + Math.cos(a) * r;
-          const py = cy + Math.sin(a) * r;
-          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        const outer = Math.max(11 * scale, 8);
+        const hitRadius = Math.max(outer + 4, 12);
+        const figureBounds = { x: cx - hitRadius, y: y - 11 * scale - hitRadius, w: hitRadius * 2, h: hitRadius * 2 };
+        let tagBounds: Rect | null = null;
+        let taskBounds: Rect | null = null;
+        const agent = p.s.agent;
+        let icon = agent ? icons.get(agent) : undefined;
+        if (agent && !icon) {
+          icon = new Image();
+          icon.src = AGENT_SESSION_ICONS[agent];
+          icons.set(agent, icon);
         }
-        ctx.closePath();
         ctx.fillStyle = p.s.color;
         ctx.strokeStyle = p.s.color;
         ctx.lineJoin = 'round';
         ctx.lineWidth = 1.6 * scale;
-        if (hollow) {
-          ctx.stroke();
+        if (icon?.complete && icon.naturalWidth > 0) {
+          ctx.drawImage(icon, cx - outer, cy - outer, outer * 2, outer * 2);
         } else {
-          ctx.save();
-          ctx.shadowColor = p.s.color;
-          const pulse = !faded ? (Math.sin(tSec * 3) * 5 + 15) * scale : 0;
-          ctx.shadowBlur = pulse;
+          ctx.beginPath();
+          ctx.arc(cx, cy, outer * 0.45, 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
+        }
+        if (hollow) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, outer + 2 * scale, 0, Math.PI * 2);
+          ctx.stroke();
         }
 
         // focus ring
@@ -651,9 +706,9 @@ export function AgentAtlasLayer() {
           ctx.fillText('z', x + 7 * scale, y - 26 * scale - (tSec % 2) * 3 * scale);
         }
 
-        // Name tag below the star: "<name> · reading files…", and under it the
+        // Name tag below the marker: "<name> · reading files…", and under it the
         // step the agent is on ("Adding retry to the uploader"). Zoomed far out
-        // the map shows only stars; agents that need the user keep a compact tag.
+        // the map shows only markers; agents that need the user keep a compact tag.
         const needsUser = p.mood === 'waiting' || p.mood === 'done';
         const showTag = zoom >= TAG_MIN_ZOOM || needsUser || focused === p.s.sessionKey;
         if (showTag) {
@@ -673,9 +728,10 @@ export function AgentAtlasLayer() {
           const tw = lw + sw + 16 * ts + dot;
           const th = 20 * ts;
           // Several agents at one component: stack their tags in a column under
-          // the group (a colour dot links each tag to its star) so none overlap.
+          // the group (a colour dot links each tag to its marker) so none overlap.
           const tagX = crowded ? base.x - tw / 2 : x - tw / 2;
           const tagY = crowded ? base.y + 8 * ts + scale * 10 + p.index * (th + 3 * ts) : y + 5 * ts;
+          tagBounds = { x: tagX, y: tagY, w: tw, h: th };
           ctx.fillStyle = tagBg;
           roundRect(ctx, tagX, tagY, tw, th, 9 * ts);
           ctx.fill();
@@ -710,6 +766,7 @@ export function AgentAtlasLayer() {
             const taskW = ctx.measureText(text).width + 14 * ts;
             const taskH = 18 * ts;
             const taskY = tagY + th + 3 * ts;
+            taskBounds = { x: x - taskW / 2, y: taskY, w: taskW, h: taskH };
             ctx.fillStyle = tagBg;
             ctx.globalAlpha *= 0.9;
             roundRect(ctx, x - taskW / 2, taskY, taskW, taskH, 6 * ts);
@@ -721,6 +778,8 @@ export function AgentAtlasLayer() {
           }
         }
         ctx.restore();
+        const marker = markers.current.get(p.s.sessionKey);
+        if (marker) positionMarker(marker, figureBounds, tagBounds, taskBounds, canvasBounds, viewport);
       }
     };
     const wake = () => {
@@ -736,6 +795,8 @@ export function AgentAtlasLayer() {
       cancelAnimationFrame(raf);
       unsubscribe();
       observer.disconnect();
+      window.removeEventListener('scroll', measureViewport, true);
+      window.removeEventListener('resize', measureViewport);
     };
   }, [showLiveActivity, rfStore]);
 
@@ -748,34 +809,123 @@ export function AgentAtlasLayer() {
         aria-hidden
         style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 4 }}
       />
-      <AgentAtlasSummary />
+      <AgentAtlasDetails markers={markers} />
     </>
   );
 }
 
-function sessionStateText(s: LiveAgentSession): string {
-  if (s.lastAction === 'waiting') return 'needs your permission';
-  if (s.lastAction === 'done') return 'finished, your turn';
-  return s.status;
-}
+const PAST_ACTION: Partial<Record<SessionAction, string>> = {
+  start: 'Started the session',
+  read: 'Read files',
+  run: 'Started a command',
+  edit: 'Edited code',
+  done: 'Finished its turn',
+};
 
-/** Screen-reader text for what the canvas figures show. */
-function AgentAtlasSummary() {
-  const sessions = useProjectLiveStore((s) => s.snapshot?.sessions);
+function AgentAtlasDetails({ markers }: { markers: RefObject<MarkerElements> }) {
+  const snapshot = useProjectLiveStore((s) => s.snapshot);
+  const level = useProjectLiveStore((s) => s.level);
   const rfStore = useStoreApi();
-  const current = (sessions ?? []).filter((s) => s.status !== 'ended');
-  if (current.length === 0) return null;
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const tooltipId = useId();
+  const sessions = snapshot ? sessionsForLevel(snapshot.sessions, level).filter((s) => s.status !== 'ended') : [];
+  const openSession = sessions.find((s) => s.sessionKey === openKey);
+
+  function open(key: string) {
+    clearTimeout(closeTimer.current);
+    setOpenKey(key);
+  }
+
+  function closeSoon(key: string) {
+    clearTimeout(closeTimer.current);
+    // Let the pointer cross the space from the figure or tag to the card.
+    closeTimer.current = setTimeout(() => setOpenKey((current) => current === key ? null : current), 180);
+  }
+
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  useEffect(() => {
+    if (!openKey) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenKey(null);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!markers.current.get(openKey)?.contains(event.target as HTMLElement)) setOpenKey(null);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [markers, openKey]);
+
   const labelOf = (id: string | null | undefined) => {
     if (!id) return null;
     const label = rfStore.getState().nodeInternals.get(id)?.data?.label;
-    return typeof label === 'string' ? label.replace(/<br\s*\/?>/gi, ' ') : null;
+    return typeof label === 'string' ? label.split(/<br\s*\/?>/i)[0].trim() || null : null;
   };
+  if (!snapshot || sessions.length === 0) return null;
+
+  const activity = openSession ? sessionActivity(openSession, snapshot.serverTime) : null;
+  const activityText = activity === 'waiting' ? 'Waiting for permission' : activity === 'done' ? 'Turn complete' : activity ? ACTIVITY_LABEL[activity].replace(/…$/, '') : '';
+  const lastAction = (activity === 'thinking' || activity === 'idle') && openSession?.lastAction ? PAST_ACTION[openSession.lastAction] : null;
+  const target = labelOf(openSession?.aimComponentId);
+  const site = openSession?.site;
+  const place = site ? site.label : labelOf(openSession?.currentComponentId);
+
   return (
-    <ul className="sr-only" aria-label="Agent sessions on the map">
-      {current.map((s) => {
-        const place = labelOf(s.currentComponentId);
-        return <li key={s.sessionKey}>{`${s.name}: ${sessionStateText(s)}${place ? `, at ${place}` : ''}`}</li>;
-      })}
-    </ul>
+    <div className="live-activity-overlay pointer-events-none absolute inset-0 z-[5]" role="group" aria-label="Agent sessions on the map">
+      {sessions.map((session) => (
+        <div
+          key={session.sessionKey}
+          ref={(element) => {
+            if (element) markers.current.set(session.sessionKey, element);
+            else markers.current.delete(session.sessionKey);
+          }}
+          className="invisible absolute inset-0"
+          onPointerEnter={(event) => { if (event.pointerType !== 'touch') open(session.sessionKey); }}
+          onPointerLeave={(event) => {
+            if (event.pointerType !== 'touch' && !event.currentTarget.querySelector(':focus-visible')) closeSoon(session.sessionKey);
+          }}
+        >
+          <button
+            type="button"
+            className="nodrag nopan pointer-events-auto absolute cursor-pointer rounded-full [inset:var(--atlas-figure)] focus-visible:outline-2 focus-visible:outline-ring"
+            aria-label={liveSessionName(session)}
+            aria-describedby={openSession === session ? tooltipId : undefined}
+            onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) open(session.sessionKey); }}
+            onBlur={() => closeSoon(session.sessionKey)}
+            onClick={() => open(session.sessionKey)}
+          >
+            <span aria-hidden className="absolute [inset:var(--atlas-tag)]" />
+            <span aria-hidden className="absolute [inset:var(--atlas-task)]" />
+          </button>
+          {openSession === session && (
+            <div
+              id={tooltipId}
+              role="tooltip"
+              className="nowheel nopan pointer-events-auto absolute bottom-[var(--atlas-card-bottom)] left-[var(--atlas-card-left)] top-[var(--atlas-card-top)] z-10 max-h-[var(--atlas-card-height)] w-[var(--atlas-card-width)] overflow-auto overscroll-contain rounded-xl border border-border bg-card p-3.5 text-card-foreground shadow-lg [overflow-wrap:anywhere]"
+            >
+              <div className="flex items-center gap-2 text-xs font-semibold">
+                <LiveAgentMark session={session} />
+                {liveSessionName(session)}
+              </div>
+              <p className="mt-1 text-sm font-semibold first-letter:uppercase">{activityText}</p>
+              <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t border-border pt-2.5 text-xs leading-relaxed">
+                <dt className="text-muted-foreground">Task</dt>
+                <dd>{session.intent?.trim() || 'No task reported'}</dd>
+                <dt className="text-muted-foreground">On the map</dt>
+                <dd>{place ?? (target ? `Likely target: ${target}` : 'Arrivals')}</dd>
+                {lastAction && <>
+                  <dt className="text-muted-foreground">Last action</dt>
+                  <dd>{lastAction}</dd>
+                </>}
+              </dl>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
