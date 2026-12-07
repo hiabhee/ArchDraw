@@ -26,11 +26,11 @@ import {
   CARD_SHAPES,
 } from './lib/schema.js';
 import { DIAGRAM_WIDGET_HTML, DIAGRAM_WIDGET_URI, PREVIEW_CANVAS_META_KEY, PREVIEW_SVG_META_KEY } from './ui/diagram-widget.js';
-import { DEFAULT_MCP_IMAGE_STYLE, IMAGE_STYLE_NAMES, formatPreviewLinks, previewOptions } from './lib/preview-links.js';
+import { DEFAULT_MCP_IMAGE_STYLE, IMAGE_STYLE_NAMES, formatPreviewLinks, previewOptions, publishedPreviewLinks } from './lib/preview-links.js';
 import type { ReactFlowNode, ReactFlowEdge } from './types/index.js';
 import { finishDiagram, syncFinishedDiagram } from './lib/finish-diagram.js';
 
-const DIAGRAM_INSTRUCTIONS = `For a new diagram, call generate_diagram once with Mermaid and compactResponse:true. The result opens an in-chat canvas. Call show_diagram after a separate edit or to reopen a diagram. Keep the reply brief.`;
+const DIAGRAM_INSTRUCTIONS = `For a new diagram, call generate_diagram once with Mermaid and compactResponse:true and omit workingSessionId. To add another independently laid-out Mermaid diagram to the same canvas, call generate_diagram with appendToCanvas:true and the exact workingSessionId UUID. Use draw_on_canvas for text, shapes, panels, notes, stats, and precise visual additions. The result opens an in-chat canvas and includes a workingSessionId UUID. Reuse that exact UUID on later edit calls; never invent a workingSessionId or use a share/session link id. Call show_diagram after a separate edit or to reopen a diagram. Keep the reply brief.`;
 
 const TOOLS: Tool[] = [
   {
@@ -41,7 +41,7 @@ const TOOLS: Tool[] = [
 
 **Plan the main flow first.** For a simple request, make one Mermaid call with 3–6 named nodes where possible. For a broad architecture request, start with a readable overview of the major components and flows. Include detailed subsystems and secondary connections when the user asks for that depth. Start with graph LR. Use the direction argument when the user requests a specific orientation.
 - Connect each step to the one it calls or triggers. Show where branches rejoin. Keep real return paths, feedback loops, and hub connections.
-- Use short node names and edge labels. Add subtitles or groups when they explain details the user needs.
+- Use short node names and edge labels. Place branches beside the main flow and keep return paths clear of it. Keep explanatory prose in the reply unless the user asks for it on the canvas.
 
 Example:
     graph LR
@@ -49,7 +49,9 @@ Example:
       api -->|Save order| db[("Orders DB")]
       api -.->|Queue confirmation| worker["Email Worker"]
 
-Use structured nodes and edges only if already supplied. Keep workingSessionId for edits. Repair hard layout faults in that session. Set publish:false for private diagrams.`,
+For a second or later architecture in the SAME canvas, set appendToCanvas:true and pass the exact workingSessionId from the first call. It will be laid out beside the existing content. Use draw_on_canvas to add titles, annotations, panels, shapes, and other freeform visuals.
+
+Use structured nodes and edges only if already supplied. Keep the exact workingSessionId UUID returned by the tool for edits. Repair hard layout faults in that session. Set publish:false for private diagrams.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -121,7 +123,7 @@ Use structured nodes and edges only if already supplied. Keep workingSessionId f
         techStack: { type: 'array', items: { type: 'string' }, description: 'Explicit technologies/services extracted from the prompt (e.g. ["Next.js", "PostgreSQL 15"]).' },
         customFeatures: { type: 'array', items: { type: 'string' }, description: 'Custom features/components the user explicitly requested.' },
         publish: { type: 'boolean', default: true, description: 'Create a preview link (default true). Set false only when the user asks to keep the diagram private.' },
-        workingSessionId: { type: 'string', description: 'Opaque local workspace key. Resend it to keep parallel diagrams isolated.' },
+        workingSessionId: { type: 'string', description: 'Omit on the first call: the server returns a workingSessionId UUID. Resend that exact UUID only for later edits to this diagram; never invent a value.' },
       },
       required: [],
     },
@@ -204,7 +206,7 @@ Use structured nodes and edges only if already supplied. Keep workingSessionId f
           },
         },
         publish: { type: 'boolean', default: true, description: 'Create a preview link (default true). Set false only when the user asks to keep the diagram private.' },
-        workingSessionId: { type: 'string', description: 'Opaque local workspace key for isolating parallel diagrams.' },
+        workingSessionId: { type: 'string', description: 'Omit on the first call: the server returns a workingSessionId UUID. Resend that exact UUID only for later edits; never invent a value.' },
       },
       required: ['templateId'],
     },
@@ -219,7 +221,7 @@ Optionally pass a sessionId to load that diagram first (e.g. a link the user ope
     inputSchema: {
       type: 'object',
       properties: {
-        workingSessionId: { type: 'string', description: 'The workingSessionId returned by generate_diagram / apply_template. Required on the hosted server; resend it on every call about that diagram.' },
+        workingSessionId: { type: 'string', description: 'The exact workingSessionId UUID returned by generate_diagram / apply_template. Required on the hosted server; resend it on every call about that diagram. Never invent a value or use the share sessionId.' },
         sessionId: { type: 'string', description: 'Optional session ID to load before returning state (e.g. from a diagramUrl the user shared).' },
       },
     },
@@ -233,7 +235,7 @@ add edges, remove edges, or update node properties — without regenerating the 
     inputSchema: {
       type: 'object',
       properties: {
-        workingSessionId: { type: 'string', description: 'The workingSessionId returned by generate_diagram / apply_template. Required on the hosted server; resend it on every call about that diagram.' },
+        workingSessionId: { type: 'string', description: 'The exact workingSessionId UUID returned by generate_diagram / apply_template. Required on the hosted server; resend it on every call about that diagram. Never invent a value or use the share sessionId.' },
         addNodes: {
           type: 'array',
           description: 'Nodes to add',
@@ -306,7 +308,7 @@ Works on the current diagram (workingSessionId). The reply lists every node's ne
     inputSchema: {
       type: 'object',
       properties: {
-        workingSessionId: { type: 'string', description: 'The workingSessionId from an earlier call about this diagram. Required on the hosted server.' },
+        workingSessionId: { type: 'string', description: 'The exact workingSessionId UUID from an earlier call about this diagram. Required on the hosted server. Never invent a value or use the share sessionId.' },
         direction: { type: 'string', enum: ['LR', 'TD'], description: 'Main flow direction. Default LR.' },
         arrangement: { type: 'string', enum: ['flow', 'zones'], description: 'flow (default) or zones.' },
         fold: { type: 'boolean', description: 'Wrap a long flow into rows to fit a 16:9 screen. Default true.' },
@@ -352,7 +354,7 @@ By default the result is published and links are returned (publish:false keeps i
     inputSchema: {
       type: 'object',
       properties: {
-        workingSessionId: { type: 'string', description: 'The workingSessionId from an earlier call about this canvas. Required on the hosted server for edits; omit it there to start a new canvas.' },
+        workingSessionId: { type: 'string', description: 'The exact workingSessionId UUID from an earlier call about this canvas. Required on the hosted server for edits; omit it there to start a new canvas. Never invent a value or use the share sessionId.' },
         label: { type: 'string', description: 'Title for a new canvas.' },
         publish: { type: 'boolean', description: 'Create / update the shareable preview link. Default true.' },
         style: { type: 'string', enum: [...IMAGE_STYLE_NAMES], default: DEFAULT_MCP_IMAGE_STYLE, description: 'Preview and image style. Defaults to Studio Minimal on a black canvas.' },
@@ -443,7 +445,7 @@ By default the result is published and links are returned (publish:false keeps i
     inputSchema: {
       type: 'object',
       properties: {
-        workingSessionId: { type: 'string' },
+        workingSessionId: { type: 'string', description: 'The exact workingSessionId UUID returned by generate_diagram / apply_template / draw_on_canvas. Never invent a value or use the share sessionId.' },
         allowBlankCards: { type: 'boolean', description: 'Use true only if the user explicitly requested blank cards.' },
       },
       required: ['workingSessionId'],
@@ -489,9 +491,19 @@ export interface WorkingSessionStore {
   save(workingSessionId: string, snapshot: WorkingSessionSnapshot): Promise<void>;
 }
 
+interface WorkingSessionAccess {
+  load(): Promise<WorkingSessionSnapshot | null>;
+  save(snapshot: WorkingSessionSnapshot): Promise<void>;
+}
+
+/** A shared store must hold exclusive access across tool execution and persistence. */
+export interface ExclusiveWorkingSessionStore {
+  runExclusive<T>(workingSessionId: string, run: (session: WorkingSessionAccess) => Promise<T>): Promise<T>;
+}
+
 export interface ArchDrawServerOptions {
   /** When set, working sessions are persisted there and must be explicit UUIDs (no shared 'default'). */
-  sessionStore?: WorkingSessionStore;
+  sessionStore?: WorkingSessionStore | ExclusiveWorkingSessionStore;
 }
 
 const STATEFUL_TOOLS = new Set([
@@ -524,31 +536,52 @@ function resolveWorkingSession(name: string, args: ToolArgs, hosted: boolean): {
     if (raw) return { id: raw };
     return { id: name === 'generate_diagram' || name === 'apply_template' ? randomUUID() : 'default' };
   }
+  const canCreate = SESSION_CREATING_TOOLS.has(name) && (name !== 'get_diagram_state' || typeof args?.sessionId === 'string');
   if (raw) {
-    return WORKING_SESSION_RE.test(raw) ? { id: raw.toLowerCase() } : { error: 'workingSessionId must be the UUID returned by generate_diagram or apply_template.' };
+    if (WORKING_SESSION_RE.test(raw)) return { id: raw.toLowerCase() };
+    // Agents often invent a friendly key because the parameter looks optional.
+    // On a creating call that is harmless: mint a real UUID so the first try
+    // succeeds. Edits still need the exact UUID returned by the creating call.
+    if (canCreate) return { id: randomUUID() };
+    return { error: `${name} needs the exact workingSessionId UUID returned by generate_diagram or apply_template. Never invent a value or use the share sessionId. Omit workingSessionId and call generate_diagram to start a new diagram.` };
   }
   if (!STATEFUL_TOOLS.has(name)) return { id: '' };
-  const canCreate = SESSION_CREATING_TOOLS.has(name) && (name !== 'get_diagram_state' || typeof args?.sessionId === 'string');
   if (canCreate) return { id: randomUUID() };
-  return { error: `${name} needs the workingSessionId returned by generate_diagram or apply_template. Pass it on every call about that diagram.` };
+  return { error: `${name} needs the exact workingSessionId UUID returned by generate_diagram or apply_template. Never invent a value or use the share sessionId. Omit workingSessionId and call generate_diagram to start a new diagram.` };
 }
 
-async function withWorkingSession<T>(store: WorkingSessionStore, id: string, run: () => Promise<T>): Promise<T> {
-  const snapshot = await store.load(id);
-  if (snapshot?.diagram) setDiagramState(snapshot.diagram, id);
-  if (snapshot?.checkpoints?.length) importCheckpoints(snapshot.checkpoints, id);
-  try {
-    return await run();
-  } finally {
+// Hosted requests also share the process-local diagram and checkpoint maps.
+const activeWorkingSessions = new Set<string>();
+
+async function withWorkingSession<T>(store: NonNullable<ArchDrawServerOptions['sessionStore']>, id: string, run: () => Promise<T>): Promise<T> {
+  if (activeWorkingSessions.has(id)) throw new Error('This canvas is busy. Retry the tool call after the current operation finishes.');
+  activeWorkingSessions.add(id);
+
+  const execute = async (session: WorkingSessionAccess): Promise<T> => {
     try {
+      const snapshot = await session.load();
+      if (snapshot?.diagram) setDiagramState(snapshot.diagram, id);
+      if (snapshot?.checkpoints.length) importCheckpoints(snapshot.checkpoints, id);
+      const result = await run();
       const checkpoints = exportCheckpoints(id);
       if (hasDiagramState(id) || checkpoints.length) {
-        await store.save(id, { diagram: hasDiagramState(id) ? getDiagramState(id) : null, checkpoints });
+        await session.save({ diagram: hasDiagramState(id) ? getDiagramState(id) : null, checkpoints });
       }
+      return result;
     } finally {
       clearDiagramState(id);
       clearCheckpoints(id);
     }
+  };
+
+  try {
+    if ('runExclusive' in store) return await store.runExclusive(id, execute);
+    return await execute({
+      load: () => store.load(id),
+      save: (snapshot) => store.save(id, snapshot),
+    });
+  } finally {
+    activeWorkingSessions.delete(id);
   }
 }
 
@@ -571,11 +604,9 @@ async function buildDiagramPreview(workingSession: string, {
   if (revision !== undefined && (layoutChanged || direction !== state.direction)) {
     setDiagramState({ ...state, nodes, direction, revision }, workingSession);
   }
-  const shareParams = new URLSearchParams();
-  if (direction) shareParams.set('direction', direction);
-  if (style !== 'studio') shareParams.set('style', style);
-  const shareUrl = api && sessionId && !linkError ? `${api}/share/${sessionId}${shareParams.size ? '?' + shareParams : ''}` : undefined;
-  const diagramUrl = api && sessionId && !linkError ? `${api}/editor?session=${sessionId}${direction ? '&direction=' + direction : ''}` : undefined;
+  const { shareUrl, diagramUrl } = api && sessionId && !linkError
+    ? publishedPreviewLinks(api, sessionId, style, direction)
+    : {};
   let previewSvg = layoutChanged ? undefined : initialSvg;
   if (!previewSvg && fetchFallback && api && (!DIAGRAM_WIDGET_HTML.includes('var ArchDrawCanvas=') || (style !== 'studio' && style !== 'studio-metallic'))) {
     try {
@@ -655,7 +686,10 @@ async function dispatchTool(name: string, args: ToolArgs, workingSession: string
             label: input.label ?? previous.label, publish: input.publish !== false, style: DEFAULT_MCP_IMAGE_STYLE,
           });
           if (!saved.success) return errorResult(saved.error ?? 'Could not append the diagram.');
-          setDiagramState({ ...previous, nodes, edges, sessionId: saved.sessionId ?? previous.sessionId, updateToken: saved.updateToken ?? previous.updateToken, revision: saved.revision, label: input.label ?? previous.label }, workingSession);
+          setDiagramState({
+            ...previous, nodes, edges, sessionId: saved.sessionId, updateToken: saved.updateToken,
+            revision: saved.revision, label: input.label ?? previous.label,
+          }, workingSession);
           result.nodes = nodes;
           result.edges = edges;
           result.sessionId = saved.sessionId;

@@ -11,6 +11,15 @@ export function previewOptions(style: ImageStyleName = DEFAULT_MCP_IMAGE_STYLE) 
   };
 }
 
+export function publishedPreviewLinks(apiBase: string, sessionId: string, style: ImageStyleName, direction?: 'LR' | 'TD') {
+  const params = new URLSearchParams();
+  if (direction) params.set('direction', direction);
+  if (style !== DEFAULT_MCP_IMAGE_STYLE) params.set('style', style);
+  const shareUrl = `${apiBase}/share/${sessionId}${params.size ? '?' + params : ''}`;
+  const diagramUrl = `${apiBase}/editor?session=${sessionId}${params.size ? '&' + params : ''}`;
+  return { shareUrl, diagramUrl };
+}
+
 export interface PreviewLinkInput {
   shareUrl?: string;
   diagramUrl?: string;
