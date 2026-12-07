@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>ArchDraw launch</title><link rel="icon" href="assets/brand.svg"><script src="assets/gsap.min.js"></script><style>
+@font-face{font-family:Geist;src:url(assets/geist.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0a0c}
+#film{position:relative;overflow:hidden;background:#0a0a0c;color:#f5f5f5;font-family:Geist,sans-serif}
+.scene{position:absolute;inset:0;background:#0a0a0c}
+h1{position:absolute;left:100px;right:100px;top:62px;margin:0;font-weight:730;letter-spacing:-.062em;line-height:1.02;font-size:98px}
+.caption{position:absolute;left:103px;right:100px;top:180px;margin:0;font-size:36px;line-height:1.16;letter-spacing:-.025em;color:#dfdfe2;font-weight:475}
+.stage{position:absolute;inset:260px 54px 78px;border-radius:14px;overflow:hidden;background:#101012;border:1px solid #343437}
+.plate{position:absolute;inset:0;display:grid;place-items:center;background:#101012;overflow:hidden}
+.plate+.plate{opacity:0}
+.content{position:absolute;top:50%;left:50%;width:100%;height:100%;transform:translate(-50%,-50%)}
+.plate img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.plate.input img{object-position:center bottom}
+.ripple{position:absolute;left:91.3%;top:87%;width:49px;height:49px;border-radius:50%;border:4px solid #1e90ff;box-shadow:0 0 0 1px #0a0a0c;opacity:0}
+.tag{position:absolute;bottom:26px;left:55px;display:flex;align-items:center;gap:11px;font-size:30px;font-weight:640;line-height:1}
+.tag img{width:29px;height:29px}
+.rule{position:absolute;left:0;top:0;width:100%;height:5px;background:#1e90ff}
+.outro{display:grid;place-items:center;text-align:center}
+.end{width:100%;margin-top:-18px}
+.outro h1{position:static;font-size:59px;letter-spacing:-.05em;margin:30px 0 0}
+.wordmark{display:flex;align-items:center;justify-content:center;gap:29px;font-size:146px;line-height:1;font-weight:730;letter-spacing:-.07em}
+.wordmark img{width:110px;height:110px}
+.url{display:inline-block;margin:53px 0 0;padding:20px 31px;border:1px solid #1e90ff;border-radius:12px;color:#f5f5f5;font-size:43px;font-weight:650;letter-spacing:-.025em}
+.url span{color:#1e90ff;margin-left:13px}
+.offer{margin-top:23px;font-size:34px;color:#dfdfe2}
+.vertical h1{left:122px;right:194px;top:359px;font-size:90px}
+.vertical .caption{left:124px;right:200px;top:565px;font-size:43px;line-height:1.13}
+.vertical .stage{inset:718px 38px 378px;border-radius:14px}
+.vertical .ripple{top:92.5%}
+.vertical .tag{left:124px;top:310px;bottom:auto;font-size:34px}
+.vertical .tag img{width:34px;height:34px}
+.vertical .end{width:648px;transform:translateX(-90px);margin-top:-170px}
+.vertical .outro h1{font-size:56px}
+.vertical .wordmark img{width:88px;height:88px}
+.vertical .wordmark{font-size:123px}
+.vertical .url{font-size:44px;padding-inline:23px;white-space:nowrap}
+.vertical .offer{font-size:42px}
+</style></head>
+<body><main id="film" class="" data-composition-id="archdraw" data-start="0" data-duration="46.93333333333333" data-width="1920" data-height="1080" data-poster-time="2.5" style="width:1920px;height:1080px">
+<section class="scene clip" id="s0" data-start="0.000000000" data-duration="4.900000000" data-track-index="0"><h1>From prompt to diagram.</h1><p class="caption">Describe your system. Get a diagram you can edit.</p><div class="stage" data-hold><div id="s0-p0" class="plate input"><div class="content"><img src="assets/prompt-1-input.jpg" alt="ArchDraw prompt 1 capture"></div></div><div id="s0-p1" class="plate input"><div class="content"><img src="assets/prompt-3-input.jpg" alt="ArchDraw prompt 3 capture"><span class="ripple" aria-hidden="true"></span></div></div><div id="s0-p2" class="plate services"><div class="content"><img src="assets/prompt-detailed-services.jpg" alt="ArchDraw prompt detailed capture"></div></div></div><div class="tag"><img src="assets/brand.svg" alt="">ArchDraw</div></section><section class="scene clip" id="s1" data-start="4.900000000" data-duration="3.833333333" data-track-index="0"><h1>See how it fits together.</h1><p class="caption">API gateway, auth, queue, and Postgres.</p><div class="stage" data-hold><div id="s1-p0" class="plate overview"><div class="content"><img src="assets/prompt-result-overview.jpg" alt="ArchDraw prompt result capture"></div></div><div id="s1-p1" class="plate services"><div class="content"><img src="assets/prompt-detailed-services.jpg" alt="ArchDraw prompt detailed capture"></div></div></div><div class="tag"><img src="assets/brand.svg" alt="">ArchDraw</div></section><section class="scene clip" id="s2" data-start="8.733333333" data-duration="3.833333333" data-track-index="0"><h1>Start with a checked draft.</h1><p class="caption">Intent → Mermaid → validation → auto-layout. Invalid Mermaid can be retried.</p><div class="stage" data-hold><div id="s2-p0" class="plate process"><div class="content"><img src="assets/prompt-pending-process.jpg" alt="ArchDraw prompt pending capture"></div></div><div id="s2-p1" class="plate graph"><div class="content"><img src="assets/prompt-detailed-graph.jpg" alt="ArchDraw prompt detailed capture"></div></div></div><div class="tag"><img src="assets/brand.svg" alt="">ArchDraw</div></section><section class="scene clip" id="s3" data-start="12.566666667" data-duration="6.533333333" data-track-index="0"><h1>Point it at a repo.</h1><p class="caption">Paste a GitHub URL. Get a map of the codebase.</p><div class="stage" data-hold><div id="s3-p0" class="plate input"><div class="content"><img src="assets/repo-1-input.jpg" alt="ArchDraw repo 1 capture"><span class="ripple" aria-hidden="true"></span></div></div><div id="s3-p1" class="plate repo-top"><div class="content"><img src="assets/repo-result-repo-top.jpg" alt="ArchDraw repo result capture"></div></div><div id="s3-p2" class="plate repo-focus"><div class="content"><img src="assets/repo-result-repo-focus.jpg" alt="ArchDraw repo result capture"></div></div></div><div class="tag"><img src="assets/brand.svg" alt="">ArchDraw</div></section><section class="scene clip" id="s4" data-start="19.100000000" data-duration="6.000000000" data-track-index="0"><h1>AI draws it. You refine it.</h1><p class="caption">Rename a node, then mark it with the pen.</p><div class="stage" data-hold><div id="s4-p0" class="plate edit"><div class="content"><img src="assets/edit-start-edit.jpg" alt="ArchDraw edit start capture"></div></div><div id="s4-p1" class="plate edit"><div class="content"><img src="assets/edit-done-edit.jpg" alt="ArchDraw edit done capture"></div></div><div id="s4-p2" class="plate edit"><div class="content"><img src="assets/pen-edit.jpg" alt="ArchDraw pen capture"></div></div></div><div class="tag"><img src="assets/brand.svg" alt="">ArchDraw</div></section><section class="scene clip" id="s5" data-start="25.100000000" data-duration="6.533333333" data-track-index="0"><h1>Choose how it looks.</h1><p class="caption">Sketch the system or show node icons.</p><div class="stage" data-hold><div id="s5-p0" class="plate palette"><div class="content"><img src="assets/template-palette.jpg" alt="ArchDraw template capture"></div></div><div id="s5-p1" class="plate palette"><div class="content"><img src="assets/sketch-palette.jpg" alt="ArchDraw sketch capture"></div></div><div id="s5-p2" class="plate palette"><div class="content"><img src="assets/icons-palette.jpg" alt="ArchDraw icons capture"></div></div></div><div class="tag"><img src="assets/brand.svg" alt="">ArchDraw</div></section><section class="scene clip" id="s6" data-start="31.633333333" data-duration="4.366666667" data-track-index="0"><h1>Change the arrangement.</h1><p class="caption">Switch layouts to see the same system from another angle.</p><div class="stage" data-hold><div id="s6-p0" class="plate layout"><div class="content"><img src="assets/editor-layout.jpg" alt="ArchDraw editor capture"></div></div><div id="s6-p1" class="plate layout"><div class="content"><img src="assets/zones-layout.jpg" alt="ArchDraw zones capture"></div></div></div><div class="tag"><img src="assets/brand.svg" alt="">ArchDraw</div></section><section class="scene clip" id="s7" data-start="36.000000000" data-duration="4.366666667" data-track-index="0"><h1>Open the Mermaid.</h1><p class="caption">Inspect the diagram as source.</p><div class="stage" data-hold><div id="s7-p0" class="plate code"><div class="content"><img src="assets/code-code.jpg" alt="ArchDraw code capture"></div></div><div id="s7-p1" class="plate code-focus"><div class="content"><img src="assets/code-code-focus.jpg" alt="ArchDraw code capture"></div></div></div><div class="tag"><img src="assets/brand.svg" alt="">ArchDraw</div></section><section class="scene clip" id="s8" data-start="40.366666667" data-duration="2.733333333" data-track-index="0"><h1>See which agent needs you.</h1><p class="caption">ArchDraw’s live-map demo shows scripted agent activity.</p><div class="stage" data-hold><div id="s8-p0" class="plate live"><div class="content"><img src="assets/live-live.jpg" alt="ArchDraw live capture"></div></div><div id="s8-p1" class="plate live-focus"><div class="content"><img src="assets/live-live-focus.jpg" alt="ArchDraw live capture"></div></div></div><div class="tag"><img src="assets/brand.svg" alt="">ArchDraw</div></section><section class="scene clip outro" id="s9" data-start="43.100000000" data-duration="3.833333333" data-track-index="0"><div class="rule"></div><div class="end" data-hold><div class="wordmark"><img src="assets/brand.svg" alt="">ArchDraw</div><h1>See your system clearly.</h1><p class="url">archdraw.hiabhee.online <span>↗</span></p><p class="offer">Free during beta</p></div></section><audio class="clip" id="music" data-start="0" data-duration="46.93333333333333" data-track-index="1" src="assets/bed.m4a"></audio><audio class="clip" id="cue-0" data-start="1.100000000" data-duration="0.16" data-track-index="2" data-volume="0.25" src="assets/switch.wav"></audio><audio class="clip" id="cue-1" data-start="4.900000000" data-duration="0.27" data-track-index="2" data-volume="0.14" src="assets/switch.wav"></audio><audio class="clip" id="cue-2" data-start="8.733333333" data-duration="0.27" data-track-index="2" data-volume="0.14" src="assets/switch.wav"></audio><audio class="clip" id="cue-3" data-start="12.566666667" data-duration="0.27" data-track-index="2" data-volume="0.14" src="assets/switch.wav"></audio><audio class="clip" id="cue-4" data-start="13.633333333" data-duration="0.16" data-track-index="2" data-volume="0.25" src="assets/switch.wav"></audio><audio class="clip" id="cue-5" data-start="19.100000000" data-duration="0.27" data-track-index="2" data-volume="0.14" src="assets/switch.wav"></audio><audio class="clip" id="cue-6" data-start="25.100000000" data-duration="0.27" data-track-index="2" data-volume="0.14" src="assets/switch.wav"></audio><audio class="clip" id="cue-7" data-start="31.633333333" data-duration="0.27" data-track-index="2" data-volume="0.14" src="assets/switch.wav"></audio><audio class="clip" id="cue-8" data-start="36.000000000" data-duration="0.27" data-track-index="2" data-volume="0.14" src="assets/switch.wav"></audio><audio class="clip" id="cue-9" data-start="40.366666667" data-duration="0.27" data-track-index="2" data-volume="0.14" src="assets/switch.wav"></audio><audio class="clip" id="cue-10" data-start="43.100000000" data-duration="0.27" data-track-index="2" data-volume="0.14" src="assets/switch.wav"></audio></main><script>
+const tl=gsap.timeline({paused:true});
+tl.fromTo("#s0-p0 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},0.000000000);
+tl.set("#s0-p1",{opacity:1},0.566666667);
+tl.fromTo("#s0-p1 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},0.566666667);
+tl.fromTo("#s0-p1 .ripple",{scale:.28,opacity:.95,xPercent:-50,yPercent:-50},{scale:1.55,opacity:0,immediateRender:false,duration:.39,ease:"power2.out"},1.100000000);
+tl.set("#s0-p2",{opacity:1},1.633333333);
+tl.fromTo("#s0-p2 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},1.633333333);
+tl.fromTo("#s1-p0 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},4.900000000);
+tl.set("#s1-p1",{opacity:1},6.566666667);
+tl.fromTo("#s1-p1 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},6.566666667);
+tl.fromTo("#s2-p0 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},8.733333333);
+tl.set("#s2-p1",{opacity:1},10.366666667);
+tl.fromTo("#s2-p1 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},10.366666667);
+tl.fromTo("#s3-p0 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},12.566666667);
+tl.fromTo("#s3-p0 .ripple",{scale:.28,opacity:.95,xPercent:-50,yPercent:-50},{scale:1.55,opacity:0,immediateRender:false,duration:.39,ease:"power2.out"},13.633333333);
+tl.set("#s3-p1",{opacity:1},14.200000000);
+tl.fromTo("#s3-p1 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},14.200000000);
+tl.set("#s3-p2",{opacity:1},16.366666667);
+tl.fromTo("#s3-p2 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},16.366666667);
+tl.fromTo("#s4-p0 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},19.100000000);
+tl.set("#s4-p1",{opacity:1},20.733333333);
+tl.fromTo("#s4-p1 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},20.733333333);
+tl.set("#s4-p2",{opacity:1},22.933333333);
+tl.fromTo("#s4-p2 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},22.933333333);
+tl.fromTo("#s5-p0 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},25.100000000);
+tl.set("#s5-p1",{opacity:1},26.733333333);
+tl.fromTo("#s5-p1 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},26.733333333);
+tl.set("#s5-p2",{opacity:1},29.466666667);
+tl.fromTo("#s5-p2 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},29.466666667);
+tl.fromTo("#s6-p0 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},31.633333333);
+tl.set("#s6-p1",{opacity:1},33.833333333);
+tl.fromTo("#s6-p1 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},33.833333333);
+tl.fromTo("#s7-p0 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},36.000000000);
+tl.set("#s7-p1",{opacity:1},37.633333333);
+tl.fromTo("#s7-p1 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},37.633333333);
+tl.fromTo("#s8-p0 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},40.366666667);
+tl.set("#s8-p1",{opacity:1},42.000000000);
+tl.fromTo("#s8-p1 img",{scale:1.024},{scale:1,duration:.38,ease:"power2.out"},42.000000000);
+tl.from("#s9 .end",{opacity:0,y:19,duration:.43,ease:"power3.out"},43.100000000);
+window.__timelines={archdraw:tl};
+</script></body></html>

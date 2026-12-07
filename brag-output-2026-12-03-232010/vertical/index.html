@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ArchDraw launch</title>
+<script src="assets/gsap.min.js"></script><style>
+@font-face{font-family:Geist;src:url(assets/geist.woff2);font-display:swap;font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0a0c}
+#film{position:relative;overflow:hidden;background:#0a0a0c;color:#f5f5f5;font-family:Geist,Arial,sans-serif}
+.scene{position:absolute;inset:0;background:#0a0a0c}
+.brand{position:absolute;top:54px;left:100px;display:flex;align-items:center;gap:14px;color:#f5f5f5;font-size:27px;font-weight:650}
+.brand img{width:36px;height:36px}
+h1{position:absolute;left:100px;right:100px;top:102px;margin:0;font-weight:700;letter-spacing:-.054em;line-height:1.05;font-size:79px}
+.media{position:absolute;left:100px;right:100px;top:223px;height:705px;overflow:hidden;background:#141416;border:1px solid #343437;border-radius:22px}
+.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.media img+img{opacity:0}
+.pointer{position:absolute;top:calc(50% + var(--offset-y));left:91.6%;width:22px;height:22px;border-radius:50%;background:#1e90ff;box-shadow:0 0 0 5px #f5f5f5;opacity:0;transform:translate(-50%,-50%)}
+.ripple{position:absolute;inset:-13px;border:3px solid #1e90ff;border-radius:50%;opacity:0}
+.vertical .pointer{left:91.6%;top:calc(50% + 93px)}
+.caption{position:absolute;bottom:53px;left:100px;right:100px;margin:0;color:#e5e5e5;font-weight:530;font-size:34px;line-height:1.18;letter-spacing:-.016em}
+.dot{width:10px;height:10px;border-radius:50%;background:#1e90ff;display:inline-block;margin-right:13px;vertical-align:5px}
+.outro{display:grid;place-items:center;text-align:center}
+.outro .wordmark{font-size:126px;font-weight:720;letter-spacing:-.07em;display:flex;justify-content:center;align-items:center;gap:28px;line-height:1}
+.outro img{width:105px;height:105px}
+.outro h1{position:static;font-size:52px;margin-top:30px}
+.url{font-size:43px;font-weight:650;margin:44px 0 12px;color:#1e90ff}
+.offer{font-size:34px;margin:0;color:#e5e5e5}
+.vertical .brand{left:92px;top:174px;font-size:34px}
+.vertical h1{left:92px;right:92px;top:282px;font-size:90px}
+.vertical .media{left:92px;right:92px;top:601px;height:708px}
+.vertical .caption{left:92px;right:92px;bottom:auto;top:1390px;font-size:48px;line-height:1.15;max-width:880px}
+.vertical .outro h1{font-size:62px}
+.vertical .outro .wordmark{font-size:126px}
+</style></head><body>
+<main id="film" class="vertical" data-composition-id="archdraw" data-start="0" data-duration="58" data-width="1080" data-height="1920" style="width:1080px;height:1920px">
+<section class="scene clip" id="shot-0" data-start="0" data-duration="4.3900" data-track-index="0"><div class="brand"><img src="assets/brand.svg" alt="">ArchDraw</div><h1>Architecture diagrams shouldn’t take hours.</h1><div class="media" data-hold><img id="shot-0-f0" src="assets/messy-mono.png" alt="ArchDraw application capture"></div><p class="caption"><span class="dot"></span>AI architecture diagrams you can edit.</p></section><section class="scene clip" id="shot-1" data-start="4.39" data-duration="5.9800" data-track-index="0"><div class="brand"><img src="assets/brand.svg" alt="">ArchDraw</div><h1>Describe what you’re building.</h1><div class="media" data-hold><img id="shot-1-f0" src="assets/prompt-0-detail-mono.png" alt="ArchDraw application capture"><img id="shot-1-f1" src="assets/prompt-1-detail-mono.png" alt="ArchDraw application capture"><img id="shot-1-f2" src="assets/prompt-2-detail-mono.png" alt="ArchDraw application capture"><img id="shot-1-f3" src="assets/prompt-3-detail-mono.png" alt="ArchDraw application capture"><div class="pointer" style="--offset-y:170px"><span class="ripple"></span></div></div><p class="caption"><span class="dot"></span>Design a microservices backend with API gateway, auth, queue and Postgres.</p></section><section class="scene clip" id="shot-2" data-start="10.37" data-duration="9.8200" data-track-index="0"><div class="brand"><img src="assets/brand.svg" alt="">ArchDraw</div><h1>Get an editable diagram.</h1><div class="media" data-hold><img id="shot-2-f0" src="assets/prompt-result-mono.png" alt="ArchDraw application capture"><img id="shot-2-f1" src="assets/prompt-detailed-mono.png" alt="ArchDraw application capture"></div><p class="caption"><span class="dot"></span>Intent → Mermaid → validation → auto-layout. ArchDraw retries invalid Mermaid.</p></section><section class="scene clip" id="shot-3" data-start="20.19" data-duration="8.1900" data-track-index="0"><div class="brand"><img src="assets/brand.svg" alt="">ArchDraw</div><h1>Point it at a repo.</h1><div class="media" data-hold><img id="shot-3-f0" src="assets/repo-0-detail-mono.png" alt="ArchDraw application capture"><img id="shot-3-f1" src="assets/repo-1-detail-mono.png" alt="ArchDraw application capture"><img id="shot-3-f2" src="assets/repo-result-mono.png" alt="ArchDraw application capture"><div class="pointer" style="--offset-y:170px"><span class="ripple"></span></div></div><p class="caption"><span class="dot"></span>Get a map of the codebase.</p></section><section class="scene clip" id="shot-4" data-start="28.38" data-duration="9.8200" data-track-index="0"><div class="brand"><img src="assets/brand.svg" alt="">ArchDraw</div><h1>Give the diagram a style.</h1><div class="media" data-hold><img id="shot-4-f0" src="assets/template-mono.png" alt="ArchDraw application capture"><img id="shot-4-f1" src="assets/sketch-mono.png" alt="ArchDraw application capture"><img id="shot-4-f2" src="assets/icons-mono.png" alt="ArchDraw application capture"><img id="shot-4-f3" src="assets/zones-mono.png" alt="ArchDraw application capture"></div><p class="caption"><span class="dot"></span>Switch to Sketch. Turn node icons on.</p></section><section class="scene clip" id="shot-5" data-start="38.2" data-duration="6.0000" data-track-index="0"><div class="brand"><img src="assets/brand.svg" alt="">ArchDraw</div><h1>AI draws it. You refine it.</h1><div class="media" data-hold><img id="shot-5-f0" src="assets/edit-start-mono.png" alt="ArchDraw application capture"><img id="shot-5-f1" src="assets/edit-done-mono.png" alt="ArchDraw application capture"><img id="shot-5-f2" src="assets/pen-mono.png" alt="ArchDraw application capture"></div><p class="caption"><span class="dot"></span>Edit labels and mark up the canvas.</p></section><section class="scene clip" id="shot-6" data-start="44.2" data-duration="6.0000" data-track-index="0"><div class="brand"><img src="assets/brand.svg" alt="">ArchDraw</div><h1>See which agent needs you.</h1><div class="media" data-hold><img id="shot-6-f0" src="assets/live-mono.png" alt="ArchDraw application capture"></div><p class="caption"><span class="dot"></span>Built-in live-map demo with scripted coding sessions.</p></section><section class="scene clip outro" id="shot-7" data-start="50.2" data-duration="7.8000" data-track-index="0"><div class="end"><div class="wordmark"><img src="assets/brand.svg" alt="">ArchDraw</div><h1>See your system clearly.</h1><p class="url">archdraw.hiabhee.online</p><p class="offer">Free during beta</p></div></section><audio id="music" class="clip" src="assets/music-58.wav" data-start="0" data-duration="58" data-track-index="1"></audio><audio id="cue-0" class="clip" src="assets/switch.wav" data-start="4.39" data-duration=".4" data-track-index="2" data-volume=".28"></audio><audio id="cue-1" class="clip" src="assets/switch.wav" data-start="10.37" data-duration=".4" data-track-index="2" data-volume=".28"></audio><audio id="cue-2" class="clip" src="assets/switch.wav" data-start="20.19" data-duration=".4" data-track-index="2" data-volume=".28"></audio><audio id="cue-3" class="clip" src="assets/switch.wav" data-start="28.38" data-duration=".4" data-track-index="2" data-volume=".28"></audio><audio id="cue-4" class="clip" src="assets/switch.wav" data-start="38.2" data-duration=".4" data-track-index="2" data-volume=".28"></audio><audio id="cue-5" class="clip" src="assets/switch.wav" data-start="44.2" data-duration=".4" data-track-index="2" data-volume=".28"></audio><audio id="cue-6" class="clip" src="assets/switch.wav" data-start="50.2" data-duration=".4" data-track-index="2" data-volume=".28"></audio></main><script>
+const tl=gsap.timeline({paused:true});
+tl.to("#shot-0 .media img",{scale:.977,opacity:.2,duration:.42,ease:"power2.in"},3.96);
+tl.set("#shot-1-f1",{opacity:1},5.100);
+tl.set("#shot-1-f2",{opacity:1},5.530);
+tl.set("#shot-1-f3",{opacity:1},5.960);
+tl.fromTo("#shot-1 .pointer",{opacity:0,x:-25,y:14},{opacity:1,x:0,y:0,duration:.35,ease:"power2.out"},6.47);
+tl.fromTo("#shot-1 .ripple",{scale:.4,opacity:1},{scale:1.8,opacity:0,duration:.42,ease:"power2.out"},6.85);
+tl.to("#shot-1 .pointer",{opacity:0,duration:.24},7.17);
+tl.from("#shot-1 h1",{y:22,opacity:0,duration:.38,ease:"power3.out"},4.39);
+tl.from("#shot-1 .caption",{y:12,opacity:0,duration:.42,ease:"power2.out"},4.44);
+tl.set("#shot-2-f1",{opacity:1},15.280);
+tl.fromTo("#shot-2 .media img",{scale:.977},{scale:1,duration:.48,stagger:0,ease:"back.out(1.18)"},10.37);
+tl.from("#shot-2 h1",{y:22,opacity:0,duration:.38,ease:"power3.out"},10.37);
+tl.from("#shot-2 .caption",{y:12,opacity:0,duration:.42,ease:"power2.out"},10.42);
+tl.set("#shot-3-f1",{opacity:1},20.900);
+tl.set("#shot-3-f2",{opacity:1},23.310);
+tl.fromTo("#shot-3 .pointer",{opacity:0,x:-25,y:14},{opacity:1,x:0,y:0,duration:.35,ease:"power2.out"},22.11);
+tl.fromTo("#shot-3 .ripple",{scale:.4,opacity:1},{scale:1.8,opacity:0,duration:.42,ease:"power2.out"},22.49);
+tl.to("#shot-3 .pointer",{opacity:0,duration:.24},22.81);
+tl.from("#shot-3 h1",{y:22,opacity:0,duration:.38,ease:"power3.out"},20.19);
+tl.from("#shot-3 .caption",{y:12,opacity:0,duration:.42,ease:"power2.out"},20.24);
+tl.set("#shot-4-f1",{opacity:1},30.835);
+tl.set("#shot-4-f2",{opacity:1},33.290);
+tl.set("#shot-4-f3",{opacity:1},35.745);
+tl.from("#shot-4 h1",{y:22,opacity:0,duration:.38,ease:"power3.out"},28.38);
+tl.from("#shot-4 .caption",{y:12,opacity:0,duration:.42,ease:"power2.out"},28.43);
+tl.set("#shot-5-f1",{opacity:1},40.200);
+tl.set("#shot-5-f2",{opacity:1},42.200);
+tl.from("#shot-5 h1",{y:22,opacity:0,duration:.38,ease:"power3.out"},38.2);
+tl.from("#shot-5 .caption",{y:12,opacity:0,duration:.42,ease:"power2.out"},38.25);
+tl.from("#shot-6 h1",{y:22,opacity:0,duration:.38,ease:"power3.out"},44.2);
+tl.from("#shot-6 .caption",{y:12,opacity:0,duration:.42,ease:"power2.out"},44.25);
+tl.from("#shot-7 .end",{y:28,opacity:0,duration:.49,ease:"power3.out"},50.2);
+window.__timelines={archdraw:tl};
+</script></body></html>
