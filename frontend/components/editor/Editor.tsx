@@ -158,6 +158,26 @@ export default function EditorPage() {
       const activeTag = active?.tagName?.toLowerCase();
       const isEditingText = activeTag === 'input' || activeTag === 'textarea' || active?.getAttribute('contenteditable') === 'true';
 
+      // Zoom also works in the read-only summary and detailed views.
+      const flow = reactFlowRef.instance;
+      if (flow?.viewportInitialized && !isEditingText && (e.metaKey || e.ctrlKey) && !e.altKey) {
+        switch (e.key) {
+          case '+':
+          case '=':
+            e.preventDefault();
+            void flow.zoomIn();
+            return;
+          case '-':
+            e.preventDefault();
+            void flow.zoomOut();
+            return;
+          case '0':
+            e.preventDefault();
+            void flow.fitView({ padding: 0.1, duration: 300 });
+            return;
+        }
+      }
+
       // The high-level summary is view-only: editing shortcuts would act on the
       // hidden full diagram (e.g. delete a node selected before switching).
       const store = getStore();

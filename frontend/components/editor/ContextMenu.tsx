@@ -27,7 +27,7 @@ export function ContextMenu({ menu, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { fitView } = useReactFlow();
+  const { fitView, zoomIn, zoomOut } = useReactFlow();
   const {
     nodes,
     removeNode,
@@ -159,41 +159,6 @@ export function ContextMenu({ menu, onClose }: Props) {
     onClose();
   }, [nodes, onClose, setSelectedNodeIds]);
 
-  const resetZoom = useCallback(() => {
-    fitView({ padding: 0.1, duration: 300 });
-    onClose();
-  }, [fitView, onClose]);
-
-  const zoomIn = useCallback(() => {
-    const viewport = document.querySelector('.react-flow__viewport') as HTMLElement | null;
-    if (viewport) {
-      const transform = viewport.style.transform;
-      const match = transform.match(/scale\(([^)]+)\)/);
-      const currentZoom = match ? parseFloat(match[1]) : 1;
-      const newZoom = Math.min(currentZoom * 1.2, 2);
-      viewport.style.transform = viewport.style.transform.replace(
-        /scale\([^)]+\)/,
-        `scale(${newZoom})`
-      );
-    }
-    onClose();
-  }, [onClose]);
-
-  const zoomOut = useCallback(() => {
-    const viewport = document.querySelector('.react-flow__viewport') as HTMLElement | null;
-    if (viewport) {
-      const transform = viewport.style.transform;
-      const match = transform.match(/scale\(([^)]+)\)/);
-      const currentZoom = match ? parseFloat(match[1]) : 1;
-      const newZoom = Math.max(currentZoom / 1.2, 0.1);
-      viewport.style.transform = viewport.style.transform.replace(
-        /scale\([^)]+\)/,
-        `scale(${newZoom})`
-      );
-    }
-    onClose();
-  }, [onClose]);
-
   const isNodeMenu = !!menu.nodeId;
   const isEdgeMenu = !!menu.edgeId;
 
@@ -304,15 +269,15 @@ export function ContextMenu({ menu, onClose }: Props) {
             Add Note
           </MenuItem>
           <Separator />
-          <MenuItem icon={<ZoomIn size={14} />} onClick={zoomIn}>
+          <MenuItem icon={<ZoomIn size={14} />} onClick={() => { void zoomIn(); onClose(); }}>
             Zoom In
             <Shortcut>kbd ⌘+</Shortcut>
           </MenuItem>
-          <MenuItem icon={<ZoomOut size={14} />} onClick={zoomOut}>
+          <MenuItem icon={<ZoomOut size={14} />} onClick={() => { void zoomOut(); onClose(); }}>
             Zoom Out
             <Shortcut>kbd ⌘-</Shortcut>
           </MenuItem>
-          <MenuItem icon={<Maximize2 size={14} />} onClick={resetZoom}>
+          <MenuItem icon={<Maximize2 size={14} />} onClick={() => { void fitView({ padding: 0.1, duration: 300 }); onClose(); }}>
             Fit to Screen
             <Shortcut>kbd ⌘0</Shortcut>
           </MenuItem>

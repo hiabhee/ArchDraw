@@ -23,10 +23,10 @@ const SHORTCUTS = [
   ]},
   { category: 'Canvas', items: [
     { key: 'Space + Drag',   action: 'Pan canvas' },
-    { key: 'Scroll',         action: 'Zoom in / out' },
-    { key: '⌘ + / -',       action: 'Zoom in / out' },
-    { key: '⌘ 0',           action: 'Reset zoom' },
-    { key: 'f',              action: 'Fit to screen' },
+    { key: 'Scroll',         action: 'Pan canvas' },
+    { key: 'Pinch or ⌘/Ctrl + Scroll', action: 'Zoom in / out' },
+    { key: '⌘/Ctrl + Plus or Minus',   action: 'Zoom in / out' },
+    { key: 'F or ⌘/Ctrl + 0', action: 'Fit to screen' },
     { key: 'Middle click',   action: 'Pan canvas' },
   ]},
   { category: 'Edit', items: [
