@@ -61,6 +61,8 @@ describe('plannerPrompts', () => {
     expect(prompt).toContain('archdraw-text');
     expect(prompt).toContain('archdraw-note');
     expect(prompt).toContain('anchor":"top"');
+    expect(prompt).toContain('Canvas callout: %% archdraw-note');
+    expect(prompt).toContain('anchorTarget":"worker"');
   });
 
   it('user prompt includes quality requirements', () => {
@@ -72,7 +74,7 @@ describe('plannerPrompts', () => {
     expect(user).toContain('Classify intent');
     expect(user).toContain('requested diagram type');
     expect(user).toContain('Design a diagram for');
-    expect(user).toContain('Title');
+    expect(user).toContain('editable canvas text');
     expect(user).toContain('max 12 nodes');
   });
 

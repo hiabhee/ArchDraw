@@ -258,6 +258,7 @@ export async function runMermaidPipeline(
     pruneOrphans?: boolean;
     layoutProfile?: MermaidLayoutProfile;
     studioNodeSizes?: ReadonlyMap<string, { width: number; height: number }>;
+    nodeSizeOverrides?: ReadonlyMap<string, { width: number; height: number }>;
     edgeSemantics?: ReadonlyMap<string, EdgeLayoutSemantics>;
     /**
      * `flow`: top-level subgraphs are listed in data-flow order; or their ids

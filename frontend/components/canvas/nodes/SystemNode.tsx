@@ -1,6 +1,8 @@
 'use client';
 
 import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { readNodeContent } from '@hiabhee/archdraw-mcp-server/node-content';
+import { RichNode } from './RichNode';
 import { NodeProps, useUpdateNodeInternals } from 'reactflow';
 import { useCanvasView } from '@/lib/diagram/canvas/CanvasHostContext';
 import { LiveActivityBadge } from './LiveActivityBadge';
@@ -502,5 +504,8 @@ function SystemNodeComponent({ id, data, selected }: NodeProps<NodeData>) {
   );
 }
 
-export const SystemNode = memo(SystemNodeComponent);
+export const SystemNode = memo(function SystemNode(props: NodeProps<NodeData>) {
+  const blocks = readNodeContent(props.data.content);
+  return blocks.length ? <RichNode {...props} blocks={blocks} /> : <SystemNodeComponent {...props} />;
+});
 export default SystemNode;

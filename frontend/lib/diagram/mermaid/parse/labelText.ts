@@ -189,6 +189,7 @@ export function stripMarkdownLabel(label: string): string {
 
 export function normalizeEdgeLabels(text: string): string {
   return text.split('\n').map(line => {
+    if (line.trimStart().startsWith('%%')) return line;
     // Apply the arrow-label rewrite ONLY outside of quoted regions. The previous
     // implementation ran a global regex over the whole line, so a label like
     // A["config -- foo --> bar"] had its quoted "-- foo -->" rewritten too,

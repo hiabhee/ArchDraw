@@ -1,5 +1,8 @@
 'use client';
 
+import { readNodeContent } from '@hiabhee/archdraw-mcp-server/node-content';
+import { RichNode } from './RichNode';
+
 import { memo, useLayoutEffect, useRef } from 'react';
 import { NodeProps, useUpdateNodeInternals } from 'reactflow';
 import { useCanvasTheme } from '@/lib/theme/appTheme';
@@ -273,4 +276,7 @@ function ShapeNodeComponent({ id, data, selected }: NodeProps<ShapeNodeData>) {
   );
 }
 
-export const ShapeNode = memo(ShapeNodeComponent);
+export const ShapeNode = memo(function ShapeNode(props: NodeProps<ShapeNodeData>) {
+  const blocks = readNodeContent(props.data.content);
+  return blocks.length ? <RichNode {...props} blocks={blocks} /> : <ShapeNodeComponent {...props} />;
+});

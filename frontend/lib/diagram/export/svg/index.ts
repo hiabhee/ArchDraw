@@ -19,6 +19,8 @@ import { isDecorNode, infographicNodeSize, STAT_NODE_TYPE } from '@/lib/diagram/
 import { renderEdge } from './renderEdges';
 import type { SystemNodeRenderData, EdgeRenderData } from './types';
 import { escapeXml } from './svgPrimitives';
+import { acceptsNodeContent, readNodeContent } from '@hiabhee/archdraw-mcp-server/node-content';
+import { renderRichNode } from './renderRichNode';
 
 export interface SvgCanvasBackground {
   variant: 'dots' | 'lines';
@@ -188,7 +190,10 @@ export function generatePureSVG(
       selected: node.selected,
     };
 
-    if (isDecorNode(node)) {
+    const content = acceptsNodeContent(node) ? readNodeContent(node.data?.content) : [];
+    if (content.length) {
+      nodeElements.push(renderRichNode(nodeData, content, isDark));
+    } else if (isDecorNode(node)) {
       decorElements.push(renderDecorNode(nodeData, isDark));
     } else if (node.type === STAT_NODE_TYPE) {
       nodeElements.push(renderStatNode(nodeData, isDark));

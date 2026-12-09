@@ -10,6 +10,10 @@
       "types": "./dist/server.d.ts",
       "import": "./dist/server.js"
     },
+    "./node-content": {
+      "types": "./dist/lib/node-content.d.ts",
+      "import": "./dist/lib/node-content.js"
+    },
     "./package.json": "./package.json"
   },
   "type": "module",

@@ -39,6 +39,71 @@ async function callTool(store: WorkingSessionStore, fetchImpl: typeof fetch, nam
 }
 
 describe('hosted (stateless HTTP) mode', () => {
+  it('introduces custom drawing and generated flows at initialization', async () => {
+    const request = new Request(`${API}/api/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({
+        jsonrpc: '2.0', id: ++rpcId, method: 'initialize',
+        params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+      }),
+    });
+    const response = await handleMcpHttpRequest(request, { sessionStore: memoryStore() });
+    const { result } = await response.json();
+    expect(result.instructions).toContain('start with generate_diagram');
+    expect(result.instructions).toContain('start with draw_on_canvas');
+    expect(result.instructions).toContain('get_canvas_guide');
+  });
+
+  it.each([
+    { recipe: 'comparison', types: ['decorNode', 'textLabelNode'] },
+    { recipe: 'custom_node', types: ['shapeNode', 'textLabelNode'] },
+    { recipe: 'rich_content', types: ['systemNode'] },
+  ])('executes the advertised $recipe recipe and opens its preview', async ({ recipe, types }) => {
+    const store = memoryStore();
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json({ previewSvg: '<svg/>' }));
+    const guide = await callTool(store, fetchImpl, 'get_canvas_guide', { recipe });
+    expect(guide.isError).toBeFalsy();
+    expect(guide.content[0].text).toContain('draw_on_canvas');
+    expect(store.data.size).toBe(0);
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    let seedSession;
+    if (recipe === 'rich_content') {
+      const seed = await callTool(store, fetchImpl, 'draw_on_canvas', {
+        publish: false,
+        ops: [{ op: 'component', id: 'webhook-worker', x: 0, y: 0, label: 'Webhook worker' }],
+      });
+      seedSession = seed.structuredContent?.workingSessionId;
+      expect(seedSession).toBeTruthy();
+    }
+    const example = guide.structuredContent?.example as Record<string, unknown>;
+    const drawn = await callTool(store, fetchImpl, 'draw_on_canvas', {
+      ...example, ...(seedSession ? { workingSessionId: seedSession } : {}),
+    });
+    expect(drawn.isError, drawn.content[0].text).toBeFalsy();
+    expect(drawn.structuredContent?.issues).toEqual([]);
+    const workingSessionId = drawn.structuredContent?.workingSessionId;
+    const preview = await callTool(store, fetchImpl, 'show_diagram', { workingSessionId });
+    expect(preview.isError, preview.content[0].text).toBeFalsy();
+    const graph = preview._meta?.[PREVIEW_CANVAS_META_KEY] as {
+      nodes: { id: string; type: string; data: Record<string, unknown> }[];
+      edges: { source: string; target: string }[];
+    };
+    expect([...new Set(graph.nodes.map(node => node.type))].sort()).toEqual(types);
+    if (recipe === 'custom_node') {
+      expect(graph.nodes.find(node => node.id === 'gate')?.data.customElements).toContainEqual(
+        expect.objectContaining({ kind: 'text', text: 'Verify build' }),
+      );
+      expect(graph.edges).toContainEqual(expect.objectContaining({ source: 'gate', target: 'release' }));
+    }
+    if (recipe === 'rich_content') {
+      expect(graph.nodes[0].data.content).toEqual(
+        ['text', 'code', 'image', 'link'].map(kind => expect.objectContaining({ kind })),
+      );
+    }
+  });
+
   it('advertises template-style generation guidance to MCP clients', async () => {
     const request = new Request(`${API}/api/mcp`, {
       method: 'POST',
@@ -147,6 +212,8 @@ describe('hosted (stateless HTTP) mode', () => {
   it('rejects a workingSessionId that is not a UUID', async () => {
     const result = await callTool(memoryStore(), vi.fn(), 'get_diagram_state', { workingSessionId: 'default' });
     expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(/exact workingSessionId returned by an earlier call/);
+    expect(result.content[0].text).toMatch(/never invent/i);
   });
 
   describe('draw_on_canvas', () => {
@@ -185,6 +252,9 @@ describe('hosted (stateless HTTP) mode', () => {
       expect(tool.inputSchema.required).toEqual(['ops']);
       expect(tool.inputSchema.properties.ops.items.properties.op.enum).toEqual(expect.arrayContaining(['text', 'card', 'note', 'group', 'connect', 'move', 'align', 'distribute', 'remove', 'clear']));
       expect(tool.description).toMatch(/ALL of them apply or NONE do/);
+      expect(tool.description).toContain('Start here for a whiteboard, comparison, infographic');
+      expect(body.result.tools.find(item => item.name === 'get_canvas_guide')?.description)
+        .toContain('ready-to-adapt draw_on_canvas example');
       expect(body.result.tools.filter((item) => item._meta?.ui?.resourceUri === DIAGRAM_WIDGET_URI).map((item) => item.name))
         .toEqual(['generate_diagram', 'show_diagram']);
     });

@@ -1,28 +1,31 @@
 ---
 name: archdraw
-description: Use ArchDraw to create, refine, validate, lay out, template, checkpoint, or export an architecture diagram.
+description: Use ArchDraw to create or refine architecture diagrams, annotated flows, comparisons, timelines, infographics, and custom canvases with editable text, shapes, and media.
 ---
 
-# ArchDraw architecture diagrams
+# ArchDraw diagrams and custom canvases
 
 Use ArchDraw for plain-language requests to create or refine diagrams. Choose the tools, layout, and default style from the request. The user can give only a subject. Model only components and relationships supported by the user's description. Ask a focused question when a missing constraint would materially change the architecture; otherwise state a small assumption in the result.
 
-## Create a diagram
+## Choose how to build the canvas
 
-- Prefer `generate_diagram` with Mermaid (`graph LR` or `graph TD`) because this uses the same parser and Dagre layout pipeline as the ArchDraw editor. Use structured node and edge data only when the user already has it or requests it.
+- Start an architecture, dependency map, or connected flow with `generate_diagram` using Mermaid (`graph LR` or `graph TD`). Use structured node and edge data when the user already has it or requests it.
+- Start a comparison, timeline, infographic, whiteboard, or custom illustration with `draw_on_canvas`. Plan the reading order and decide what deserves its own heading, text area, callout, panel, or shape. A comparison can use side-by-side panels with separate text boxes for headings and body copy.
+- For a hybrid, start with the main structure. When the topology leads, generate it first and add titles, a legend, callouts, or rich node content with `draw_on_canvas` in the same working session.
+- If available, call `get_canvas_guide` with `comparison`, `custom_node`, or `rich_content` for ready-to-adapt operation JSON. Use `shape` for background panels, dividers, or freestanding paths. Use `card` with `customPath` and `customElements` for a connected symbol with its own vector and text layers. Use `content` or `appendContent` for text, code, images, GIFs, and links inside a card or component. Use actual metrics and supplied or tool-returned media.
 - For simple diagrams, aim for 3–6 named nodes and use one generation call with `compactResponse: true`. Reopen the canvas only when the user asks or after a separate edit.
 - For broad architecture requests, show the major components and primary flows in an overview. Include the subsystem details and secondary connections the user requests. Use the `direction` argument when the user asks for a specific orientation.
 - Include the user's original request in `userPrompt` when available. Pass named technologies through `techStack` and explicitly requested special requirements through `customFeatures`.
-- Use subgraphs to group tiers or trust boundaries when they make the system easier to read. Keep labels concise and add communication labels for asynchronous, event, or streaming edges.
+- Keep the main flow easy to follow. Put branches beside it and keep return paths clear of the main flow. Use subgraphs for tiers or trust boundaries that help the reader. Keep node and edge labels short.
 - Before generation, check each edge against the intended architecture. Keep real replies, feedback, and data delivery to clients. Show a hub when the system has one.
-- Keep the `workingSessionId` returned by `generate_diagram` / `apply_template` and pass it on every later call about that diagram (`update_diagram`, `get_diagram_state`). The hosted server requires it.
+- Keep the exact `workingSessionId` from the first call and pass it on every later call about that canvas. Omit it to start a fresh hosted canvas. In local stdio, a drawing without an ID uses the default canvas. Use `clear` only when intentionally replacing it.
 
 ## Refine and validate
 
 - Review the layout quality before displaying the diagram. Fix overlaps and clipped labels in the same working session. For top-down hierarchies such as family trees, use explicit top-down generation and keep each generation in a clear row. If manual placement is necessary, use the reported Studio card sizes and re-layout when the result overlaps. Preserve node identities and connection directions for visual edits.
 
 - Call `get_diagram_state` before editing an existing diagram if its current state is not already available.
-- Use `draw_on_canvas` when the user wants a whiteboard, free text, notes, shapes, precise placement, or changes the automatic layout cannot make. Positions are canvas pixels from the top-left. Studio cards with icons are 300px wide and grow taller when the title or subtitle wraps. Leave about 60px between rendered cards. Operations apply together and an error names the failing operation. Give reusable objects an `id` and use the dimensions in the `canvas` reply when placing more objects.
+- Positions are canvas pixels from the top-left. Size text boxes to the column and allow for wrapping. Draw background panels first. Leave about 60px between rendered cards and more for long edge labels. Give reusable objects an `id` and use the measured dimensions and issues in the `draw_on_canvas` reply for adjustments.
 - Use `layout_diagram` to re-arrange a diagram that looks cramped, too wide or too tall, or when the user asks to tidy it, make it top-down or fit a screen. It re-lays out the current diagram (direction, flow or zones, wrapping, per-group direction via `groupDirections`) and changes only positions; follow with `draw_on_canvas` move/align for manual touch-ups.
 - Use `update_diagram` for targeted edits. To change the layout direction or restructure the diagram, call `generate_diagram` again with revised Mermaid; it lays the diagram out with the editor's Mermaid-to-Dagre path.
 - Use `apply_template` when the user wants a template (its description lists the template ids).
@@ -30,11 +33,11 @@ Use ArchDraw for plain-language requests to create or refine diagrams. Choose th
 
 ## Preview links
 
-- Use the canvas returned by `generate_diagram` as the final in-chat diagram. Call `show_diagram` after a separate edit or when the user asks to reopen the canvas. If either tool reports a missing label or overlap, fix the listed cards in the same working session and then show the corrected diagram. Only use blank cards when the user requested a blank card. For family trees, use labeled people in top-down rows and keep source notes in free text.
+- Use the canvas returned by `generate_diagram` as the final in-chat diagram when it needs no further edits. Call `show_diagram` after the final drawing edit or when the user asks to reopen the canvas. If a tool reports a missing label or overlap, fix the listed cards in the same working session. Only use blank cards when the user requested a blank card. For family trees, use labeled people in top-down rows and keep source notes in free text.
 - Links are unguessable, viewable by anyone who has them, and expire after 7 days. If the user asks to keep a diagram private, pass `publish: false`; then say plainly that no link was created.
 - If the result contains `linkError` instead of links, tell the user the diagram was generated but could not be published, and include the reason.
 - Never put secrets, credentials, or private hostnames in diagram labels. Anyone with the link can read them.
-- When a user submits a description from the inline preview, turn it into Mermaid and call `generate_diagram`, respecting the preview's link choice.
+- When a user submits a description from the inline preview, choose the same creation tools you would for a chat prompt and honor the preview's link choice.
 - Do not claim an operation succeeded unless the corresponding tool result confirms it. Summarize material assumptions and validation issues alongside the result.
 
 ## Live projects (Claude Code)

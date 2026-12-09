@@ -1,4 +1,5 @@
 import type { ShapeType } from '@/lib/diagram/nodes/shapeRegistry';
+import type { NodeContentBlock, NodeContentView } from '@hiabhee/archdraw-mcp-server/node-content';
 
 import type { Direction } from '@/lib/diagram/pipeline-shared/reactflow/types'
 export type { Direction } from '@/lib/diagram/pipeline-shared/reactflow/types'
@@ -11,6 +12,8 @@ export interface ParsedNodeStyle {
 }
 
 export interface ParsedNode {
+  content?: NodeContentBlock[]
+  contentView?: NodeContentView
   id: string
   label: string
   shape: Shape

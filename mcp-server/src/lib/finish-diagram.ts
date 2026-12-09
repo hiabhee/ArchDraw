@@ -4,15 +4,27 @@ import { fetchWithTimeout, getApiBase } from './http.js';
 import { checkLayout } from './layout-check.js';
 import { describeCanvas } from '../tools/draw-on-canvas.js';
 import type { CanvasNode } from './canvas-ops.js';
+import { readNodeContent } from './node-content.js';
 
 type Graph = Pick<DiagramState, 'nodes' | 'edges' | 'direction'>;
 
 const namedCardTypes = new Set(['shapeNode', 'systemNode', 'architectureNode', 'custom']);
 
+function hasVisibleText(text: unknown) {
+  return typeof text === 'string' && !!text.replace(/<br\s*\/?>|[\u200B-\u200D\uFEFF]/gi, '').trim();
+}
+
+function hasVisibleName(node: Graph['nodes'][number]) {
+  const data = node.data;
+  if (hasVisibleText(data?.label)) return true;
+  const layers = data && 'customElements' in data ? data.customElements : undefined;
+  const blocks = data && 'content' in data ? readNodeContent(data.content) : [];
+  return node.type === 'shapeNode' && Array.isArray(layers) && !blocks.length
+    && layers.slice(0, 32).some(layer => layer?.kind === 'text' && hasVisibleText(layer.text));
+}
+
 export async function finishDiagram(state: DiagramState, allowBlankCards: boolean) {
-  const unnamed = state.nodes.filter(node =>
-    namedCardTypes.has(node.type) && !String(node.data?.label ?? '').replace(/<br\s*\/?>|[\u200B-\u200D\uFEFF]/gi, '').trim(),
-  );
+  const unnamed = state.nodes.filter(node => namedCardTypes.has(node.type) && !hasVisibleName(node));
   if (!allowBlankCards && unnamed.length) {
     return { error: `These cards need visible names: ${unnamed.map(node => node.id).join(', ')}. Supply their actual names or remove unintended cards in the same working session before showing the result.` };
   }
