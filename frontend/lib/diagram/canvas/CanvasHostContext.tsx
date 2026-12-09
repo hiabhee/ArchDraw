@@ -34,6 +34,8 @@ export interface CanvasHost {
   labelZoom?: number;
   /** Show live agent-activity badges in a read-only host (the live watch page). */
   showLiveActivity?: boolean;
+  /** Open the selected component's content editor. */
+  openNodeContent?: (nodeId: string) => void;
 }
 
 // Hosts that don't opt in (tutorial, demos) must never write to the editor.

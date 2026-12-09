@@ -443,6 +443,12 @@
   background: var(--node-toolbar-btn-hover);
 }
 
+.react-flow__node[data-node-content-drop='true'] {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 5px;
+  border-radius: 12px;
+}
+
 .node-toolbar-btn--danger:hover {
   color: #ef4444;
 }

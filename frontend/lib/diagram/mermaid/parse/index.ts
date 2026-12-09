@@ -12,6 +12,7 @@ import type {
   ParsedText,
 } from '../types'
 import { type ShapeType } from '@/lib/diagram/nodes/shapeRegistry'
+import { readNodeContent } from '@hiabhee/archdraw-mcp-server/node-content'
 import { ARROW_REGEX, RESERVED_KEYWORDS } from './tokens'
 import {
   mergeMultilineLabels,
@@ -109,6 +110,7 @@ export function parseMermaid(mermaidText: string): ParseResult {
   const classStyles = new Map<string, ParsedNodeStyle>()
   const nodeClassNames = new Map<string, string[]>()
   const shapeOverrides = new Map<string, ShapeType>()
+  const nodeContent = new Map<string, Pick<ParsedNode, 'content' | 'contentView'>>()
   let edgeCounter = 0
 
   let currentSubgraphId: string | null = null
@@ -119,6 +121,20 @@ export function parseMermaid(mermaidText: string): ParseResult {
 
   for (let i = 0; i < lines.length; i++) {
     const rawLine = lines[i]
+
+    const contentDirective = /^\s*%%\s*archdraw-content\s*:\s*(\{.*\})\s*$/i.exec(rawLine)
+    if (contentDirective) {
+      try {
+        const payload = JSON.parse(contentDirective[1]) as { id?: unknown; blocks?: unknown; view?: unknown }
+        const content = readNodeContent(payload.blocks)
+        if (typeof payload.id === 'string' && content.length) {
+          nodeContent.set(payload.id, { content, ...(payload.view === 'compact' ? { contentView: 'compact' } : {}) })
+        }
+      } catch {
+        // An invalid ArchDraw comment has no effect on the surrounding graph.
+      }
+      continue
+    }
 
     const textElement = parseArchdrawDirective(rawLine)
     if (textElement) {
@@ -453,6 +469,10 @@ export function parseMermaid(mermaidText: string): ParseResult {
   for (const [id, shape] of shapeOverrides) {
     const node = nodes.find(n => n.id === id)
     if (node) node.shapeOverride = shape
+  }
+  for (const node of nodes) {
+    const contents = nodeContent.get(node.id)
+    if (contents) Object.assign(node, contents)
   }
 
   if (errors.length > 0) {

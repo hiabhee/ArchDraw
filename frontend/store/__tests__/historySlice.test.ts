@@ -77,6 +77,25 @@ describe('history slice', () => {
       expect(useDiagramStore.getState().nodes.find((n) => n.id === 'a')?.data.label).toBe('a');
     });
 
+    it('undo and redo restore the content and dimensions of a component', () => {
+      const initial = useDiagramStore.getState().nodes[0];
+      const content = [{ kind: 'image', src: 'https://example.com/diagram.gif' }] as const;
+      useDiagramStore.getState().updateNodeData(initial.id, { content: [...content] });
+      const rich = useDiagramStore.getState().nodes[0];
+      expect(rich.width).toBeGreaterThan(initial.width!);
+      expect(rich.data.content).toMatchObject(content);
+      useDiagramStore.getState().undo();
+      expect(useDiagramStore.getState().nodes[0]).toMatchObject(initial);
+      useDiagramStore.getState().redo();
+      expect(useDiagramStore.getState().nodes[0]).toMatchObject(rich);
+      useDiagramStore.getState().updateNodeData(initial.id, { contentView: 'compact' });
+      expect(useDiagramStore.getState().nodes[0]).toMatchObject({ width: 240, height: 112, data: { content: rich.data.content } });
+      useDiagramStore.getState().undo();
+      expect(useDiagramStore.getState().nodes[0]).toMatchObject(rich);
+      useDiagramStore.getState().updateNodeData(initial.id, { content: [] });
+      expect(useDiagramStore.getState().nodes[0].height).toBeLessThan(rich.height!);
+    });
+
     it('records a drag as one step that undo fully reverts', () => {
       // What Canvas does on drag start, then React Flow moves the node.
       useDiagramStore.getState().pushHistory();

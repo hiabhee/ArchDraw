@@ -63,6 +63,25 @@ describe('relayout round-trip fixes', () => {
       .toBeLessThan(result.nodes.find(placed => placed.id === 'b')!.width!);
   });
 
+  it('keeps a rich card and reserves space for its content in both layout directions', async () => {
+    const content = [
+      { kind: 'text', text: 'Allow 3 retries.\nThen send to the dead-letter queue.' },
+      { kind: 'image', src: 'https://example.com/retry.gif', label: 'Retry sequence' },
+    ];
+    const source = { ...node('api', 'API'), data: { label: 'API', content } };
+    const nodes = [source, node('worker', 'Worker')];
+    const edges = [{ id: 'work', source: 'api', target: 'worker' }];
+    const lr = await layoutDiagramViaMermaid(nodes, edges, 'LR', { renderStyleId: 'precision' });
+    const td = await layoutDiagramViaMermaid(lr.nodes, lr.edges, 'TD', { renderStyleId: 'studio-minimal' });
+
+    for (const result of [lr, td]) {
+      expect(result.success).toBe(true);
+      const rich = result.nodes.find((entry) => entry.id === 'api');
+      expect(rich).toMatchObject({ ...getEffectiveNodeDimensions(source), data: { content } });
+      expect(result.edges).toMatchObject(edges);
+    }
+  });
+
   it('reports a collision caused by a restored waypoint', async () => {
     const nodes = [node('a', 'Client'), node('b', 'API'), node('c', 'Database')];
     const edges: Edge[] = [

@@ -2,6 +2,7 @@ import type { Node, Edge } from 'reactflow';
 import { isTextNode } from '@/lib/diagram/mermaid/textNodes';
 import { isDecorNode } from '@/lib/diagram/nodes/infographicNodes';
 import { isDirectiveOnlyShape } from '@/lib/diagram/nodes/shapeRegistry';
+import { acceptsNodeContent, identifyNodeContent, readNodeContent } from '@hiabhee/archdraw-mcp-server/node-content';
 
 function sanitizeId(id: string): string {
   return id.replace(/[^a-zA-Z0-9_\-]/g, '_');
@@ -88,7 +89,7 @@ function formatTextDirective(node: Node): string | null {
   return `  %% archdraw-text: ${JSON.stringify(base)}`;
 }
 
-export function reactFlowToMermaid(nodes: Node[], edges: Edge[], direction: 'TD' | 'LR' = 'TD'): string {
+export function reactFlowToMermaid(nodes: Node[], edges: Edge[], direction: 'TD' | 'LR' = 'TD', { includeContent = true } = {}): string {
   const groupNodes = nodes.filter(n => n.type === 'groupNode' || n.data?.isGroup);
   const groupIds = new Set(groupNodes.map(n => n.id));
   // Decoration (panels, lines) is not part of the structure: a relayout keeps it where it is.
@@ -105,6 +106,13 @@ export function reactFlowToMermaid(nodes: Node[], edges: Edge[], direction: 'TD'
   }
   if (textNodes.length > 0) {
     lines.push('');
+  }
+  if (includeContent) {
+    for (const node of regularNodes) {
+      if (!acceptsNodeContent(node)) continue;
+      const blocks = readNodeContent(node.data?.content);
+      if (blocks.length) lines.push(`  %% archdraw-content: ${JSON.stringify({ id: sanitizeId(node.id), blocks: identifyNodeContent(blocks), ...(node.data.contentView === 'compact' ? { view: 'compact' } : {}) })}`);
+    }
   }
 
   const resolveParentId = (n: Node): string | undefined =>

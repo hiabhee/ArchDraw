@@ -4,6 +4,20 @@ import { reactFlowToMermaid } from '../mermaidTranslator';
 import { parseMermaid } from '@/lib/diagram/mermaid/parse';
 import { buildReactFlowObjects } from '@/lib/diagram/mermaid/buildReactFlow';
 
+it('round-trips node content without interpreting code or media URLs as graph syntax', () => {
+  const content = [
+    { id: 'route-notes', kind: 'code', text: 'const path = "/v1/items";\n// queue -- retries --> worker' },
+    { kind: 'image', src: 'https://example.com/diagram.gif', label: 'Request flow' },
+    { kind: 'link', href: 'https://example.com/docs?a=1&b=2' },
+  ];
+  const mermaid = reactFlowToMermaid([rfNode('api', 'shapeNode', { label: 'API', content, contentView: 'compact' })], [], 'LR');
+  const result = parseMermaid(mermaid);
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw new Error('Could not parse the Mermaid export');
+  const graph = buildReactFlowObjects(result.ast);
+  expect(graph.nodes[0]).toMatchObject({ width: 240, height: 112, data: { content, contentView: 'compact' } });
+});
+
 function rfNode(id: string, type: string, data: Record<string, unknown>, extra: Partial<Node> = {}): Node {
   return {
     id,

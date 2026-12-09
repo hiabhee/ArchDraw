@@ -6,6 +6,7 @@ import { validateGraph } from './validate-diagram.js';
 import { fetchWithTimeout, getApiBase } from '../lib/http.js';
 import { describeSaveFailure, previewOptions, type ImageStyleName } from '../lib/preview-links.js';
 import { checkLayout, type LayoutIssue } from '../lib/layout-check.js';
+import { embeddedNodeImageLength, identifyNodeContent, MAX_CANVAS_NODE_IMAGE_DATA, readNodeContent, type NodeContentBlock, type NodeContentView } from '../lib/node-content.js';
 
 /** One line per node: where it is on the canvas and how big, so the next drawing can be placed exactly. */
 export interface CanvasEntry {
@@ -17,6 +18,9 @@ export interface CanvasEntry {
   height: number;
   parent?: string;
   text?: string;
+  contentKinds?: NodeContentBlock['kind'][];
+  contentBlocks?: { id: string; kind: NodeContentBlock['kind'] }[];
+  contentView?: NodeContentView;
 }
 
 export interface DrawResult {
@@ -42,7 +46,7 @@ export interface DrawResult {
 }
 
 const textOf = (node: CanvasNode): string | undefined => {
-  const d = node.data;
+  const d = node.data ?? {};
   if (node.type === 'statNode') return [d.value, d.label].filter(v => typeof v === 'string' && v).join(' ').slice(0, 80) || undefined;
   if (node.type === 'decorNode') return typeof d.kind === 'string' ? d.kind : undefined;
   const value = d.text ?? d.label ?? d.title;
@@ -65,15 +69,21 @@ export function describeCanvas(
     }
     return { x, y };
   };
-  const canvas = nodes.map(node => {
+  const canvas = nodes.map((node): CanvasEntry => {
     const { x, y } = origin(node);
     const text = textOf(node);
+    const content = readNodeContent(node.data?.content);
     return {
       id: node.id, type: node.type, x: Math.round(x), y: Math.round(y),
       width: Math.round(previewSizes?.[node.id]?.width ?? node.width ?? 200),
       height: Math.round(previewSizes?.[node.id]?.height ?? node.height ?? 70),
       ...(node.parentNode ? { parent: node.parentNode } : {}),
       ...(text ? { text } : {}),
+      ...(content.length ? {
+        contentKinds: content.map((block) => block.kind),
+        contentBlocks: identifyNodeContent(content).map(({ id, kind }) => ({ id, kind })),
+        contentView: node.data.contentView === 'compact' ? 'compact' : 'expanded',
+      } : {}),
     };
   });
   if (canvas.length === 0) return { canvas };
@@ -123,6 +133,10 @@ export async function drawOnCanvas(input: DrawOnCanvasInput, workingSession?: st
     return fail(`${error instanceof Error ? error.message : 'Could not draw.'} Nothing was drawn.`, { revision: state.revision });
   }
   const { nodes, edges, steps, cleared } = applied;
+  const embeddedImageData = nodes.reduce((total, node) => total + embeddedNodeImageLength(readNodeContent(node.data.content)), 0);
+  if (embeddedImageData > MAX_CANVAS_NODE_IMAGE_DATA) {
+    return fail('The canvas is out of room for embedded node images. Use HTTPS image URLs. Nothing was drawn.', { revision: state.revision });
+  }
   const { canvas, bounds } = describeCanvas(nodes);
 
   if (nodes.length > 0) {

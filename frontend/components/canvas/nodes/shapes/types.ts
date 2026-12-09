@@ -1,7 +1,10 @@
 import { type ShapeType } from '@/lib/diagram/nodes/shapeRegistry';
 import type { CustomNodeElement } from '@/lib/diagram/nodes/customNodeVisuals';
+import type { NodeContentBlock, NodeContentView } from '@hiabhee/archdraw-mcp-server/node-content';
 
 export interface ShapeNodeData {
+  content?: NodeContentBlock[];
+  contentView?: NodeContentView;
   label: string;
   sublabel?: string;
   /** Alias of `sublabel` written by planTranslator / buildReactFlow. */
