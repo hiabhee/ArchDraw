@@ -33,7 +33,7 @@ export function formatPreviewLinks({ shareUrl, diagramUrl, linkError, privateByR
   if (shareUrl || diagramUrl) {
     const lines = ['Show these links to the user. Use the canvas for the diagram and avoid repeating it as an image:'];
     if (shareUrl) lines.push(`🔗 Preview: ${shareUrl}`);
-    if (diagramUrl) lines.push(`✏️ Open & edit in ArchDraw: ${diagramUrl}`);
+    if (diagramUrl) lines.push(`✏️ Open in ArchDraw: ${diagramUrl}`);
     lines.push('(Anyone with the link can view it; it expires after 7 days.)');
     return lines.join('\n');
   }
