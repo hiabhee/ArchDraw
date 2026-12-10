@@ -40,6 +40,16 @@ export interface HandlerPairScore {
   terminal: boolean;
 }
 
+/** Length of the actual orthogonal candidate, including any outward stub. */
+function orthogonalPathLength(points: Array<{ x: number; y: number }>): number {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) {
+    length += Math.abs(points[i].x - points[i - 1].x)
+      + Math.abs(points[i].y - points[i - 1].y);
+  }
+  return length;
+}
+
 const ALL_SIDES: Position[] = [
   Position.Top,
   Position.Right,
@@ -230,29 +240,17 @@ export function buildDefaultOrthogonalWaypoints(
   ];
 }
 
-/**
- * Estimates bends for a path between two handlers.
- *   H→H / V→V: 2 (Z-shape); H→V / V→H: 1 (L-shape)
- * Reverse-flow same-orientation pairs add +1 (extra wrap).
- */
-function estimateBendCount(
-  sourceSide: Position,
-  targetSide: Position,
-  direction: 'LR' | 'TD',
-): number {
-  const srcH = isHorizontal(sourceSide);
-  const tgtH = isHorizontal(targetSide);
-  let bends = srcH === tgtH ? 2 : 1;
-
-  if (srcH === tgtH && sourceSide !== targetSide) {
-    if (direction === 'LR' && srcH && sourceSide === Position.Left) {
-      bends += 1; // Left→Right reverse wrap
-    }
-    if (direction === 'TD' && !srcH && sourceSide === Position.Top) {
-      bends += 1; // Top→Bottom reverse wrap
-    }
+/** Count actual direction changes in the candidate, ignoring duplicate/straight points. */
+function countPathBends(points: Array<{ x: number; y: number }>): number {
+  let bends = 0;
+  let previousDirection: { x: number; y: number } | undefined;
+  for (let i = 1; i < points.length; i++) {
+    const dx = Math.sign(points[i].x - points[i - 1].x);
+    const dy = Math.sign(points[i].y - points[i - 1].y);
+    if (!dx && !dy) continue;
+    if (previousDirection && (dx !== previousDirection.x || dy !== previousDirection.y)) bends++;
+    previousDirection = { x: dx, y: dy };
   }
-
   return bends;
 }
 
@@ -383,12 +381,21 @@ function facingPenalty(
   targetSide: Position,
   direction: 'LR' | 'TD',
 ): number {
-  const flow = flowFacingSides(sourceRect, targetRect, direction);
+  const stacked = direction === 'TD'
+    && sourceRect.x < targetRect.x + targetRect.width
+    && targetRect.x < sourceRect.x + sourceRect.width;
+  const verticalFacing = stacked && (sourceRect.y + sourceRect.height <= targetRect.y
+    ? { source: Position.Bottom, target: Position.Top }
+    : targetRect.y + targetRect.height <= sourceRect.y
+      ? { source: Position.Top, target: Position.Bottom }
+      : null);
+  const flow = verticalFacing || flowFacingSides(sourceRect, targetRect, direction);
   const idealSource = flow?.source ?? facingSideToward(sourceRect, targetRect);
   const idealTarget = flow?.target ?? facingSideToward(targetRect, sourceRect);
   let penalty = 0;
-  if (sourceSide !== idealSource) penalty += 30;
-  if (targetSide !== idealTarget) penalty += 30;
+  const sidePenalty = verticalFacing ? 65 : 30;
+  if (sourceSide !== idealSource) penalty += sidePenalty;
+  if (targetSide !== idealTarget) penalty += sidePenalty;
   return penalty;
 }
 
@@ -448,9 +455,11 @@ export function scoreAllHandlerPairs(
         srcAnchor, tgtAnchor, srcSide, tgtSide,
       );
 
-      const distance =
-        Math.abs(srcAnchor.x - tgtAnchor.x) + Math.abs(srcAnchor.y - tgtAnchor.y);
-      const bends = estimateBendCount(srcSide, tgtSide, direction);
+      // Score the route we will actually draw. Endpoint distance alone misses
+      // the extra travel added by same-side stubs and can select a needlessly
+      // long wrap even when a direct L/Z path is available.
+      const distance = orthogonalPathLength(waypoints);
+      const bends = countPathBends(waypoints);
 
       const collides = orthogonalPathHitsObstacles(waypoints, obstacleRects, excl);
       const terminal = orthogonalPathEntersTerminal(waypoints, sourceRect, targetRect);
@@ -462,6 +471,8 @@ export function scoreAllHandlerPairs(
 
       // Terminal penetration is as bad as hitting another node — otherwise a
       // short path that tunnels through source/target can beat a clean detour.
+      // Keep facing sides stable for the initial candidate. The route builder
+      // compares the lengths and bends of the actual collision-free routes.
       const total =
         distance * 0.005 +
         bends * 8 +
@@ -492,7 +503,7 @@ export function scoreAllHandlerPairs(
  * Priority:
  *   1. Manual overrides (both sides) → bypass scoring
  *   2. Partial manual → filter candidates then pick best
- *   3. Lane preferences → -50 bias, scoring still runs (cannot beat collision)
+ *   3. Lane preferences → small tie-break bias, scoring still runs
  *   4. Pure scoring → all 16 pairs, best wins
  */
 export function selectBestHandlerPair(

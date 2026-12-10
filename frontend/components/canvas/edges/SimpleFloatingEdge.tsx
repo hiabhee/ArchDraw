@@ -180,7 +180,12 @@ export default function SimpleFloatingEdge({
         // An edge on the node being dragged follows it live, and re-picks its sides
         // from the two boxes as they move (so it swings round to the facing side
         // instead of waiting for the drop). Others use the handle positions.
-        const live = attachedToDrag && source !== target ? liveDragRoute(rfStore.getState().nodeInternals, source, target, direction) : undefined;
+        // Preview edges can omit handle IDs. Until the route plan is ready,
+        // use the measured boxes instead of React Flow's default handles.
+        const useMeasuredBoxes = attachedToDrag || (readOnly && geometry.provisional);
+        const live = useMeasuredBoxes && source !== target
+          ? liveDragRoute(rfStore.getState().nodeInternals, source, target, direction)
+          : undefined;
         if (live) {
           waypoints = live.waypoints;
           sourceSide = live.sourcePosition;
@@ -237,7 +242,7 @@ export default function SimpleFloatingEdge({
   }, [
     id, source, target, sourceHandleId, targetHandleId, data,
     layoutStamp, rfStore, edges, direction, renderStyleId, iconMode,
-    _sourceX, _sourceY, _targetX, _targetY, _sourcePosition, _targetPosition,
+    _sourceX, _sourceY, _targetX, _targetY, _sourcePosition, _targetPosition, readOnly,
     geometry.route, geometry.provisional, freezeRoute, attachedToDrag,
   ]);
 
@@ -666,7 +671,7 @@ export default function SimpleFloatingEdge({
         className={!(sketch && route.status === 'ok') && strokeStyle.strokeDasharray && strokeStyle.strokeDasharray !== 'none' ? 'react-flow__edge-path arch-edge-flow' : 'react-flow__edge-path'}
         // Inline `none` for solid edges: React Flow's `.animated` rule would otherwise dash every edge,
         // hiding the solid (call) vs dashed (async) distinction.
-        style={sketch && route.status === 'ok' ? { stroke: 'transparent', strokeWidth: 0, opacity: 0, pointerEvents: 'none' } : { ...strokeStyle, strokeLinecap: brutal && precisionArrowheadPath ? 'butt' : undefined, strokeDasharray: strokeStyle.strokeDasharray ?? 'none' }}
+        style={sketch && route.status === 'ok' ? { stroke: 'transparent', strokeWidth: 0, opacity: 0, pointerEvents: 'none' } : { ...strokeStyle, strokeLinecap: precisionArrowheadPath ? 'butt' : undefined, strokeDasharray: strokeStyle.strokeDasharray ?? 'none' }}
         onContextMenu={handleContextMenu}
         onDoubleClick={handleEdgeDoubleClick}
         onMouseEnter={() => setIsHovered(true)}
