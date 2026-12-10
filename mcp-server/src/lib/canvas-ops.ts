@@ -435,8 +435,8 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             pathType: ({ smooth: 'Smoothstep', step: 'step', straight: 'straight', bezier: 'bezier' } as const)[op.path ?? 'smooth'],
             label,
             edgeVariant: variant,
-            ...(op.fromSide ? { laneSourceSide: op.fromSide } : {}),
-            ...(op.toSide ? { laneTargetSide: op.toSide } : {}),
+            ...(op.fromSide ? { sourceSide: op.fromSide, sourceSideLocked: true } : {}),
+            ...(op.toSide ? { targetSide: op.toSide, targetSideLocked: true } : {}),
           },
         });
         ids.push(id);

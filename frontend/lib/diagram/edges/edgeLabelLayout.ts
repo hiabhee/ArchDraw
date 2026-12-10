@@ -1012,6 +1012,13 @@ function computeLayout(
     if (!chosen) chosen = firstOnLine((cand) => clearOfCards(cand) && clearOfLabels(cand))
     // Only when every spot on the line covers something, step the pill beside the line
     // (either side, nearest first).
+    // Try the rest of the wire before detaching a pill from it. The
+    // preferred window may be too narrow on short or crowded connections.
+    if (!chosen && typeof edges.find(edge => edge.id === item.edgeId)?.data?.labelT !== 'number') {
+      const extra = Array.from({ length: 19 }, (_, i) => pointFor((i + 1) / 20, 0))
+        .sort((a, b) => Math.abs(a.t - item.preferredT) - Math.abs(b.t - item.preferredT))
+      chosen = extra.find(cand => clearOfCards(cand) && clearOfLabels(cand) && clearOfOtherEdges(cand)) ?? null
+    }
     if (!chosen) {
       const step = drawnH / 2 + LABEL_ESCAPE_GAP
       const escapes = LABEL_ESCAPE_STEPS.flatMap((k) => [k * step, -k * step])

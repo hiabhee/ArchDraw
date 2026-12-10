@@ -91,9 +91,24 @@ function completeRoute<T extends Omit<EdgeRouteResult, 'path' | 'renderedPath' |
       if (points !== result.waypoints) result = { ...result, waypoints: points, sourcePoint: start };
     }
   }
+  if (terminals && result.waypoints.length >= 2
+    && (result.sourcePosition === Position.Left || result.sourcePosition === Position.Right)) {
+    const [anchor, next] = result.waypoints;
+    const left = result.sourcePosition === Position.Left;
+    const x = left ? terminals.source.x : terminals.source.x + terminals.source.w;
+    const gap = (anchor.x - x) * (left ? -1 : 1);
+    if (gap > 0 && gap <= 16) {
+      const start = { x, y: anchor.y };
+      const normalLeg = Math.abs(next.y - anchor.y) < 0.01 && (next.x - anchor.x) * (left ? -1 : 1) > 0;
+      const points = [start, ...result.waypoints.slice(normalLeg ? 1 : 0)];
+      if (routeStatus(points, nodes, excludedNodeIds, terminals).status === 'ok') {
+        result = { ...result, waypoints: points, sourcePoint: start };
+      }
+    }
+  }
   // Route corridors terminate outside the card for clearance. Extend only the
   // final terminal leg to the visible border so the arrow never floats in air.
-  if (terminals && (result.targetPosition === Position.Top || result.targetPosition === Position.Bottom) && result.waypoints.length >= 2) {
+  if (terminals && result.waypoints.length >= 2) {
     const points = [...result.waypoints];
     const last = points[points.length - 1];
     const previous = points[points.length - 2];
@@ -108,7 +123,9 @@ function completeRoute<T extends Omit<EdgeRouteResult, 'path' | 'renderedPath' |
         ? Math.abs(previous.x - last.x) < 0.01 : Math.abs(previous.y - last.y) < 0.01;
       if (normalLeg) points[points.length - 1] = tip;
       else points.push(tip);
-      result = { ...result, waypoints: points, targetPoint: tip };
+      if (routeStatus(points, nodes, excludedNodeIds, terminals).status === 'ok') {
+        result = { ...result, waypoints: points, targetPoint: tip };
+      }
     }
   }
   const validation = routeStatus(result.waypoints, nodes, excludedNodeIds, terminals)
@@ -1405,6 +1422,7 @@ export function computeEdgeRoute(
     const stabilityCost = isPrimary ? 0 : SIDE_CHANGE_STABILITY_BIAS
     return statusCost + route.violations.length * 100_000
       + route.renderedPath.length + bendCount * ROUTE_BEND_COST
+      + (hasHairpinTurn(route.waypoints, 48) ? 80 : 0)
       + heuristicScore * 0.01 + stabilityCost
   }
   let bestRoute = primary

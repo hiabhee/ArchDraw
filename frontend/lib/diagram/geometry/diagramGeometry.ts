@@ -14,7 +14,7 @@ import { isStudioRenderStyle } from '@/lib/theme/renderStyles';
 
 // Change when routing semantics change so persisted in-memory geometry plans
 // from the prior router cannot keep drawing stale attachment choices.
-const EDGE_ROUTING_ALGORITHM_REVISION = 'floating-sides-v6';
+const EDGE_ROUTING_ALGORITHM_REVISION = 'floating-sides-v7';
 
 export interface DiagramGeometryOptions {
   direction: EdgeRouteDirection;

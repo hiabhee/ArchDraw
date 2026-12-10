@@ -115,7 +115,7 @@ function Surface({ nodes: initialNodes, edges, direction, renderStyleId, onContr
   const focus = useHoverFocus(nodes, displayedEdges);
   return (
     <div
-      className={focus.css ? `dark diagram-chrome-present ${SELECTION_FOCUS_CLASS}` : 'dark diagram-chrome-present'}
+      className={focus.css ? `dark diagram-chrome-present mcp-diagram-widget ${SELECTION_FOCUS_CLASS}` : 'dark diagram-chrome-present mcp-diagram-widget'}
       data-render-style={renderStyleId}
       data-color-theme={colorThemeId}
       style={{ ...cssVars, backgroundColor: cssVars['--arch-canvas-bg'], height: '100%', width: '100%' } as CSSProperties}
@@ -148,6 +148,7 @@ function Surface({ nodes: initialNodes, edges, direction, renderStyleId, onContr
             fitView
             fitViewOptions={{ padding: 0.16 }}
             proOptions={{ hideAttribution: true }}
+            style={{ background: cssVars['--arch-canvas-bg'] }}
           >
             <CanvasGrid background={DEFAULT_CANVAS_BACKGROUND} isDark gridColor={cssVars['--arch-canvas-grid']} />
             <SVGEdgeMarkerDefs />
