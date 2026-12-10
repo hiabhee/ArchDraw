@@ -6,6 +6,7 @@ import { geometryWarnings, runMermaidPipeline, summarizeGeometry, type GeometryS
 import { getCachedDiagramGeometryPlan } from '@/lib/diagram/geometry/diagramGeometry';
 import { isDomainSuccess } from '@/lib/diagram/pipeline-core';
 import { getEffectiveNodeDimensions, resolveShapeNodeDimensions } from '@/lib/diagram/nodes/shapeNodeDimensions';
+import { acceptsNodeContent, nodeContentSize, readNodeContent } from '@/lib/diagram/nodes/nodeContent';
 import { ensureDiagramHeading } from './diagramHeading';
 import type { DiagramRenderStyleId } from '@/lib/theme/renderStyles';
 import {
@@ -168,7 +169,7 @@ export async function layoutDiagramViaMermaid(
         flowRoleConfidence: typeof data?.flowRoleConfidence === 'number' ? data.flowRoleConfidence : undefined,
       });
     }
-    const mermaid = reactFlowToMermaid(layoutNodes, orderedLayoutEdges, direction);
+    const mermaid = reactFlowToMermaid(layoutNodes, orderedLayoutEdges, direction, { includeContent: false });
     const layoutProfile = options.layoutProfile
       ?? (options.renderStyleId === 'studio-minimal' || options.renderStyleId === 'studio-metallic' ? 'studio-minimal' : undefined);
     const originalNodeMap = new Map(nodesWithHeading.map((n) => [n.id, n]));
@@ -190,6 +191,7 @@ export async function layoutDiagramViaMermaid(
         };
 
         const group = isGroupNode(originalNode) || isGroupNode(newNode as Node);
+        const hasContent = acceptsNodeContent(originalNode) && readNodeContent(mergedData.content).length > 0;
 
         // Group nodes: prefer pipeline-computed dimensions which are derived
         // from the actual child bounding box. Using the original node's stale
@@ -218,7 +220,7 @@ export async function layoutDiagramViaMermaid(
           zIndex: group
             ? (newNode.zIndex ?? originalNode.zIndex)
             : (originalNode.zIndex ?? newNode.zIndex),
-          style: group
+          style: group || hasContent
             ? {
                 ...(originalNode.style as Record<string, unknown> | undefined),
                 ...(typeof width === 'number' ? { width } : {}),
@@ -227,8 +229,7 @@ export async function layoutDiagramViaMermaid(
             : originalNode.style,
           data: {
             ...mergedData,
-            nodeWidth: width,
-            nodeHeight: height,
+            ...(!hasContent ? { nodeWidth: width, nodeHeight: height } : {}),
           },
         } as Node;
       });
@@ -281,6 +282,11 @@ export async function layoutDiagramViaMermaid(
     const result = await runMermaidPipeline(mermaid, {
       layoutProfile,
       studioNodeSizes,
+      nodeSizeOverrides: new Map(layoutNodes.flatMap((node) => {
+        if (!acceptsNodeContent(node)) return [];
+        const blocks = readNodeContent(node.data?.content);
+        return blocks.length ? [[node.id, nodeContentSize(blocks, node.data.contentView)] as const] : [];
+      })),
       prepareGeometry: (objects) => ({
         nodes: restoreNodes(objects.nodes),
         edges: restoreEdges(objects.edges),

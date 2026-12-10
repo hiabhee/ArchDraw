@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DEFAULT_MCP_IMAGE_STYLE, IMAGE_STYLE_NAMES } from './preview-links.js';
+import { isNodeContentBlock, MAX_NODE_CONTENT_BLOCKS, MAX_NODE_CONTENT_TEXT, MAX_NODE_CONTENT_LABEL, MAX_NODE_CONTENT_URL, NODE_CONTENT_ID, NODE_CONTENT_IMAGE_HEIGHT, NODE_CONTENT_VIEWS } from './node-content.js';
 
 export const NodeInputSchema = z.object({
   id: z.string().describe('Unique node identifier. REQUIRED — use snake_case, e.g. "api_gateway", "postgres_db"'),
@@ -45,6 +46,11 @@ export const EdgeInputSchema = z.object({
 });
 
 export const GenerateDiagramInputSchema = z.object({
+  diagrams: z.array(z.object({
+    mermaid: z.string().min(1).describe('Mermaid code for one diagram. Use a separate flowchart for each independent level or subsystem.'),
+    label: z.string().optional().describe('Short heading for this diagram. Include it as a Mermaid subgraph title when it should appear on the canvas.'),
+    direction: z.enum(['RIGHT', 'DOWN', 'LEFT', 'UP']).optional(),
+  })).min(1).max(6).optional().describe('Generate up to six independent diagrams in one request. ArchDraw places them side by side in the same canvas.'),
   mermaid: z.string().optional().describe(
     'Mermaid code representing the diagram. If provided, the system will use the robust Web UI parser, ' +
     'layout engine, and style pipeline to build the diagram. This is the RECOMMENDED way to generate diagrams.'
@@ -254,6 +260,21 @@ export const CARD_SHAPES = [
 
 const At = { x: Coord.describe('Left edge on the canvas, in px (canvas coordinates, y grows downward).'), y: Coord.describe('Top edge on the canvas, in px.') };
 
+const ContentId = z.string().regex(NODE_CONTENT_ID);
+const NodeContentBlockSchema = z.discriminatedUnion('kind', [
+  z.object({ id: ContentId.optional(), kind: z.literal('text'), text: z.string().max(MAX_NODE_CONTENT_TEXT) }),
+  z.object({ id: ContentId.optional(), kind: z.literal('code'), text: z.string().max(MAX_NODE_CONTENT_TEXT) }),
+  z.object({ id: ContentId.optional(), kind: z.literal('image'), src: z.string(), label: z.string().max(MAX_NODE_CONTENT_LABEL).optional(), height: z.number().int().min(NODE_CONTENT_IMAGE_HEIGHT.min).max(NODE_CONTENT_IMAGE_HEIGHT.max).optional() }),
+  z.object({ id: ContentId.optional(), kind: z.literal('link'), href: z.string().max(MAX_NODE_CONTENT_URL), label: z.string().max(MAX_NODE_CONTENT_LABEL).optional() }),
+]).refine(isNodeContentBlock, 'Use nonempty text, an HTTPS URL, or a small raster data URL for images.');
+const NodeContentSchema = z.array(NodeContentBlockSchema).max(MAX_NODE_CONTENT_BLOCKS);
+const BlockEditSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('replace'), id: ContentId, block: NodeContentBlockSchema }),
+  z.object({ action: z.literal('remove'), id: ContentId }),
+  z.object({ action: z.literal('move'), id: ContentId, before: ContentId.optional() }),
+]);
+export type BlockEdit = z.infer<typeof BlockEditSchema>;
+
 export const DrawOpSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('text'),
@@ -276,6 +297,8 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
     shape: z.enum(CARD_SHAPES).optional().describe('Silhouette; default rounded-rectangle. diamond = decision, cylinder = database, cloud = external service, actor = person.'),
     customPath: z.string().max(1600).regex(/^[\s,0-9.+\-MmLlHhVvCcSsQqTtAaZz]+$/).optional().describe('Optional custom connected-node silhouette in normalized 100×100 SVG path coordinates.'),
     customElements: z.array(CustomElementSchema).max(32).optional().describe('Optional vector layers and text inside the node. Coordinates are percentages (0..100) of the node box; layers draw in array order.'),
+    content: NodeContentSchema.optional(),
+    contentView: z.enum(NODE_CONTENT_VIEWS).optional(),
     width: Length.optional(),
     height: Length.optional(),
     color: Hex.optional().describe('Outline and accent color.'),
@@ -299,6 +322,8 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
     id: CanvasId.optional(),
     ...At,
     label: z.string().min(1).max(200),
+    content: NodeContentSchema.optional(),
+    contentView: z.enum(NODE_CONTENT_VIEWS).optional(),
     subtitle: FreeText.optional(),
     tier: z.enum(['client', 'edge', 'compute', 'async', 'data', 'observe', 'external']).optional().describe('Colors the component; default compute.'),
     icon: z.string().max(64).optional().describe('lucide-react icon name.'),
@@ -366,6 +391,10 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('update'),
     id: CanvasId.describe('The node or edge to change.'),
+    content: NodeContentSchema.optional().describe('Replace the component content, or pass [] to clear it.'),
+    appendContent: NodeContentSchema.optional().describe('Append blocks to the component’s current content.'),
+    blockEdits: z.array(BlockEditSchema).min(1).max(MAX_NODE_CONTENT_BLOCKS).optional().describe('Replace, remove or move existing blocks by their IDs.'),
+    contentView: z.enum(NODE_CONTENT_VIEWS).optional(),
     text: FreeText.optional().describe('text nodes: the text.'),
     title: FreeText.optional().describe('card / note: the title (card: the text on it).'),
     subtitle: FreeText.optional(),

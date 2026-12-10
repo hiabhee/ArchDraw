@@ -1,5 +1,6 @@
 import type { Connection, Edge, Node, NodeChange, EdgeChange } from 'reactflow';
 import type { CloudProviderToggle } from '@/lib/icons/cloud/types';
+import type { NodeContentBlock, NodeContentView } from '@/lib/diagram/nodes/nodeContent';
 
 export type FitViewOptions = { padding?: number; duration?: number; maxZoom?: number };
 
@@ -10,6 +11,8 @@ export interface GuideLine {
 }
 
 export interface NodeData {
+  content?: NodeContentBlock[];
+  contentView?: NodeContentView;
   label: string;
   category: string;
   layer?: string;

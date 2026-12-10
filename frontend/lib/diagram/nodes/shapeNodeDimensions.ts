@@ -1,4 +1,5 @@
 import type { Node } from 'reactflow';
+import { acceptsNodeContent, nodeContentSize, readNodeContent } from '@/lib/diagram/nodes/nodeContent';
 import { calculateNodeDimensions, type DimensionOptions } from '@/lib/diagram/nodes/nodeSizing';
 import { resolveCylinderAxis, type CylinderAxisInput } from '@/lib/diagram/nodes/cylinderAxis';
 import { SIZE_M } from '@/lib/theme/stylingConstants';
@@ -90,6 +91,17 @@ export interface ShapeNodeDimensionInput extends CylinderAxisInput {
   nodeWidth?: number;
   nodeHeight?: number;
   showIcon?: boolean;
+  customPath?: string;
+  customElements?: unknown;
+}
+
+/** Authored vector layers scale to their saved box. */
+function customShapeDimensions(data: ShapeNodeDimensionInput) {
+  if (!data.customPath && !(Array.isArray(data.customElements) && data.customElements.length)) return undefined;
+  const { nodeWidth, nodeHeight } = data;
+  if (!nodeWidth || !nodeHeight || !Number.isFinite(nodeWidth) || !Number.isFinite(nodeHeight)
+    || nodeWidth < 8 || nodeHeight < 8) return undefined;
+  return { width: nodeWidth, height: nodeHeight };
 }
 
 /**
@@ -104,6 +116,8 @@ export function resolveShapeNodeDimensions(
   width: number;
   height: number;
 } {
+  const customSize = customShapeDimensions(data);
+  if (customSize) return customSize;
   if (isStudioCompact(renderStyleId)) {
     return studioContentNodeSize(data.label ?? '', data.sublabel ?? data.subtitle, Boolean(data.showIcon));
   }
@@ -127,8 +141,14 @@ export function getEffectiveNodeDimensions(
   renderStyleId?: string,
   iconMode?: NodeIconMode,
 ): { width: number; height: number } {
+  if (node.data?.content && acceptsNodeContent(node)) {
+    const blocks = readNodeContent(node.data.content);
+    if (blocks.length) return nodeContentSize(blocks, node.data.contentView);
+  }
   if (node.type === 'shapeNode') {
     const data = node.data ?? {};
+    const customSize = customShapeDimensions(data);
+    if (customSize) return customSize;
     if (isStudioCompact(renderStyleId)) {
       if (iconMode) return studioContentNodeSize(String(data.label ?? ''), (data.sublabel ?? data.subtitle) as string | undefined, resolveNodeIconVisibility(iconMode, data.showIcon as boolean | undefined));
       const stored = data.nodeWidth as number | undefined;

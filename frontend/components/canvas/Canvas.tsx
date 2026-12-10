@@ -16,6 +16,8 @@ import { useAuthStore } from '@/store/authStore';
 import { useDiagramStore, registerFitViewCallback } from '@/store/diagramStore';
 import { parsePastedImage } from '@/lib/diagram/nodes/pastedImage';
 import { prepareImage } from '@/lib/client/imageDownscale';
+import { nodeContentFromFile } from '@/lib/client/nodeContentFiles';
+import { acceptsNodeContent, embeddedNodeImageLength, identifyNodeContent, isNodeContentBlock, readNodeContent, MAX_CANVAS_NODE_IMAGE_DATA, MAX_NODE_CONTENT_BLOCKS, MAX_NODE_CONTENT_TEXT, type NodeContentBlock } from '@/lib/diagram/nodes/nodeContent';
 import type { ImageNodeData } from '@/components/canvas/nodes/ImageNode';
 import type { NodeData } from '@/store/diagram/types';
 import { layoutDiagramViaMermaid } from '@/lib/diagram/mermaid/relayout';
@@ -46,6 +48,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 import { TemplateModal } from '@/components/editor/modals/TemplateModal';
 import { KeyboardShortcutsModal } from '@/components/editor/modals/KeyboardShortcutsModal';
+import { NodeContentDialog } from '@/components/editor/modals/NodeContentDialog';
+import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CanvasSkeleton } from '@/components/canvas/CanvasSkeleton';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -707,11 +711,6 @@ function CanvasInner() {
     return () => document.removeEventListener('paste', onPaste);
   }, [placeLink, placeFile]);
 
-  const onCanvasDragOver = useCallback((event: React.DragEvent) => {
-    event.preventDefault();
-    if (event.dataTransfer?.types.includes('Files')) event.dataTransfer.dropEffect = 'copy';
-  }, []);
-
   // Label editing via `edit-edge-label` custom event (inline on the edge).
   useEffect(() => {
     const handleEditEvent = (e: Event) => {
@@ -842,20 +841,93 @@ function CanvasInner() {
 
   /** A view-only projection replaces the editable diagram (high-level summary or detailed map). */
   const projection = detailView ?? highLevel;
+  const [contentTarget, setContentTarget] = useState<{ canvasId: string; nodeId: string } | null>(null);
+  const openNodeContent = useCallback((nodeId: string) => {
+    const canvasId = useDiagramStore.getState().activeCanvasId;
+    if (canvasId) setContentTarget({ canvasId, nodeId });
+  }, []);
+  const dropHighlight = useRef<HTMLElement | null>(null);
+  const selectedContentNode = selectedNodeIds.length === 1 ? nodes.find((node) => node.id === selectedNodeIds[0] && acceptsNodeContent(node)) : undefined;
+  const showDropTarget = useCallback((target: HTMLElement | null) => {
+    if (dropHighlight.current === target) return;
+    dropHighlight.current?.removeAttribute('data-node-content-drop');
+    dropHighlight.current = target;
+    target?.setAttribute('data-node-content-drop', 'true');
+  }, []);
+  const onCanvasDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    const types = event.dataTransfer?.types ?? [];
+    const canDrop = types.some((type) => type === 'Files' || type === 'text/uri-list' || type === 'text/plain');
+    const element = canDrop && !projection && diagramChromeMode !== 'present' && event.target instanceof Element
+      ? event.target.closest<HTMLElement>('.react-flow__node[data-id]') : null;
+    const node = element && useDiagramStore.getState().nodes.find((item) => item.id === element.dataset.id);
+    const contentDrop = node && acceptsNodeContent(node);
+    showDropTarget(contentDrop ? element : null);
+    if (contentDrop || types.includes('Files')) event.dataTransfer.dropEffect = 'copy';
+  }, [diagramChromeMode, projection, showDropTarget]);
+
+  const saveNodeContent = useCallback((canvasId: string, nodeId: string, blocks: NodeContentBlock[], append = false) => {
+    const store = useDiagramStore.getState();
+    const node = store.nodes.find((candidate) => candidate.id === nodeId);
+    if (store.activeCanvasId !== canvasId || !node || !acceptsNodeContent(node)) return false;
+    const previous = readNodeContent(node.data?.content);
+    const content = append ? [...identifyNodeContent(previous), ...blocks.map((block) => ({ ...block, id: crypto.randomUUID() }))] : blocks;
+    if (content.length > MAX_NODE_CONTENT_BLOCKS) {
+      toast.error('A node holds up to 20 blocks. Remove a block to make room.');
+      return false;
+    }
+    const size = embeddedNodeImageLength(content);
+    const remainingSize = store.nodes.reduce((total, candidate) => total + (candidate.id === nodeId ? 0 : embeddedNodeImageLength(readNodeContent(candidate.data?.content))), 0);
+    if (size > embeddedNodeImageLength(previous) && remainingSize + size > MAX_CANVAS_NODE_IMAGE_DATA) {
+      toast.error('This canvas is out of room for embedded images. Use an HTTPS image URL.');
+      return false;
+    }
+    if (JSON.stringify(previous) !== JSON.stringify(content)) store.updateNodeData(nodeId, { content });
+    return true;
+  }, []);
 
   const onCanvasDrop = useCallback((event: React.DragEvent) => {
-    if (projection) return;
+    showDropTarget(null);
+    if (projection || diagramChromeMode === 'present') return;
     const at = { x: event.clientX, y: event.clientY };
-    const files = Array.from(event.dataTransfer?.files ?? []).filter((f) => f.type.startsWith('image/'));
+    const transferredFiles = Array.from(event.dataTransfer?.files ?? []);
+    const url = event.dataTransfer?.getData('text/uri-list').split('\n').find((line) => line.trim() && !line.startsWith('#'))?.trim();
+    const plain = event.dataTransfer?.getData('text/plain').trim() || '';
+    const store = useDiagramStore.getState();
+    const targetId = event.target instanceof Element ? event.target.closest<HTMLElement>('.react-flow__node[data-id]')?.dataset.id : undefined;
+    const target = targetId ? store.nodes.find((node) => node.id === targetId) : undefined;
+    const canvasId = store.activeCanvasId;
+    if (canvasId && target && acceptsNodeContent(target) && (transferredFiles.length || url || plain)) {
+      event.preventDefault();
+      if (transferredFiles.length) {
+        void Promise.allSettled(transferredFiles.slice(0, MAX_NODE_CONTENT_BLOCKS).map(nodeContentFromFile)).then((results) => {
+          const blocks = results.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
+          const failure = results.find((result) => result.status === 'rejected');
+          if (useDiagramStore.getState().activeCanvasId !== canvasId) return;
+          if (failure) toast.error(failure.reason instanceof Error ? failure.reason.message : 'A file could not be added.');
+          if (blocks.length) saveNodeContent(canvasId, target.id, blocks, true);
+        });
+        return;
+      }
+      const text = url ?? plain;
+      const picture = parsePastedImage(text, { renderStyle: store.diagramRenderStyle, dark: document.documentElement.classList.contains('dark') });
+      const image = picture && { kind: 'image', src: picture.src, label: picture.caption } as const;
+      const link = { kind: 'link', href: text } as const;
+      const block: NodeContentBlock = isNodeContentBlock(image) ? image : isNodeContentBlock(link) ? link : { kind: 'text', text };
+      if (isNodeContentBlock(block)) saveNodeContent(canvasId, target.id, [block], true);
+      else toast.error(`A text block holds up to ${MAX_NODE_CONTENT_TEXT.toLocaleString()} characters.`);
+      return;
+    }
+    const files = transferredFiles.filter((file) => file.type.startsWith('image/'));
     if (files.length) {
       event.preventDefault();
       // Several images fan out a little so none hides another.
       files.slice(0, 8).forEach((file, i) => placeFile(file, { x: at.x + i * 24, y: at.y + i * 24 }));
       return;
     }
-    const text = event.dataTransfer?.getData('text/uri-list') || event.dataTransfer?.getData('text/plain') || '';
+    const text = url ?? plain;
     if (text && placeLink(text.split('\n')[0], at)) event.preventDefault();
-  }, [projection, placeFile, placeLink]);
+  }, [diagramChromeMode, projection, placeFile, placeLink, saveNodeContent, showDropTarget]);
 
 
   // A card is drawn at its own size, which can differ from the size the layout
@@ -915,8 +987,9 @@ function CanvasInner() {
   const canvasHost = useMemo<CanvasHost>(
     () => (detailView
       ? { readOnly: true, showLiveActivity: true, nodes: detailView.nodes, edges: detailView.edges, planKey: 'detail-map' }
-      : highLevel ? { readOnly: true, nodes: highLevel.nodes, edges: highLevel.edges, planKey: 'high-level' } : EDITOR_HOST),
-    [detailView, highLevel],
+      : highLevel ? { readOnly: true, nodes: highLevel.nodes, edges: highLevel.edges, planKey: 'high-level' }
+        : { ...EDITOR_HOST, ...(diagramChromeMode !== 'present' ? { openNodeContent } : {}) }),
+    [detailView, highLevel, diagramChromeMode, openNodeContent],
   );
   // Selected nodes + their first-degree neighbours stay visible; the rest dims.
   const selectionFocusStyle = useMemo(() => {
@@ -987,8 +1060,11 @@ function CanvasInner() {
       data-render-style={diagramRenderStyle}
       data-color-theme={diagramStyleTheme}
       data-pipeline={pipelineStatus}
-        onDragOver={onCanvasDragOver}
-        onDrop={onCanvasDrop}
+      onDragOver={onCanvasDragOver}
+      onDragLeave={(event) => {
+        if (!(event.relatedTarget instanceof Element) || !event.currentTarget.contains(event.relatedTarget)) showDropTarget(null);
+      }}
+      onDrop={onCanvasDrop}
         onDoubleClick={projection ? undefined : onPaneDoubleClick}
       style={{
         width: '100%',
@@ -1110,12 +1186,23 @@ function CanvasInner() {
         />
       )}
 
-      {selectedNodeIds.length >= 1 && (
+      {selectedContentNode && !projection && diagramChromeMode !== 'present' ? (
+        <div className="pointer-events-none absolute bottom-24 left-1/2 z-20 -translate-x-1/2 sm:bottom-6">
+          <Button className="pointer-events-auto shadow-sm" variant="outline" type="button" onClick={() => openNodeContent(selectedContentNode.id)}>
+            {readNodeContent(selectedContentNode.data?.content).length ? 'Open node' : 'Add node content'}
+          </Button>
+        </div>
+      ) : selectedNodeIds.length >= 1 && (
         <div className="absolute bottom-24 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
           <div className="px-3 py-1.5 rounded-lg border border-border/40 bg-card/90 backdrop-blur-sm text-xs text-muted-foreground shadow-sm">
             Drag to select • Cmd/Ctrl+G to group
           </div>
         </div>
+      )}
+
+      {contentTarget && !projection && contentTarget.canvasId === activeCanvasId && (
+        <NodeContentDialog key={`${contentTarget.canvasId}:${contentTarget.nodeId}`} nodeId={contentTarget.nodeId}
+          onClose={() => setContentTarget(null)} save={(blocks) => saveNodeContent(contentTarget.canvasId, contentTarget.nodeId, blocks)} />
       )}
 
       <KeyboardShortcutsModal open={showShortcuts} onOpenChange={(open) => setShowShortcuts(open)} />

@@ -165,7 +165,7 @@ Preferred: "Generate a messaging architecture. Order nodes in LR flow. Web clien
 
 An MCP server for diagramming is a bridge (hosted over HTTP or run locally over stdio) that lets AI assistants read, edit, and lay out architecture diagrams programmatically via stdio JSON-RPC instead of producing text you translate manually.
 
-Capabilities: generate_diagram, update_diagram, get_diagram_state, apply_template.
+Use generate_diagram for architecture and connected flows. Start with draw_on_canvas for comparisons, timelines, and custom compositions with editable text, notes, panels and custom shapes. get_canvas_guide returns drawing examples, including text, code, images, GIFs and links within nodes. Reuse the returned workingSessionId for get_diagram_state, update_diagram, further drawing, and show_diagram.
 
 FAQ: works with MCP-compatible clients such as Claude Code and Cursor. The process runs locally over stdin/stdout, and calls the configured ArchDraw API for diagram generation and layout.
 

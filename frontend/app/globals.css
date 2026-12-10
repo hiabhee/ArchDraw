@@ -455,6 +455,13 @@ body {
   opacity: 0.75;
 }
 
+/* The MCP preview is fitted to the full graph, so its edge strokes need to
+   hold contrast at small zoom levels. */
+.mcp-diagram-widget .react-flow__edge-path {
+  opacity: 0.96 !important;
+  stroke-width: 2px !important;
+}
+
 /* Only dashed (async) edges flow. React Flow animates every path of an
    animated edge; on solid edges and arrowheads that motion is invisible but
    repaints the whole edge layer every frame, which lags large maps. */

@@ -1,6 +1,8 @@
 'use client';
 
 import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { readNodeContent } from '@/lib/diagram/nodes/nodeContent';
+import { RichNode } from './RichNode';
 import { NodeProps, useUpdateNodeInternals } from 'reactflow';
 import { useCanvasView } from '@/lib/diagram/canvas/CanvasHostContext';
 import { LiveActivityBadge } from './LiveActivityBadge';
@@ -465,6 +467,7 @@ function SystemNodeComponent({ id, data, selected }: NodeProps<NodeData>) {
                   width: '100%',
                   minWidth: 0,
                   flex: 1,
+                  textAlign: 'left',
                   boxSizing: 'border-box',
                   borderRadius: 3,
                   boxShadow: '0 0 0 2px var(--node-accent)',
@@ -502,5 +505,8 @@ function SystemNodeComponent({ id, data, selected }: NodeProps<NodeData>) {
   );
 }
 
-export const SystemNode = memo(SystemNodeComponent);
+export const SystemNode = memo(function SystemNode(props: NodeProps<NodeData>) {
+  const blocks = readNodeContent(props.data.content);
+  return blocks.length ? <RichNode {...props} blocks={blocks} /> : <SystemNodeComponent {...props} />;
+});
 export default SystemNode;

@@ -1,6 +1,8 @@
 import { COMM_COLORS, DEFAULT_NODE_HEIGHT, DEFAULT_NODE_WIDTH, TIER_COLORS } from './constants.js';
-import type { DrawOp } from './schema.js';
+import { randomUUID } from 'node:crypto';
+import type { BlockEdit, DrawOp } from './schema.js';
 import type { TierType } from '../types/index.js';
+import { acceptsNodeContent, identifyNodeContent, nodeContentSize, readNodeContent, MAX_NODE_CONTENT_BLOCKS, type NodeContentBlock, type NodeContentView } from './node-content.js';
 
 /**
  * The drawing engine behind `draw_on_canvas`: applies an ordered list of operations
@@ -140,9 +142,9 @@ const HAS_SIZE_FIELDS = new Set(['width', 'height']);
 /** What `update` may set on each kind of node (anything else is an error, not a silent no-op). */
 const UPDATABLE: Record<string, ReadonlySet<string>> = {
   textLabelNode: new Set(['text', 'size', 'bold', 'color', 'x', 'y', 'parent', 'width', 'height']),
-  shapeNode: new Set(['title', 'subtitle', 'color', 'fill', 'shape', 'customPath', 'customElements', 'x', 'y', 'width', 'height', 'parent']),
+  shapeNode: new Set(['title', 'subtitle', 'color', 'fill', 'shape', 'customPath', 'customElements', 'content', 'appendContent', 'blockEdits', 'contentView', 'x', 'y', 'width', 'height', 'parent']),
   annotationNode: new Set(['title', 'body', 'x', 'y', 'width', 'height', 'parent']),
-  systemNode: new Set(['label', 'title', 'subtitle', 'color', 'x', 'y', 'width', 'height', 'parent']),
+  systemNode: new Set(['label', 'title', 'subtitle', 'color', 'content', 'appendContent', 'blockEdits', 'contentView', 'x', 'y', 'width', 'height', 'parent']),
   groupNode: new Set(['label', 'color', 'x', 'y', 'width', 'height', 'parent']),
   decorNode: new Set(['color', 'fill', 'opacity', 'kind', 'pathData', 'x', 'y', 'width', 'height', 'parent']),
   statNode: new Set(['value', 'label', 'caption', 'color', 'fill', 'x', 'y', 'width', 'height', 'parent']),
@@ -158,6 +160,35 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
   const find = (id: string) => nodes.find(node => node.id === id);
   const nodeMap = () => new Map(nodes.map(node => [node.id, node]));
   const isGroup = (node: CanvasNode) => node.type === 'groupNode' || node.type === 'group' || node.data?.isGroup === true;
+
+  const setContent = (node: CanvasNode, content: NodeContentBlock[], view?: NodeContentView) => {
+    const hadContent = readNodeContent(node.data.content).length > 0;
+    if (view) node.data.contentView = view;
+    node.data.content = identifyNodeContent(content);
+    if (!content.length && !hadContent) return;
+    const { width, height } = content.length ? nodeContentSize(content, node.data.contentView === 'compact' ? 'compact' : 'expanded') : {
+      width: Number(node.data.nodeWidth) || DEFAULT_NODE_WIDTH,
+      height: Number(node.data.nodeHeight) || DEFAULT_NODE_HEIGHT,
+    };
+    node.width = width;
+    node.height = height;
+    node.style = { ...((node.style as object) ?? {}), width, height };
+  };
+  const fitContentParents = (node: CanvasNode) => {
+    if (!readNodeContent(node.data.content).length) return;
+    const parents = nodeMap();
+    for (let child = node, depth = 0; child.parentNode && depth < 64; depth++) {
+      const parent = parents.get(child.parentNode);
+      if (!parent || !isGroup(parent)) break;
+      const width = Math.max(parent.width ?? 0, child.position.x + (child.width ?? 0) + GROUP_PAD.right);
+      const height = Math.max(parent.height ?? 0, child.position.y + (child.height ?? 0) + GROUP_PAD.bottom);
+      if (width === parent.width && height === parent.height) break;
+      parent.width = width;
+      parent.height = height;
+      parent.style = { ...((parent.style as object) ?? {}), width, height };
+      child = parent;
+    }
+  };
 
   const abs = (node: CanvasNode, map = nodeMap()): { x: number; y: number } => {
     let x = node.position.x, y = node.position.y;
@@ -261,8 +292,10 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             ...(op.fill ? { fillColor: op.fill } : {}),
           },
         };
+        if (op.content?.length || op.contentView) setContent(node, newContentBlocks(op.content ?? []), op.contentView);
         place(node, op.x, op.y, op.parent);
         add(node);
+        fitContentParents(node);
         ids.push(id);
         break;
       }
@@ -297,8 +330,10 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             ...(op.status ? { status: op.status } : {}),
           },
         };
+        if (op.content?.length || op.contentView) setContent(node, newContentBlocks(op.content ?? []), op.contentView);
         place(node, op.x, op.y, op.parent);
         add(node);
+        fitContentParents(node);
         ids.push(id);
         break;
       }
@@ -468,6 +503,9 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
         } else {
           const n = node!;
           const data = n.data;
+          const contentUpdate = op.content ?? op.appendContent ?? op.blockEdits ?? op.contentView;
+          if (contentUpdate && !acceptsNodeContent(n)) throw new DrawError(index, op.op, 'only component nodes accept content blocks.');
+          if ([op.content, op.appendContent, op.blockEdits].filter(Boolean).length > 1) throw new DrawError(index, op.op, 'use one of content, appendContent, or blockEdits in one update.');
           if (n.type === 'textLabelNode') {
             if (op.text !== undefined) data.text = op.text;
             if (op.size !== undefined) data.fontSize = op.size;
@@ -525,6 +563,15 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             if (n.type === 'shapeNode' || n.type === 'decorNode' || n.type === 'statNode') data[key === 'width' ? 'nodeWidth' : 'nodeHeight'] = value;
             if (n.type === 'groupNode' || n.type === 'decorNode' || n.type === 'statNode') n.style = { ...((n.style as object) ?? {}), [key]: value };
           }
+          if (contentUpdate) {
+            const prior = identifyNodeContent(readNodeContent(data.content));
+            let content: NodeContentBlock[] = prior;
+            if (op.content) content = newContentBlocks(op.content);
+            if (op.appendContent) content = [...prior, ...newContentBlocks(op.appendContent)];
+            if (op.blockEdits) content = editContentBlocks(prior, op.blockEdits, index);
+            if (content.length > MAX_NODE_CONTENT_BLOCKS) throw new DrawError(index, op.op, `a node holds up to ${MAX_NODE_CONTENT_BLOCKS} content blocks.`);
+            setContent(n, content, op.contentView);
+          }
           if (op.parent !== undefined) {
             if (op.parent === null) reparent(n, undefined);
             else {
@@ -540,6 +587,7 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
             const here = abs(n);
             setAbs(n, op.x ?? here.x, op.y ?? here.y);
           }
+          if (contentUpdate || op.parent !== undefined) fitContentParents(n);
         }
         ids.push(op.id);
         break;
@@ -626,6 +674,27 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
   });
 
   return { nodes: parentsFirst(nodes), edges, steps, cleared };
+}
+
+function newContentBlocks(blocks: NodeContentBlock[]): NodeContentBlock[] {
+  return blocks.map((block) => ({ ...block, id: block.id ?? randomUUID() }));
+}
+
+function editContentBlocks(blocks: ReturnType<typeof identifyNodeContent>, edits: BlockEdit[], operation: number) {
+  const next = [...blocks];
+  for (const edit of edits) {
+    const index = next.findIndex((block) => block.id === edit.id);
+    if (index < 0) throw new DrawError(operation, 'update', `there is no content block "${edit.id}".`);
+    if (edit.action === 'replace') next[index] = { ...edit.block, id: edit.id };
+    else if (edit.action === 'remove') next.splice(index, 1);
+    else if (edit.before !== edit.id) {
+      const [block] = next.splice(index, 1);
+      const before = edit.before ? next.findIndex((item) => item.id === edit.before) : next.length;
+      if (before < 0) throw new DrawError(operation, 'update', `there is no content block "${edit.before}".`);
+      next.splice(before, 0, block);
+    }
+  }
+  return next;
 }
 
 /** React Flow needs a node's parent to come before it. Stable otherwise. */

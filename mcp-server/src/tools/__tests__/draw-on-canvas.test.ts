@@ -3,7 +3,7 @@ import { drawOnCanvas } from '../draw-on-canvas.js';
 import { clearDiagramState, getDiagramState, setDiagramState } from '../../lib/diagram-state.js';
 import { runWithMcpContext } from '../../lib/http.js';
 import { DrawOnCanvasInputSchema } from '../../lib/schema.js';
-import type { ReactFlowNode } from '../../types/index.js';
+import type { ReactFlowEdge, ReactFlowNode } from '../../types/index.js';
 
 const WS = 'draw-test';
 const input = (value: unknown) => DrawOnCanvasInputSchema.parse(value);
@@ -64,6 +64,49 @@ describe('drawOnCanvas', () => {
     const clean = await run(() => drawOnCanvas(input({ style: 'studio-metallic', ops: [{ op: 'card', x: 0, y: 0 }] }), WS));
     expect(calls.filter(c => c.body.source === 'mcp')[1].body.previewStyle).toBe('studio-metallic');
     expect(clean.success).toBe(true);
+  });
+
+  it('creates, appends, and publishes content on the same connected component', async () => {
+    const { calls, run } = api();
+    const text = { kind: 'text', text: 'Retry failed requests with exponential backoff.' };
+    const gif = { kind: 'image', src: 'https://example.com/retries.gif', label: 'Retry animation' };
+    const first = await run(() => drawOnCanvas(input({ ops: [
+      { op: 'component', id: 'api', label: 'API', x: 0, y: 0, content: [text] },
+      { op: 'card', id: 'worker', title: 'Worker', x: 550, y: 0 },
+      { op: 'connect', from: 'api', to: 'worker' },
+    ] }), WS));
+    setDiagramState({ nodes: first.nodes as unknown as ReactFlowNode[], edges: first.edges as unknown as ReactFlowEdge[], sessionId: first.sessionId, updateToken: first.updateToken, revision: first.revision }, WS);
+    const result = await run(() => drawOnCanvas(input({ ops: [{ op: 'update', id: 'api', appendContent: [gif] }] }), WS));
+    expect(result.success).toBe(true);
+    expect(result.nodes[0]).toMatchObject({ id: 'api', data: { content: [text, gif] } });
+    expect(result.canvas[0].contentKinds).toEqual(['text', 'image']);
+    expect(result.edges).toEqual(first.edges);
+    expect(calls.find((call) => call.body.action === 'mcp-update')?.body.nodes).toMatchObject([{ id: 'api', data: { content: [text, gif] } }, { id: 'worker' }]);
+    expect(DrawOnCanvasInputSchema.safeParse({ ops: [{ op: 'update', id: 'api', appendContent: [{ kind: 'link', href: 'javascript:alert(1)' }] }] }).success).toBe(false);
+  });
+
+  it('edits, moves, and removes individual blocks by stable ID', async () => {
+    const { run } = api();
+    setDiagramState({ nodes: [{ id: 'api', type: 'shapeNode', position: { x: 0, y: 0 }, data: { label: 'API', content: [
+      { kind: 'text', text: 'Original' }, { id: 'code', kind: 'code', text: 'GET /health' }, { id: 'link', kind: 'link', href: 'https://example.com' },
+    ] } } as unknown as ReactFlowNode], edges: [], revision: 1 }, WS);
+    const result = await run(() => drawOnCanvas(input({ publish: false, ops: [{
+      op: 'update', id: 'api', contentView: 'compact', blockEdits: [
+        { action: 'replace', id: 'block-1', block: { kind: 'text', text: 'Updated' } },
+        { action: 'move', id: 'code', before: 'block-1' },
+        { action: 'remove', id: 'link' },
+      ],
+    }] }), WS));
+    expect(result.success).toBe(true);
+    expect(result.canvas[0]).toMatchObject({ width: 240, height: 112, contentView: 'compact', contentBlocks: [
+      { id: 'code', kind: 'code' }, { id: 'block-1', kind: 'text' },
+    ] });
+    expect(result.nodes[0].data.content).toMatchObject([{ text: 'GET /health' }, { text: 'Updated' }]);
+    const missing = await run(() => drawOnCanvas(input({ publish: false, ops: [{
+      op: 'update', id: 'api', blockEdits: [{ action: 'remove', id: 'missing' }],
+    }] }), WS));
+    expect(missing.success).toBe(false);
+    expect(missing.error).toContain('there is no content block "missing"');
   });
 
   it('updates a published canvas in place, from the revision it holds', async () => {

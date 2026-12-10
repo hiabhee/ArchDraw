@@ -8,6 +8,8 @@ import { getStrictPortConfig } from '@/lib/component-library/componentPorts';
 import { validateAndFixNodes } from '@/lib/diagram/nodes/nodeValidation';
 import { createNode, createEdge } from '@/lib/component-library/factory';
 import { calculateNodeDimensions } from '@/lib/diagram/nodes/nodeSizing';
+import { getEffectiveNodeDimensions } from '@/lib/diagram/nodes/shapeNodeDimensions';
+import { acceptsNodeContent, identifyNodeContent, readNodeContent } from '@/lib/diagram/nodes/nodeContent';
 import { isTextNode } from '@/lib/diagram/mermaid/textNodes';
 import { ensureDiagramHeading } from '@/lib/diagram/mermaid/diagramHeading';
 import { placeTextNodes } from '@/lib/diagram/mermaid/textPlacement';
@@ -338,7 +340,27 @@ export const createGraphSlice: StateCreator<
     const changes = !!target && Object.entries(data).some(
       ([key, value]) => !INTERNAL_NODE_FLAGS.has(key) && (target.data as Record<string, unknown>)?.[key] !== value
     );
-    if (changes) get().pushHistory({ coalesceKey: `node:${id}` });
+    if (changes) {
+      const contentChange = data.content !== undefined || data.contentView !== undefined;
+      get().pushHistory(contentChange ? undefined : { coalesceKey: `node:${id}` });
+    }
+
+    if (target && (data.content !== undefined || data.contentView !== undefined) && acceptsNodeContent(target)) {
+      const merged = { ...target.data, ...data };
+      if (data.content !== undefined) merged.content = identifyNodeContent(readNodeContent(data.content));
+      const updated = { ...target, data: merged };
+      const state = get();
+      const size = getEffectiveNodeDimensions(
+        { ...updated, width: undefined, height: undefined }, state.diagramRenderStyle, state.iconMode,
+      );
+      const nodes = ensureSubgraphBoundsContainChildren(state.nodes.map((node) => node.id === id
+        ? { ...updated, ...size, style: { ...node.style, ...size } }
+        : node), state.diagramRenderStyle, state.iconMode);
+      set({ canvases: state.canvases.map((canvas) => canvas.id === state.activeCanvasId
+        ? { ...canvas, nodes, updatedAt: Date.now() }
+        : canvas) });
+      return;
+    }
 
     // If shape is being changed, recalculate dimensions
     if (data.shape) {
