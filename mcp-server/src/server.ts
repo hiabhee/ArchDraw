@@ -6,6 +6,7 @@ import {
   ListResourcesRequestSchema,
   ReadResourceRequestSchema,
   Tool,
+  type CallToolResult,
 } from '@modelcontextprotocol/sdk/types.js';
 import { generateDiagram } from './tools/generate-diagram.js';
 import { applyTemplate } from './tools/apply-template.js';
@@ -29,19 +30,36 @@ import { DIAGRAM_WIDGET_HTML, DIAGRAM_WIDGET_URI, PREVIEW_CANVAS_META_KEY, PREVI
 import { DEFAULT_MCP_IMAGE_STYLE, IMAGE_STYLE_NAMES, formatPreviewLinks, previewOptions, publishedPreviewLinks } from './lib/preview-links.js';
 import type { ReactFlowNode, ReactFlowEdge } from './types/index.js';
 import { finishDiagram, syncFinishedDiagram } from './lib/finish-diagram.js';
+import { MAX_NODE_CONTENT_BLOCKS, MAX_NODE_CONTENT_TEXT, MAX_NODE_CONTENT_URL, NODE_CONTENT_ID, NODE_CONTENT_IMAGE_HEIGHT, NODE_CONTENT_VIEWS } from './lib/node-content.js';
+import { CanvasGuideInputSchema, canvasGuideRecipeInput, DIAGRAM_INSTRUCTIONS, getCanvasGuide } from './lib/canvas-guide.js';
 
-const DIAGRAM_INSTRUCTIONS = `For a new diagram, call generate_diagram once with Mermaid and compactResponse:true and omit workingSessionId. To add another independently laid-out Mermaid diagram to the same canvas, call generate_diagram with appendToCanvas:true and the exact workingSessionId UUID. Use draw_on_canvas for text, shapes, panels, notes, stats, and precise visual additions. The result opens an in-chat canvas and includes a workingSessionId UUID. Reuse that exact UUID on later edit calls; never invent a workingSessionId or use a share/session link id. Call show_diagram after a separate edit or to reopen a diagram. Keep the reply brief.`;
+const nodeContentInput = {
+  type: 'array', maxItems: MAX_NODE_CONTENT_BLOCKS,
+  items: {
+    type: 'object', required: ['kind'],
+    properties: {
+      id: { type: 'string', pattern: NODE_CONTENT_ID.source, description: 'Optional stable ID. The server assigns one when omitted.' },
+      kind: { type: 'string', enum: ['text', 'code', 'image', 'link'] },
+      text: { type: 'string', maxLength: MAX_NODE_CONTENT_TEXT, description: 'The body of a text or code block.' },
+      src: { type: 'string', description: 'An HTTPS image or GIF URL, or a small embedded raster data URL.' },
+      href: { type: 'string', maxLength: MAX_NODE_CONTENT_URL, description: 'An HTTPS URL for a document, video, or other resource.' },
+      label: { type: 'string', maxLength: 200, description: 'Image alt text/caption or a link title.' },
+      height: { type: 'integer', minimum: NODE_CONTENT_IMAGE_HEIGHT.min, maximum: NODE_CONTENT_IMAGE_HEIGHT.max, description: 'Image block height in pixels in the expanded view.' },
+    },
+  },
+};
 
 const TOOLS: Tool[] = [
   {
     name: 'generate_diagram',
     title: 'Generate an ArchDraw diagram',
     annotations: { title: 'Generate an ArchDraw diagram', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-    description: `Generate an architecture diagram and show it in the chat. The optional preview and edit links expire after 7 days.
+    description: `Lay out an architecture, dependency map or connected flow from Mermaid and show it in the chat. Start with draw_on_canvas when the brief is a comparison, timeline, custom illustration, or other visual led by text and placement. The optional preview and edit links expire after 7 days.
 
 **Plan the main flow first.** For a simple request, make one Mermaid call with 3–6 named nodes where possible. For a broad architecture request, start with a readable overview of the major components and flows. Include detailed subsystems and secondary connections when the user asks for that depth. Start with graph LR. Use the direction argument when the user requests a specific orientation.
 - Connect each step to the one it calls or triggers. Show where branches rejoin. Keep real return paths, feedback loops, and hub connections.
-- Use short node names and edge labels. Place branches beside the main flow and keep return paths clear of it. Keep explanatory prose in the reply unless the user asks for it on the canvas.
+- Use short node names and edge labels (1–3 words). Keep each independent diagram to roughly 5–10 nodes, with only the connections needed to explain that level. Avoid long prose labels, duplicate explanatory text panels, and decorative stats; add those with draw_on_canvas only when the user explicitly requests an infographic or callout.
+- When a request asks for multiple independent diagrams or zoom levels, pass them together in \`diagrams: [{label, mermaid}, ...]\`. ArchDraw lays each one out separately and places them on the same canvas in one tool call. Keep each Mermaid graph self-contained; the label becomes a visible section heading.
 
 Example:
     graph LR
@@ -55,6 +73,19 @@ Use structured nodes and edges only if already supplied. Keep the exact workingS
     inputSchema: {
       type: 'object',
       properties: {
+        diagrams: {
+          type: 'array', minItems: 1, maxItems: 6,
+          description: 'Generate multiple independent diagrams in one request. Each diagram is laid out separately and placed beside the others in the same canvas.',
+          items: {
+            type: 'object',
+            properties: {
+              label: { type: 'string', description: 'Short heading; use a Mermaid subgraph title if it should appear visibly on the canvas.' },
+              mermaid: { type: 'string', description: 'One self-contained Mermaid flowchart for this diagram.' },
+              direction: { type: 'string', enum: ['RIGHT', 'DOWN', 'LEFT', 'UP'] },
+            },
+            required: ['mermaid'],
+          },
+        },
         mermaid: {
           type: 'string',
           description: 'Preferred input. Mermaid with a labeled main flow and related branches. Use graph LR or graph TD.',
@@ -221,7 +252,7 @@ Optionally pass a sessionId to load that diagram first (e.g. a link the user ope
     inputSchema: {
       type: 'object',
       properties: {
-        workingSessionId: { type: 'string', description: 'The exact workingSessionId UUID returned by generate_diagram / apply_template. Required on the hosted server; resend it on every call about that diagram. Never invent a value or use the share sessionId.' },
+        workingSessionId: { type: 'string', description: 'The exact workingSessionId returned by an earlier call about this canvas. Required on the hosted server when reading a working canvas. Never invent a value or use the share sessionId here.' },
         sessionId: { type: 'string', description: 'Optional session ID to load before returning state (e.g. from a diagramUrl the user shared).' },
       },
     },
@@ -235,7 +266,7 @@ add edges, remove edges, or update node properties — without regenerating the 
     inputSchema: {
       type: 'object',
       properties: {
-        workingSessionId: { type: 'string', description: 'The exact workingSessionId UUID returned by generate_diagram / apply_template. Required on the hosted server; resend it on every call about that diagram. Never invent a value or use the share sessionId.' },
+        workingSessionId: { type: 'string', description: 'The exact workingSessionId returned by an earlier call about this canvas. Required on the hosted server. Never invent a value or use the share sessionId.' },
         addNodes: {
           type: 'array',
           description: 'Nodes to add',
@@ -322,21 +353,31 @@ Works on the current diagram (workingSessionId). The reply lists every node's ne
     },
   },
   {
+    name: 'get_canvas_guide',
+    title: 'Read ArchDraw canvas recipes',
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    description: 'Read a ready-to-adapt draw_on_canvas example for a comparison with editable text and panels, a connected custom shape with vector and text layers, or rich text, code, images, GIFs and links inside nodes. Use when composing a custom visual or choosing how to use canvas elements. No working session needed.',
+    inputSchema: {
+      type: 'object',
+      properties: { recipe: canvasGuideRecipeInput },
+    },
+  },
+  {
     name: 'draw_on_canvas',
     title: 'Draw on an ArchDraw canvas',
     annotations: { title: 'Draw on an ArchDraw canvas', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
-    description: `Draws on a canvas with exact control: place text, empty cards to write in, shapes, panels and dividers, big-number stats, notes, components and groups at precise positions, connect them, restyle, move, align and remove. Use it when the user wants something drawn that generate_diagram's automatic layout cannot give (a whiteboard, a sketch, annotations, a precise arrangement, a simple infographic: steps, a timeline, a comparison, key numbers), or to add to / edit any existing diagram.
+    description: `Start here for a whiteboard, comparison, infographic, timeline, custom illustration or any visual led by text and exact placement. Also use this tool to add labels, legends, callouts and rich node content to an existing architecture. Choose elements for the reader's task: editable headings and text in columns, shapes for backgrounds and dividers, notes for callouts, custom cards for connected symbols, and content blocks for detail or media inside nodes. See get_canvas_guide for runnable examples.
 
 HOW IT WORKS
 - Coordinates are canvas pixels from the top-left. Studio cards with icons are 300px wide and grow taller when the title or subtitle wraps. Leave about 60px between rendered cards and use the returned dimensions for adjustments.
 - "ops" run in order. ALL of them apply or NONE do: an error names the failing operation (Operation N) and nothing is drawn, so fix it and resend.
 - Give an "id" to anything you will refer to later (connect, group, update, move...). Otherwise one is generated (text_1, card_2...) and returned in "steps".
 - Every reply checks the result and lists layout problems: cards or groups overlapping, a card sticking out of its group or sitting over another group, and connected cards too close for their label (it would cover a card). Fix each one with move / update / distribute in a follow-up call before showing the user; a reply with no problems says so.
-- It works on the current diagram (workingSessionId), including one made by generate_diagram or apply_template. For a NEW canvas start with {"op":"clear"} (or omit workingSessionId on a hosted server). The reply lists every node's position and size ("canvas") and the overall "bounds": use them to place the next things.
+- Omit workingSessionId to start a new hosted canvas. In local stdio, omitting it draws in the default canvas; use clear only if you intend to replace that canvas. For edits, pass the returned workingSessionId. The reply lists every node's position and size ("canvas") and the overall "bounds": use them to place the next things outside existing content.
 
 OPERATIONS (field "op")
 - text: free text. {text, x, y, size?: small|medium|large|heading, width?, height?, bold?, color?, parent?}. Set width to the available column width; use a wide box for a one-line infographic title. text may be "" (a blank text box).
-- card: a connected node with editable title/subtitle and optional body silhouette. {x, y, title?, subtitle?, shape?, customPath?, customElements?, width?, height?, color?, fill?, parent?}. customPath overrides the outer silhouette; customElements adds up to 32 layered path / rect / circle / line / text elements inside it. Their x/y/width/height are 0..100 percentages of the node box; array order is drawing order. Text elements accept text, color, fontSize and bold. shape: ${CARD_SHAPES.join(' | ')}.
+- card: a connected node with editable title/subtitle and optional body silhouette. {x, y, title?, subtitle?, shape?, customPath?, customElements?, width?, height?, color?, fill?, parent?}. customPath overrides the outer silhouette; customElements adds up to 32 layered path / rect / circle / line / text elements inside it. Their x/y/width/height are 0..100 percentages of the node box; array order is drawing order. Text elements accept text, color, fontSize and bold. A card with rich content uses the rich card presentation. shape: ${CARD_SHAPES.join(' | ')}.
 - note: a sticky text block. {x, y, title?, body?, titleSize?, bodySize?, width?, height?, parent?}. For longer writing.
 - component: an architecture component. {x, y, label, subtitle?, tier?, icon?, status?, width?, height?, parent?}.
 - shape: decoration behind everything; connections ignore it. {kind?: rectangle|circle|line|arrow|path, x, y, width?, height? (rectangle / circle / path), x2, y2 (line / arrow: the end point), pathData? (custom SVG path in normalized 100×100 coordinates), fill?, stroke?, strokeWidth?, radius?, dashed?, opacity?, parent?}. Use path to invent custom silhouettes; it accepts SVG path commands and numbers only. E.g. kind:path, pathData:"M 50 0 L 100 100 L 0 100 Z". Shapes scale to width and height, and can be moved, resized, recolored, grouped, layered, or removed like other decorations. Cards and stats on a panel are not "overlapping". Draw panels FIRST so they sit underneath.
@@ -344,6 +385,8 @@ OPERATIONS (field "op")
 - group: a labelled frame. {id?, label?, children?: [ids], color?} wraps the children (sized to fit them), or give x, y, width, height for an empty frame to fill later (put things in with parent, or update parent). Groups cannot be nested.
 - connect: an arrow. {from, to, label?, style?: solid|dashed|thick, arrow?: end|both, color?, path?: smooth|step|straight|bezier, fromSide?, toSide?: top|right|bottom|left}. Joins nodes, not groups.
 - update: change a node or connection. {id, text? title? subtitle? body? label? value? caption? size? bold? color? fill? opacity? shape? customPath? customElements? kind? pathData? x? y? width? height? parent? (an id, or null to leave a group) style?}. Only fields that apply to that kind of node are accepted.
+- Add rich content on a card or component with content: [{kind:"text", text:"..."}, {kind:"code", text:"..."}, {kind:"image", src:"https://...", label:"..."}, {kind:"link", href:"https://...", label:"..."}]. On an existing component, use update with appendContent to keep its blocks, or content to replace them (an empty array clears them). Use image for GIFs too. Use media URLs supplied by the user or returned by a tool.
+- To edit existing blocks, use update with blockEdits: [{action:"replace", id:"block-id", block:{kind:"text", text:"..."}}]. Use remove or move by ID; move.before sets the destination (omit before to move to the end). Use the block IDs returned for each component. Set contentView to compact or expanded to choose how much content the canvas shows.
 - move: {ids, dx?, dy?} shift, or {ids, x?, y?} put the selection's top-left there.
 - align: {ids, mode: left|center|right|top|middle|bottom}.
 - distribute: {ids, axis: horizontal|vertical, gap?} even spacing (or a fixed gap).
@@ -379,6 +422,22 @@ By default the result is published and links are returned (publish:false keeps i
               text: { type: 'string', description: 'text: the text (may be empty).' },
               title: { type: 'string', description: 'card / note: the title. Empty = a blank card to write in.' },
               subtitle: { type: 'string' },
+              content: { ...nodeContentInput, description: 'Card/component content. On update, replaces all current blocks.' },
+              appendContent: { ...nodeContentInput, description: 'Update only. Adds blocks to the target component while keeping its existing content.' },
+              contentView: { type: 'string', enum: [...NODE_CONTENT_VIEWS], description: 'Show a summary or the blocks on the canvas. Works on card, component and update.' },
+              blockEdits: {
+                type: 'array', minItems: 1, maxItems: MAX_NODE_CONTENT_BLOCKS,
+                description: 'Update existing blocks by ID. Cannot be combined with content or appendContent.',
+                items: {
+                  type: 'object', required: ['action', 'id'],
+                  properties: {
+                    action: { type: 'string', enum: ['replace', 'remove', 'move'] },
+                    id: { type: 'string', pattern: NODE_CONTENT_ID.source },
+                    before: { type: 'string', pattern: NODE_CONTENT_ID.source, description: 'Move the block before this ID. Omit to move to the end.' },
+                    block: { ...nodeContentInput.items, description: 'Replacement block. Its ID stays the same.' },
+                  },
+                },
+              },
               customPath: { type: 'string', maxLength: 1600, pattern: '^[\\s,0-9.+\\-MmLlHhVvCcSsQqTtAaZz]+$', description: 'card: custom connected-node silhouette, normalized 100×100 SVG path.' },
               customElements: {
                 type: 'array', maxItems: 32, description: 'card: vector and text layers inside a custom node; x/y/width/height are 0..100 percentages, drawn in array order.',
@@ -524,6 +583,18 @@ function errorResult(text: string) {
   return { content: [{ type: 'text' as const, text }], isError: true };
 }
 
+function addDiagramHeading(mermaid: string, heading: string | undefined, index: number): string {
+  if (!heading?.trim()) return mermaid;
+  const lines = mermaid.split(/\r?\n/);
+  const headerIndex = lines.findIndex(line => /^\s*(?:graph|flowchart)\s+(?:LR|RL|TB|TD|BT)\b/i.test(line));
+  if (headerIndex < 0) return mermaid;
+  const title = heading.replace(/["\r\n]+/g, ' ').trim().slice(0, 120);
+  const id = `mcp_diagram_${index + 1}_${title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 48)}`;
+  lines.splice(headerIndex + 1, 0, `  subgraph ${id}["${title}"]`);
+  lines.push('  end');
+  return lines.join('\n');
+}
+
 /**
  * Pick the working session for a call. Stdio keeps the historical 'default'
  * fallback (one client per process). With a session store the process is
@@ -531,11 +602,13 @@ function errorResult(text: string) {
  * creating tool mints a fresh one; on any other stateful tool it's an error.
  */
 function resolveWorkingSession(name: string, args: ToolArgs, hosted: boolean): { id: string } | { error: string } {
+  const sessionRequired = () => ({ error: `${name} needs the exact workingSessionId returned by an earlier call about this canvas. Never invent it or use the share sessionId. To start a new canvas, omit workingSessionId and call generate_diagram for a flow or draw_on_canvas for a custom composition.` });
   const raw = typeof args?.workingSessionId === 'string' ? args.workingSessionId.trim() : '';
   if (!hosted) {
     if (raw) return { id: raw };
     return { id: name === 'generate_diagram' || name === 'apply_template' ? randomUUID() : 'default' };
   }
+  if (!STATEFUL_TOOLS.has(name)) return { id: '' };
   const canCreate = SESSION_CREATING_TOOLS.has(name) && (name !== 'get_diagram_state' || typeof args?.sessionId === 'string');
   if (raw) {
     if (WORKING_SESSION_RE.test(raw)) return { id: raw.toLowerCase() };
@@ -543,11 +616,10 @@ function resolveWorkingSession(name: string, args: ToolArgs, hosted: boolean): {
     // On a creating call that is harmless: mint a real UUID so the first try
     // succeeds. Edits still need the exact UUID returned by the creating call.
     if (canCreate) return { id: randomUUID() };
-    return { error: `${name} needs the exact workingSessionId UUID returned by generate_diagram or apply_template. Never invent a value or use the share sessionId. Omit workingSessionId and call generate_diagram to start a new diagram.` };
+    return sessionRequired();
   }
-  if (!STATEFUL_TOOLS.has(name)) return { id: '' };
   if (canCreate) return { id: randomUUID() };
-  return { error: `${name} needs the exact workingSessionId UUID returned by generate_diagram or apply_template. Never invent a value or use the share sessionId. Omit workingSessionId and call generate_diagram to start a new diagram.` };
+  return sessionRequired();
 }
 
 // Hosted requests also share the process-local diagram and checkpoint maps.
@@ -630,10 +702,50 @@ async function buildDiagramPreview(workingSession: string, {
   };
 }
 
-async function dispatchTool(name: string, args: ToolArgs, workingSession: string) {
+async function dispatchTool(name: string, args: ToolArgs, workingSession: string): Promise<CallToolResult> {
   switch (name) {
+    case 'get_canvas_guide': {
+      const { recipe } = CanvasGuideInputSchema.parse(args ?? {});
+      const guide = getCanvasGuide(recipe);
+      const example = 'example' in guide
+        ? `\n\nAdapt this draw_on_canvas call to the brief and honor its sharing requirements.\n${JSON.stringify(guide.example, null, 2)}`
+        : '';
+      return { content: [{ type: 'text' as const, text: guide.guidance + example }], structuredContent: guide };
+    }
+
     case 'generate_diagram': {
       const input = GenerateDiagramInputSchema.parse(args);
+      if (input.diagrams?.length) {
+        let finalResult: CallToolResult | undefined;
+        const canvasLabel = input.label ?? input.diagrams[0].label ?? 'ArchDraw diagrams';
+        const previous = input.appendToCanvas ? getDiagramState(workingSession) : undefined;
+        for (let index = 0; index < input.diagrams.length; index++) {
+          const diagram = input.diagrams[index];
+          const last = index === input.diagrams.length - 1;
+          if (last && previous?.sessionId && previous.updateToken && input.publish !== false) {
+            const accumulated = getDiagramState(workingSession);
+            setDiagramState({ ...accumulated, sessionId: previous.sessionId, updateToken: previous.updateToken, revision: previous.revision }, workingSession);
+          }
+          finalResult = await dispatchTool('generate_diagram', {
+            mermaid: addDiagramHeading(diagram.mermaid, diagram.label, index),
+            direction: diagram.direction ?? input.direction,
+            label: canvasLabel,
+            compactResponse: input.compactResponse,
+            diagramDescription: input.diagramDescription,
+            userPrompt: input.userPrompt,
+            techStack: input.techStack,
+            customFeatures: input.customFeatures,
+            publish: last ? input.publish : false,
+            appendToCanvas: index > 0 || input.appendToCanvas,
+          }, workingSession);
+          if (finalResult.isError || finalResult.structuredContent?.success === false) {
+            if (previous) setDiagramState(previous, workingSession);
+            else clearDiagramState(workingSession);
+            return finalResult;
+          }
+        }
+        return finalResult ?? errorResult('No diagrams were provided.');
+      }
       const previous = input.appendToCanvas ? getDiagramState(workingSession) : undefined;
       if (input.appendToCanvas && (!previous || (previous.nodes.length === 0 && previous.edges.length === 0))) {
         return errorResult('appendToCanvas requires an existing diagram in this working session. Call generate_diagram first.');
@@ -646,14 +758,17 @@ async function dispatchTool(name: string, args: ToolArgs, workingSession: string
           for (const node of result.nodes) {
             let id = node.id;
             let suffix = 2;
-            while (existingIds.has(id) || idMap.has(id)) id = `${node.id}_${suffix++}`;
+            while (existingIds.has(id)) id = `${node.id}_${suffix++}`;
             idMap.set(node.id, id);
+            existingIds.add(id);
           }
+          const edgeIds = new Map<string, string>();
           for (const edge of result.edges) {
             let id = edge.id;
             let suffix = 2;
-            while (existingIds.has(id) || idMap.has(id)) id = `${edge.id}_${suffix++}`;
-            idMap.set(edge.id, id);
+            while (existingIds.has(id)) id = `${edge.id}_${suffix++}`;
+            edgeIds.set(edge.id, id);
+            existingIds.add(id);
           }
           const priorCanvas = describeCanvas(previous.nodes as never[]).canvas;
           const addedCanvas = describeCanvas(result.nodes as never[]).canvas;
@@ -674,7 +789,7 @@ async function dispatchTool(name: string, args: ToolArgs, workingSession: string
           });
           const addedEdges = result.edges.map(edge => ({
             ...edge,
-            id: idMap.get(edge.id)!,
+            id: edgeIds.get(edge.id)!,
             source: idMap.get(edge.source) ?? edge.source,
             target: idMap.get(edge.target) ?? edge.target,
           }));
@@ -804,6 +919,7 @@ async function dispatchTool(name: string, args: ToolArgs, workingSession: string
         }
       }
       const state = getDiagramState(workingSession);
+      const canvas = describeCanvas(state.nodes as never[]).canvas.filter((node) => node.contentBlocks?.length);
       return {
         content: [
           {
@@ -811,7 +927,7 @@ async function dispatchTool(name: string, args: ToolArgs, workingSession: string
             text: JSON.stringify(
               state.nodes.length === 0 && state.edges.length === 0
                 ? { nodes: [], edges: [], workingSessionId: workingSession, message: 'No diagram loaded yet.' }
-                : { ...state, updateToken: undefined, workingSessionId: workingSession },
+                : { ...state, ...(canvas.length ? { canvas } : {}), updateToken: undefined, workingSessionId: workingSession },
               null,
               2
             ),
@@ -885,7 +1001,7 @@ async function dispatchTool(name: string, args: ToolArgs, workingSession: string
           ...(result.sessionId ? { sessionId: result.sessionId } : {}),
           ...(result.linkError ? { linkError: result.linkError } : {}),
         },
-        content: [{ type: 'text' as const, text: `${linkBlock}${summary}\n\nCanvas (id type x,y WxH):\n${result.canvas.slice(0, 120).map(e => `${e.id} ${e.type} ${e.x},${e.y} ${e.width}x${e.height}${e.parent ? ` in ${e.parent}` : ''}${e.text ? ` "${e.text}"` : ''}`).join('\n')}${result.canvas.length > 120 ? `\n…and ${result.canvas.length - 120} more` : ''}` }],
+        content: [{ type: 'text' as const, text: `${linkBlock}${summary}\n\nCanvas (id type x,y WxH):\n${result.canvas.slice(0, 120).map(e => `${e.id} ${e.type} ${e.x},${e.y} ${e.width}x${e.height}${e.parent ? ` in ${e.parent}` : ''}${e.text ? ` "${e.text}"` : ''}${e.contentBlocks ? ` · ${e.contentView} · ${e.contentBlocks.map(block => `${block.id} (${block.kind})`).join(', ')}` : ''}`).join('\n')}${result.canvas.length > 120 ? `\n…and ${result.canvas.length - 120} more` : ''}` }],
       };
     }
 

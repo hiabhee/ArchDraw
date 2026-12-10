@@ -373,6 +373,12 @@
   font-family: Inter, "IBM Plex Sans", system-ui, -apple-system, sans-serif;
 }
 
+/* System cards place an icon beside the title, so the title should align with
+   the text column instead of being centered in the remaining card width. */
+.node-header-text .node-title {
+  text-align: left;
+}
+
 .node-subtitle {
   font-size: 11.5px;
   font-weight: 400;
@@ -441,6 +447,12 @@
 
 .node-toolbar-btn:hover {
   background: var(--node-toolbar-btn-hover);
+}
+
+.react-flow__node[data-node-content-drop='true'] {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 5px;
+  border-radius: 12px;
 }
 
 .node-toolbar-btn--danger:hover {

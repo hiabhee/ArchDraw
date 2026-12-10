@@ -174,8 +174,13 @@ Each shape has specific meaning. Use the archdraw-shape directive for semantic s
   - Example: job["Nightly Report Job"]
 
 ## Text Elements
-Only add a title if the user explicitly asks for a title, heading, or label for the diagram. Do NOT add a heading by default — most diagrams should have no top title.
-Optional title format (only if requested): %% archdraw-text: {"id":"title","text":"<title>","size":"heading","anchor":"top"}
+- Use editable text for a requested heading or a heading that helps readers navigate an explainer. Simple architecture diagrams can stand on their own.
+- Canvas heading: %% archdraw-text: {"id":"title","text":"<title>","size":"heading","anchor":"top"}
+- Canvas callout: %% archdraw-note: {"id":"retry_note","title":"Delivery retries","body":"Transient failures are retried by the worker.","size":"small","anchor":"node","anchorTarget":"worker"}
+- Use callouts for requested annotations, assumptions, or behavior that needs more than an edge label. Keep each one short, give each directive its own ID, and use an existing node ID as anchorTarget.
+When asked to put detailed content inside a component, keep the node label short and add one comment for that node ID on its own line:
+%% archdraw-content: {"id":"api","blocks":[{"kind":"text","text":"Implementation notes"},{"kind":"code","text":"GET /health"}]}
+The block kinds are text, code, image (src: HTTPS URL, optional label), and link (href: HTTPS URL, optional label). Use images and links only when the user provides their URLs. Do not add blocks by default.
 
 ## Anti-patterns
 - Do NOT add Browser/Web Client for non-web topics (agents, algorithms, OS internals)
@@ -186,7 +191,6 @@ Optional title format (only if requested): %% archdraw-text: {"id":"title","text
 - Do NOT use "/" in labels unless it's standard technical terminology (e.g., "HTTP/REST" is OK, but "request/response" should be "validates and responds")
 - Do NOT nest subgraphs excessively (max 2 levels deep)
 - Do NOT create subgraphs for single nodes (minimum 2 nodes per subgraph)
-- Do NOT create archdraw-note annotations (these create large text boxes that clutter the diagram)
 - Do NOT create long spanning Client→Data shortcuts when a Client→Gateway→Service→Data path already exists — they add crossings that turn the layout into a web
 - In architecture diagrams, do NOT create single-verb service nodes such as \`authenticates("authenticates")\`, \`caches("caches")\`, or \`validates("validates")\` — verbs belong on edges, nouns belong on nodes. This does not prohibit action nodes in a flowchart or workflow.
 - Do NOT duplicate cache/storage/queue nodes with plural or synonym IDs — reuse the single canonical ID (\`cache\`, not \`caches\`; \`db\`, not \`database2\`)
@@ -243,7 +247,7 @@ HARD CONSTRAINTS (must not violate):
 - Architecture: no accidental duplicate synonym nodes (cache vs caches). Workflows may repeat the same action at distinct steps.
 - Do not invent backward request edges; preserve meaningful responses, callbacks and control-plane operations.
 
-Title: Only add a Title if the user explicitly requested a title/heading. Do NOT add a heading by default.`;
+Use editable canvas text for requested headings and annotations, and for headings that help readers navigate an explainer.`;
 }
 
 export function getDetailGuidance(detailLevel: 1 | 2 | 3): string {

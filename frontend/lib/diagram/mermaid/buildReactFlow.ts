@@ -7,6 +7,7 @@ import { resolveCylinderAxis } from '../nodes/cylinderAxis'
 import { estimateTextNodeSize, estimateAnnotationNodeSize } from '../nodes/textSizing'
 import { classifyEdge } from './edgeClassifier'
 import { resolveNodeIcon } from '@/lib/icons/nodeIconResolver'
+import { nodeContentSize } from '@/lib/diagram/nodes/nodeContent'
 const ARROW_MARKER = 'arrowclosed'
 
 /**
@@ -17,6 +18,7 @@ export function buildReactFlowObjects(ast: MermaidAST, options: {
   sizing?: 'studio';
   showIcons?: boolean;
   studioNodeSizes?: ReadonlyMap<string, { width: number; height: number }>;
+  nodeSizeOverrides?: ReadonlyMap<string, { width: number; height: number }>;
 } = {}): RFObjects {
   const nodes: RFNode[] = []
   const edges: RFEdge[] = []
@@ -124,12 +126,14 @@ export function buildReactFlowObjects(ast: MermaidAST, options: {
     const rfShapeRaw = finalShape === 'rounded' ? 'rounded-rectangle' : finalShape
     const rfShape = rfShapeRaw === 'rectangle' ? 'rounded-rectangle' : rfShapeRaw
     const cylinderAxis = rfShape === 'cylinder' ? resolveCylinderAxis({ serviceType, label }) : undefined
-    const { width, height } = options.sizing === 'studio'
+    const baseSize = options.sizing === 'studio'
       ? options.studioNodeSizes?.get(pNode.id) ?? studioContentNodeSize(label, subtitle, options.showIcons !== false)
       : calculateNodeDimensions(label, subtitle, {
           shape: rfShape,
           cylinderAxis,
         })
+    const content = pNode.content
+    const { width, height } = options.nodeSizeOverrides?.get(pNode.id) ?? (content?.length ? nodeContentSize(content, pNode.contentView) : baseSize)
 
     const meta = SERVICE_TYPE_META[serviceType] || SERVICE_TYPE_META['service']
     const categoryColor = CATEGORY_COLORS[meta.category] || '#3b82f6'
@@ -151,8 +155,10 @@ export function buildReactFlowObjects(ast: MermaidAST, options: {
         subtitle,
         sublabel: subtitle,
         shape: rfShape,
-        nodeWidth: width,
-        nodeHeight: height,
+        nodeWidth: baseSize.width,
+        nodeHeight: baseSize.height,
+        ...(content?.length ? { content } : {}),
+        ...(pNode.contentView ? { contentView: pNode.contentView } : {}),
         ...(cylinderAxis ? { cylinderAxis } : {}),
         serviceType,
         componentType: meta.typeId,
@@ -173,6 +179,7 @@ export function buildReactFlowObjects(ast: MermaidAST, options: {
       },
       width,
       height,
+      ...(content?.length ? { style: { width, height } } : {}),
     }
 
     // Only set parent reference if subgraph parent exists

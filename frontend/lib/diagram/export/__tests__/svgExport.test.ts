@@ -2,6 +2,50 @@ import { describe, expect, it } from 'vitest';
 import type { Edge, Node } from 'reactflow';
 import { generatePureSVG } from '@/lib/diagram/export/svgExport';
 
+it('exports a custom node and its text layers at the authored dimensions in Studio', () => {
+  const svg = generatePureSVG([{
+    id: 'gate', type: 'shapeNode', position: { x: 0, y: 0 }, data: {
+      label: '',
+      nodeWidth: 200,
+      nodeHeight: 160,
+      customPath: 'M 0 0 H 80 L 100 50 L 80 100 H 0 Z',
+      customElements: [{ kind: 'text', x: 10, y: 25, width: 60, height: 50, text: 'Verify build' }],
+    },
+  }], [], false, undefined, 'LR', 'studio-minimal', 'studio-minimal');
+  expect(svg).toContain('transform="scale(2 1.6)"');
+  expect(svg).toMatch(/<text x="80" y="80"[^>]*>Verify build<\/text>/);
+});
+
+it('renders rich node content in SVG with escaped text and validated sources', () => {
+  const svg = generatePureSVG([{
+    id: 'api', type: 'shapeNode', position: { x: 0, y: 0 }, data: {
+      label: 'API', content: [
+        { kind: 'code', text: '<script>' },
+        { kind: 'image', src: 'https://example.com/retry.gif?a=1&b=2', label: 'Retries' },
+        { kind: 'link', href: 'javascript:alert(1)', label: 'Unsafe' },
+      ],
+    },
+  }], []);
+  expect(svg).toContain('&lt;script&gt;');
+  expect(svg).toContain('href="https://example.com/retry.gif?a=1&amp;b=2"');
+  expect(svg).not.toContain('javascript:');
+});
+
+it('exports a compact node as a summary at its compact size', () => {
+  const svg = generatePureSVG([{
+    id: 'api', type: 'shapeNode', position: { x: 0, y: 0 }, data: {
+      label: 'API', contentView: 'compact', content: [
+        { kind: 'text', text: 'Retry policy\nExpanded details here.' },
+        { kind: 'code', text: 'GET /health' },
+      ],
+    },
+  }], []);
+  expect(svg).toContain('Retry policy');
+  expect(svg).toContain('2 blocks');
+  expect(svg).toContain('width="240" height="112"');
+  expect(svg).not.toContain('Expanded details here.');
+});
+
 function fixture(): { nodes: Node[]; edges: Edge[] } {
   const nodes: Node[] = [
     {

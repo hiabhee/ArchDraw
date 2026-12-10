@@ -57,7 +57,7 @@ function hasTransparency(context: CanvasRenderingContext2D, width: number, heigh
  * `maxSide`, re-encoded as WebP (or PNG when it has transparency and still fits), lowering the
  * quality and then the size until it fits. Small images pass through untouched.
  */
-export async function prepareImage(file: Blob, options: { maxSide?: number; targetBytes?: number } = {}): Promise<PreparedImage> {
+export async function prepareImage(file: Blob, options: { maxSide?: number; targetBytes?: number; forceRaster?: boolean } = {}): Promise<PreparedImage> {
   const maxSide = options.maxSide ?? MAX_IMAGE_SIDE;
   const targetBytes = options.targetBytes ?? TARGET_IMAGE_BYTES;
   if (file.size > MAX_ORIGINAL_BYTES) throw new Error('That image is too large to open (limit 40 MB).');
@@ -67,7 +67,7 @@ export async function prepareImage(file: Blob, options: { maxSide?: number; targ
   const display = fitWithin(natural.width, natural.height, maxSide);
 
   // Already small and not oversized: keep the original bytes (and an animated GIF's frames).
-  if (file.size <= targetBytes && display.width === natural.width && display.height === natural.height) {
+  if (!options.forceRaster && file.size <= targetBytes && display.width === natural.width && display.height === natural.height) {
     const src = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
