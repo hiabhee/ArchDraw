@@ -12,6 +12,7 @@ import ReactFlow, {
   type OnConnectStart,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
+import { useAuthStore } from '@/store/authStore';
 import { useDiagramStore, registerFitViewCallback } from '@/store/diagramStore';
 import { parsePastedImage } from '@/lib/diagram/nodes/pastedImage';
 import { prepareImage } from '@/lib/client/imageDownscale';
@@ -105,6 +106,8 @@ function CanvasUrlSync() {
     }
   }, [searchParams, addCanvas, importDiagram, renameCanvas, router]);
 
+  const authReady = useAuthStore((state) => state.initialized);
+  const loadedSession = useRef<string | null>(null);
   const loadSession = useCallback(async (sessionId: string, direction: string | null, style: string | null) => {
     try {
       const response = await fetch(`/api/diagram/session/${sessionId}`);
@@ -141,13 +144,20 @@ function CanvasUrlSync() {
       });
       const recovered = isMCP ? await recoverMcpLayout(nodesWithType, edgesWithType, direction) : null;
       const canvasName = isMCP ? `MCP: ${data.label || 'Diagram'}` : (data.label || 'Session Diagram');
-      const { activeCanvasId: previousCanvasId, canvases } = useDiagramStore.getState();
-      const hasSessionCanvas = canvases.some(canvas => canvas.id === sessionId);
-      const canvasId = hasSessionCanvas ? sessionId : addCanvas(canvasName, sessionId);
-      if (hasSessionCanvas) await switchCanvas(canvasId);
+      const { canvases, userProfile } = useDiagramStore.getState();
+      const guest = !userProfile || userProfile.id === 'guest';
+      const emptyGuestCanvas = guest ? canvases.find(canvas =>
+        canvas.id.startsWith('guest-') && !canvas.nodes.length && !canvas.edges.length
+      ) : undefined;
+      if (emptyGuestCanvas) await switchCanvas(emptyGuestCanvas.id);
+      const canvasId = emptyGuestCanvas?.id ?? addCanvas(canvasName);
       const state = useDiagramStore.getState();
       if (state.activeCanvasId !== canvasId) return;
-      if (canvasId === previousCanvasId && canvasId !== sessionId) return;
+      if (emptyGuestCanvas) {
+        renameCanvas(canvasId, canvasName);
+      } else if (canvases.some(canvas => canvas.id === canvasId)) {
+        return; // Canvas limit reached. Keep the existing canvas intact.
+      }
       let sessionNodes = nodesWithType;
       if (recovered) {
         const renderStyle = isRenderStyleId(style) ? style : DEFAULT_RENDER_STYLE_ID;
@@ -161,13 +171,14 @@ function CanvasUrlSync() {
     } catch {
       toast.error('Failed to load diagram');
     }
-  }, [importDiagram, addCanvas, router, switchCanvas]);
+  }, [importDiagram, addCanvas, renameCanvas, router, switchCanvas]);
 
   useEffect(() => {
     const sessionId = searchParams.get('session');
-    if (!sessionId) return;
+    if (!authReady || !sessionId || loadedSession.current === sessionId) return;
+    loadedSession.current = sessionId;
     loadSession(sessionId, searchParams.get('direction'), searchParams.get('style'));
-  }, [searchParams, loadSession]);
+  }, [authReady, searchParams, loadSession]);
 
   const requestedCanvasId = searchParams.get('canvas');
   const requestedCanvasReady = useDiagramStore((state) =>

@@ -39,7 +39,7 @@
     .bar.bottom { position: absolute; z-index: 2; right: 10px; bottom: 10px; }
     .group { display: flex; gap: 2px; }
     button, a.chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 550; text-decoration: none; cursor: pointer; pointer-events: auto; white-space: nowrap; }
-    .title, button, a.chip { text-shadow: 0 1px 4px var(--paper), 0 0 8px var(--paper); }
+    .title, button, a.chip { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.36); }
     button:hover, a.chip:hover, #diagram-style:hover { background: var(--hover); }
     #diagram-style { color-scheme: dark; background: var(--paper); color: var(--ink); border: 1px solid var(--grid); border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; padding: 0 6px; }
     #diagram-style option { background: var(--paper); }
@@ -334,11 +334,25 @@
         }
       }
       $('download').addEventListener('click', downloadPng);
+      let hostOpensLinks = false;
+      function openThroughHost(event) {
+        if (!hostOpensLinks || event.defaultPrevented) return;
+        event.preventDefault();
+        const url = event.currentTarget.href;
+        void request('ui/open-link', { url }).then(result => {
+          if (result.isError) throw new Error();
+        }).catch(() => {
+          $('message').textContent = 'Use the edit link below the preview to open ArchDraw.';
+          $('message').hidden = false;
+        });
+      }
+      $('open').addEventListener('click', openThroughHost);
       $('save').addEventListener('click', (event) => {
         try {
           const url = shareLink && liveCanvas?.saveUrl(shareLink);
           if (url) $('save').href = url;
           else event.preventDefault();
+          openThroughHost(event);
         } catch {
           event.preventDefault();
         }
@@ -466,6 +480,7 @@
         appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] },
         protocolVersion: '2026-01-26',
       }).then((result) => {
+        hostOpensLinks = Boolean(result.hostCapabilities?.openLinks);
         const context = result.hostContext || {};
         notify('ui/notifications/initialized', {});
         // Offer Expand only when the host says it can go fullscreen.

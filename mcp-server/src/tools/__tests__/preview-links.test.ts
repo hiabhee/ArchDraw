@@ -25,17 +25,17 @@ describe('formatPreviewLinks', () => {
     expect(new URL(diagramUrl).searchParams.get('direction')).toBe('TD');
   });
 
-  it('puts the preview and edit links first with an instruction to show them', () => {
+  it('puts the preview and open-in-ArchDraw links first with an instruction to show them', () => {
     const text = formatPreviewLinks({ shareUrl: `${API}/share/s1`, diagramUrl: `${API}/editor?session=s1` });
     expect(text.split('\n')[0]).toMatch(/Show these links to the user/);
     expect(text).toContain(`Preview: ${API}/share/s1`);
-    expect(text).toContain(`${API}/editor?session=s1`);
+    expect(text).toContain(`Open in ArchDraw: ${API}/editor?session=s1`);
   });
 
-  it('keeps the preview and edit links without an image URL or Markdown image', () => {
+  it('keeps the preview and open links without an image URL or Markdown image', () => {
     const text = formatPreviewLinks({ shareUrl: `${API}/share/s1`, diagramUrl: `${API}/editor?session=s1` });
     expect(text).toContain(`${API}/share/s1`);
-    expect(text).toContain(`${API}/editor?session=s1`);
+    expect(text).toContain(`Open in ArchDraw: ${API}/editor?session=s1`);
     expect(text).not.toContain('/api/diagram/image/');
     expect(text).not.toContain('![');
   });
