@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <title>Codex</title>
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#efeff2"/>
+    </linearGradient>
+    <linearGradient id="cloud" x1=".58" y1="0" x2=".44" y2="1">
+      <stop stop-color="#cdcaff"/><stop offset=".27" stop-color="#93aaff"/>
+      <stop offset=".55" stop-color="#526bff"/><stop offset="1" stop-color="#3022ff"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#f3caff" stop-opacity=".83"/><stop offset="1" stop-color="#c890ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blue">
+      <stop stop-color="#8acaff"/><stop offset="1" stop-color="#88aaff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="shape">
+      <path d="M30 31C33 19 46 16 55 24C66 22 75 32 72 42C81 51 76 63 66 65C63 76 50 80 41 72C30 75 21 65 24 55C15 47 20 33 30 31Z"/>
+    </clipPath>
+  </defs>
+  <rect x="9" y="9" width="78" height="78" rx="20" fill="url(#tile)"/>
+  <g clip-path="url(#shape)">
+    <path fill="url(#cloud)" d="M18 18h60v60H18z"/>
+    <ellipse cx="46" cy="30" rx="32" ry="11" transform="rotate(12 46 30)" fill="url(#light)"/>
+    <ellipse cx="47" cy="54" rx="38" ry="12" transform="rotate(13 47 54)" fill="url(#blue)"/>
+  </g>
+  <path d="m35 40 4.5 8-4.5 8m15 0h11" fill="none" stroke="#f0f4ff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

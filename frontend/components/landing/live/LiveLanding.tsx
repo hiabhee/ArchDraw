@@ -188,8 +188,8 @@ export default async function LiveLanding() {
               coding agents{' '}
               <span className="sr-only">Claude Code and Codex</span>
               <em className={styles.heroAgents} aria-hidden="true">
-                <span data-agent="codex"><LiveAgentMark session={{ agent: 'codex', color: AGENT_SESSION_COLORS.codex }} size={80} />Codex</span>
-                <span data-agent="claude"><LiveAgentMark session={{ agent: 'claude', color: AGENT_SESSION_COLORS.claude }} size={80} />Claude</span>
+                <span data-agent="codex"><Image src="/agent-icons/codex.svg" width={80} height={80} alt="" unoptimized />Codex</span>
+                <span data-agent="claude"><Image src="/agent-icons/claude.svg" width={80} height={80} alt="" unoptimized />Claude</span>
               </em>
             </h1>
             <p className={styles.heroLead}>
