@@ -167,22 +167,6 @@ export default async function LiveLanding() {
           {/* Static on purpose: the headline is the page's largest paint, so it
               never waits for JavaScript (a CSS rise moves it, never hides it). */}
           <div className={`${styles.shell} ${styles.heroTop} ${styles.heroRise}`}>
-            <a
-              href="https://www.codehype.ai/product/archdraw?utm_source=codehype_badge"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Image
-                src="/codehype-archdraw.svg"
-                alt="Featured on CodeHype"
-                width={180}
-                height={65}
-                loading="eager"
-                decoding="async"
-                unoptimized
-                style={{ display: 'inline-block', border: 0, width: '100%', maxWidth: 180, height: 'auto', maxHeight: 65 }}
-              />
-            </a>
             <h1 id="hero-title" className={styles.heroTitle}>
               A live map for your<br />
               coding agents{' '}
