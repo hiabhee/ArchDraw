@@ -1,3 +1,4 @@
+import { Film } from "./Film";
 import React from "react";
 import { AbsoluteFill, Composition, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { Audio } from "@remotion/media";
@@ -52,6 +53,7 @@ const common = { fps: FPS, width: WIDTH, height: HEIGHT } as const;
 
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition id="ArchDrawLive" component={Film} durationInFrames={1800} fps={30} width={1920} height={1080} />
     <Composition id="Launch" component={Launch} durationInFrames={f(TOTAL)} {...common} />
     <Composition id="Problem" component={ProblemScene} durationInFrames={f(SCENES.problem.dur)} {...common} />
     <Composition id="MapStory" component={MapScene} durationInFrames={f(SCENES.map.dur)} {...common} />
