@@ -193,11 +193,11 @@ export default async function LiveLanding() {
               rel="noopener noreferrer"
             >
               <Image
-                src="https://www.codehype.ai/badges/archdraw.svg?variant=find-us&v=20"
+                src="/codehype-archdraw.svg"
                 alt="Featured on CodeHype"
                 width={180}
                 height={65}
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 unoptimized
                 style={{ display: 'inline-block', border: 0, width: '100%', maxWidth: 180, height: 'auto', maxHeight: 65 }}
