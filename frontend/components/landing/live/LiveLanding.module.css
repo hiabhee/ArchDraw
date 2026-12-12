@@ -102,33 +102,25 @@
 /* Hero */
 .hero { position: relative; padding: 106px 0 40px; }
 /* One centred stack: the claim, one line of detail, the command. The map is the stage below. */
-.heroTop { display: grid; justify-items: center; gap: 16px; max-width: 860px; text-align: center; }
+.heroTop { display: grid; justify-items: center; gap: 16px; max-width: 1160px; text-align: center; }
 .liveDot { width: 7px; height: 7px; border-radius: 50%; background: #5fe0a8; box-shadow: 0 0 12px #5fe0a8; animation: blink 1.8s ease-in-out infinite; }
-.heroTitle { font-size: clamp(2.9rem, 5.2vw, 5rem); line-height: .98; }
-.heroTitle em { display: block; color: var(--attention); font-style: italic; }
-/* The question as a selected canvas node: hairline frame, corner handles, a tag. */
-.selected { position: relative; display: inline-block; padding: 0 .12em .04em .04em; white-space: nowrap; }
-.selected::before {
-  position: absolute;
-  inset: .02em -.14em -.06em -.12em;
-  border: 1.5px solid rgba(245, 165, 36, .55);
-  border-radius: 6px;
-  background: rgba(245, 165, 36, .035);
-  content: '';
-  pointer-events: none;
+.heroTitle { font-size: clamp(2rem, 7.4vw, 110px); line-height: .98; letter-spacing: -.03em; }
+.heroAgents { display: inline-grid; vertical-align: baseline; font-style: italic; text-align: left; }
+.heroAgents > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: .12em; white-space: nowrap; animation: agentTurn 4s step-end infinite, agentBounce 2s ease-out infinite; }
+.heroAgents img { width: .75em; height: .75em; }
+.heroAgents [data-agent='codex'] { color: #9aa8ff; }
+.heroAgents [data-agent='claude'] { color: #d98755; visibility: hidden; animation-delay: -2s, 0s; }
+@keyframes agentTurn { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes agentBounce {
+  0% { transform: translateY(.16em); }
+  13% { transform: translateY(-.055em); }
+  22% { transform: translateY(.025em); }
+  30%, 100% { transform: translateY(0); }
 }
-.handle {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid var(--attention);
-  border-radius: 2px;
-  background: var(--page);
+@media (prefers-reduced-motion: reduce) {
+  .heroAgents > span { animation: none; }
+  .heroAgents [data-agent='claude'] { display: none; }
 }
-.handle[data-at='tl'] { top: calc(.02em - 5px); left: calc(-.12em - 5px); }
-.handle[data-at='tr'] { top: calc(.02em - 5px); right: calc(-.14em - 5px); }
-.handle[data-at='bl'] { bottom: calc(-.06em - 5px); left: calc(-.12em - 5px); }
-.handle[data-at='br'] { right: calc(-.14em - 5px); bottom: calc(-.06em - 5px); }
 
 .heroLead { max-width: 54ch; margin: 0; color: var(--ink-soft); font-size: 18px; line-height: 1.55; text-wrap: balance; }
 .ctaRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; margin-top: 6px; }
@@ -349,7 +341,7 @@
 }
 @media (max-width: 640px) {
   .shell { width: calc(100% - 32px); }
-  .heroTitle { font-size: clamp(2.3rem, 11.2vw, 3.2rem); }
+  .heroTitle { font-size: clamp(1.5rem, 8.5vw, 3.2rem); }
   .heroStage { width: calc(100% - 16px); margin-top: 44px; }
   .proof { justify-content: flex-start; }
   .hero { padding-top: 96px; }

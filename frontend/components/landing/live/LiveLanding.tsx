@@ -168,25 +168,21 @@ export default async function LiveLanding() {
               never waits for JavaScript (a CSS rise moves it, never hides it). */}
           <div className={`${styles.shell} ${styles.heroTop} ${styles.heroRise}`}>
             <h1 id="hero-title" className={styles.heroTitle}>
-              See which coding agent{' '}
-              <em>
-                {/* The outcome, drawn as a selected node on the canvas. */}
-                <span className={styles.selected}>
-                  needs you.
-                  <i className={styles.handle} data-at="tl" aria-hidden="true" />
-                  <i className={styles.handle} data-at="tr" aria-hidden="true" />
-                  <i className={styles.handle} data-at="bl" aria-hidden="true" />
-                  <i className={styles.handle} data-at="br" aria-hidden="true" />
-                </span>
+              A live map for your<br />
+              coding agents{' '}
+              <span className="sr-only">Claude Code and Codex</span>
+              <em className={styles.heroAgents} aria-hidden="true">
+                <span data-agent="codex"><LiveAgentMark session={{ agent: 'codex', color: AGENT_SESSION_COLORS.codex }} size={80} />Codex</span>
+                <span data-agent="claude"><LiveAgentMark session={{ agent: 'claude', color: AGENT_SESSION_COLORS.claude }} size={80} />Claude</span>
               </em>
             </h1>
             <p className={styles.heroLead}>
-              Watch Claude Code and Codex work on a live map of your app. Spot who’s waiting for approval without checking every tab.
+              ArchDraw turns your codebase into a live diagram. Follow Claude Code and Codex as they edit files and see who’s waiting for your approval.
             </p>
             <div className={styles.ctaRow}>
               <CopyCommand size="lg" track="landing_copy_hero" />
             </div>
-            <p className={styles.fineprint}>Run in your project folder. Free, no account needed.</p>
+            <p className={styles.fineprint}>Run in your project folder · Free to start · No account needed</p>
             <a
               href="https://www.codehype.ai/product/archdraw?utm_source=codehype_badge"
               target="_blank"
