@@ -6,11 +6,11 @@ ArchDraw is an **AI-assisted system architecture diagramming tool**. Instead of 
 
 The primary app lives in `frontend/` (a Next.js App Router application); a companion MCP server (`mcp-server/`) exposes diagram tools to external AI coding assistants.
 
-It is positioned as "**ChatGPT for architecture diagrams**" — an AI-native tool for the task where general-purpose diagram editors (draw.io, Lucidchart) make users spend more time formatting the diagram than thinking about the architecture.
+The homepage leads with ArchDraw Live, a live architecture map for Claude Code and Codex sessions. The broader product also provides AI-assisted architecture diagramming and a visual editor.
 
 ### Positioning in one line
 
-> Build accurate architecture diagrams in seconds — not hours.
+> See where your coding agents are working — and which ones need you.
 
 ---
 
@@ -52,70 +52,38 @@ It is positioned as "**ChatGPT for architecture diagrams**" — an AI-native too
 
 ## 3. What the landing page says
 
-### Hero (badge + headline + subtext)
-- Badge: "**ChatGPT for architecture diagrams** · Now in beta".
-- H1: "**Build accurate architecture diagrams in seconds — not hours.**"
-- Subtext: "Describe your system in plain English or Mermaid. ArchDraw lays it out for design reviews, docs, and onboarding — so you stop fighting draw.io."
-- CTAs: "Generate my diagram free" and "See example diagrams"; free during beta, no credit card, no account needed to try.
+The homepage currently leads with ArchDraw Live, a CLI-installed live architecture map for people running parallel Claude Code or Codex sessions.
 
-### Why ArchDraw (value props)
-- "The fastest way from idea to architecture" — "Stop fighting your diagramming tool. ArchDraw turns your thinking into a clean, structured diagram — so you can focus on the system, not the layout."
-  1. **Describe, don't draw** — type in plain English or paste Mermaid; AI handles structure, layout, styling.
-  2. **Edit visually** — drag, connect, refine; auto-layout keeps diagrams clean.
-  3. **Share anywhere** — PNG/SVG/live link; presentation-ready in every context.
-- Trust strip: "**10× faster than draw.io** · Mermaid-compatible · AI that understands your stack".
-- Social proof: "Built for the systems you already design around" (AWS, GCP, Kubernetes, Node.js, PostgreSQL, Redis, RabbitMQ, React, Docker, TypeScript).
+- **Hero:** “See which coding agent needs you.” The supporting line describes the live architecture map and shows where each Claude Code or Codex session is working, what it is doing, and which needs attention.
+- **Primary action:** copy and run `npx -y archdraw-live`. It is free to start and does not require an ArchDraw account.
+- **Core problem:** parallel agents still require serial attention; the map and session status reduce tab switching and make approvals visible.
+- **Setup:** one command opens the map, configures Claude Code and Codex hooks, then asks which CLI should read the repository in read-only mode and draw the overview. Detailed mapping is on request.
+- **Privacy:** code is not sent to ArchDraw. ArchDraw receives the diagram, component paths, and session activity data. The selected AI provider may receive code context under its own account and policies. Prompts, commands, command output, file contents, and diffs are not sent to ArchDraw.
+- **Secondary paths:** system design tutorials and architecture templates; the FAQ also routes visitors to the visual editor, public-repository mapper, and MCP integration.
 
-### How it works
-"From description to diagram in 3 steps" — no learning curve, no manual alignment:
-1. **Describe** — type in plain English, paste Mermaid, or import a file.
-2. **Generate** — ArchDraw validates, enriches, and auto-lays out the diagram. "No more dragging boxes or untangling lines."
-3. **Share** — export to PNG/SVG or a live shareable link.
-
-### Who it's for
-- **Students** — practice system-design interview diagrams without burning time on alignment.
-- **Engineers & teams** — document real production architecture for onboarding, reviews, READMEs.
-- **Technical writers** — embed crisp diagrams in user docs without learning a design tool.
-- **Founders & researchers** — explain complex systems to stakeholders in one clear view.
-
-### Founder note
-"I built ArchDraw because I kept losing more time formatting a diagram than thinking about the architecture itself. Now the AI handles layout — and I focus on the system." — Abhishek Suresh Jamdade, Founder · Building in public.
-
-### Pricing
-- "**Free during beta**" — $0, free forever in beta. Includes unlimited generation, Mermaid workspace editor, PNG/SVG/live-link export, real-time collaboration, no credit card.
-- "Paid plans are coming. Early users will get a permanently locked-in launch discount." (Beta Pass)
-
-### FAQ highlights
-- **vs. draw.io/Lucidchart**: "Those tools make you manually drag, connect, and align every box. ArchDraw uses AI to handle layout automatically — you describe the system, the diagram takes shape."
-- No account needed to try; account only to save or share.
-- Export to PNG/SVG or permanent live links.
-- Data privacy: prompts/diagrams processed in-session, not stored or used to train models.
-
-### Final CTA
-"**Stop dragging boxes. Start describing systems.**" — clean, structured, presentation-ready diagrams in seconds, free during beta.
-
-### Footer
-"A diagramming tool for engineers who think in systems." · "Crafted in public by Abhishek."
+The homepage should not be summarized with the retired “ChatGPT for architecture diagrams” hero or older beta pricing claims. Product pages for the editor and diagram generator can still position those capabilities directly.
 
 ---
 
 ## 4. Positioning of ArchDraw so far
 
-**Category**: AI-native architecture diagramming — an "AI diagram generator" rather than a manual diagram editor.
+**Homepage category**: live architecture map for Claude Code and Codex sessions.
 
-**Core wedge / differentiator**: automation of layout and structure. The recurring enemy is **draw.io / Lucidchart** — tools that force manual dragging, connecting, and aligning. ArchDraw's answer: *describe, don't draw*; the AI owns structure, layout, and styling so users focus on the system, not the diagram mechanics.
+**Homepage wedge / differentiator**: see where parallel coding-agent sessions are working and which need your attention, on a map of the codebase. The live map is installed from the repository with one command and uses the user's chosen CLI to read the code and draw the map.
 
-**Speed & accuracy framing**: "accurate diagrams in seconds — not hours", "10× faster than draw.io", "ready in 30 seconds".
+**Broader product category**: AI-assisted system architecture diagramming, including prompt-to-diagram, repo-to-diagram, Mermaid, a visual canvas, templates, tutorials, exports, sharing, and MCP tools. Those capabilities are now secondary routes from the homepage, not its lead promise.
 
-**Audience / personas**: engineers & teams (docs, onboarding, design reviews), students (system-design interview prep), technical writers, founders & researchers. Broadly: "anyone who explains systems visually."
+**Diagramming-page framing**: "accurate diagrams in seconds — not hours", "10× faster than draw.io", "ready in 30 seconds". These are not the homepage's current lead claims.
 
-**Monetization / lifecycle stage**: **Beta**. Free during beta (no credit card, no account to try); paid plans coming with a locked-in early-adopter discount ("Beta Pass"). Data is processed in-session and never stored for training — a privacy-first stance.
+**Homepage audience**: developers running multiple Claude Code or Codex sessions in a repository. **Diagramming audience**: engineers & teams (docs, onboarding, design reviews), students (system-design interview prep), technical writers, founders & researchers.
+
+**Live map onboarding**: Free to start without an ArchDraw account. Signing in lets users keep a project and edit its diagram; project limits and retention are explained in the FAQ. Avoid carrying over older "free during beta" or "unlimited" claims without checking the current pricing and product pages.
 
 **Differentiation axes emphasized on the landing page**:
-1. AI-native generation from natural language (incl. concept templates for consistent results).
-2. Mermaid compatibility (input, export, round-trip).
-3. Auto-layout that stays clean during manual editing.
-4. Presentation-ready export (PNG/SVG/live links).
+1. Live session activity mapped to codebase components.
+2. Claude Code and Codex support, including session approvals and turn status.
+3. Read-only mapping through the user's own CLI, with a clear explanation of what ArchDraw receives.
+4. One-command setup with no ArchDraw account required to start.
 
 **Differentiation in the codebase beyond the landing page**:
 - Repo-to-diagram pipeline (GitHub URL → architecture diagram).

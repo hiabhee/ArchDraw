@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import LiveLanding from '@/components/landing/live/LiveLanding';
 
 export const metadata: Metadata = {
-  title: 'ArchDraw | A live map of your codebase for Claude Code',
+  title: 'A live architecture map for Claude Code and Codex',
   description:
-    'See every Claude Code session on a live architecture map of your codebase: where each one is working, what it is changing, and which one needs you. One command, no account.',
+    'See Claude Code and Codex sessions on a live architecture map of your codebase. Track where each session is working and which one needs your attention. Start with one command; no ArchDraw account needed.',
   keywords: [
     'Claude Code',
     'parallel coding agents',
@@ -27,17 +27,17 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     url: 'https://archdraw.hiabhee.online/',
-    title: 'See which Claude Code agent needs you.',
+    title: 'See which coding agent needs your attention.',
     description:
-      'ArchDraw puts every Claude Code session on a live map of your codebase. One command, no account.',
+      'ArchDraw puts Claude Code and Codex sessions on a live architecture map of your codebase. Start with one command; no ArchDraw account needed.',
     siteName: 'ArchDraw',
     images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'ArchDraw system architecture diagram tool' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'See which Claude Code agent needs you.',
+    title: 'See which coding agent needs your attention.',
     description:
-      'ArchDraw puts every Claude Code session on a live map of your codebase. One command, no account.',
+      'ArchDraw puts Claude Code and Codex sessions on a live architecture map of your codebase. Start with one command; no ArchDraw account needed.',
     images: ['/api/og/home'],
   },
 };
