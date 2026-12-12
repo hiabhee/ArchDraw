@@ -1,74 +1,161 @@
-import React from "react";
 import { C, FONT, MONO, T } from "../theme";
-import { arrive, ramp, useT } from "../ease";
-import { Caption } from "../components/Caption";
+import { ramp, useT } from "../ease";
 import { SaasBackground } from "../components/Saas";
 
-const CMD = "npx -y archdraw-live";
-const LINES: { at: number; text: string; kind?: "ok" | "dim" | "bold" }[] = [
-  { at: 92, text: "Setting up a live map for acme-shop…" },
-  { at: 112, text: "✓ Project created", kind: "ok" },
-  { at: 132, text: "✓ Claude Code connected", kind: "ok" },
-  { at: 156, text: "Claude is reading your code (read-only) to draw the map.", kind: "dim" },
-  { at: 206, text: "✓ Claude mapped 14 components", kind: "ok" },
-  { at: 228, text: "✓ Detailed map: 46 parts", kind: "ok" },
-  { at: 252, text: "Next: start Claude Code in this folder (run claude).", kind: "bold" },
-];
+const command = "npx archdraw-live";
+const output = [
+  [4.45, "Setting up a live map for acme-shop…"],
+  [4.95, "✓ Project created", "link saved in ~/.archdraw/projects.json"],
+  [5.4, "✓ Claude Code connected", "hooks in ~/.claude/settings.json"],
+  [5.9, "✓ Codex hooks configured", "review in Settings > Hooks or /hooks"],
+  [6.9, "Codex is reading your code (read-only) to draw the map."],
+  [8.2, "Your live map is open in the browser."],
+  [8.7, "Next: start Claude Code or Codex in this folder."],
+] as const;
 
-export const CommandScene: React.FC = () => {
-  const f = useT();
-  const typed = Math.max(0, Math.min(CMD.length, Math.floor((f - 24) * 0.9)));
-  const win = ramp(f, 0, 26, arrive);
-  const out = ramp(f, 306, 330);
-  const caret = Math.floor(f / 14) % 2 === 0;
-  const col = (k?: string) => (k === "ok" ? "#34d399" : k === "dim" ? T.muted : k === "bold" ? T.ink : T.inkSoft);
+export function SetupTerminal({
+  seconds,
+  dark = false,
+}: {
+  seconds: number;
+  dark?: boolean;
+}) {
+  const typed = Math.max(0, Math.floor((seconds - 0.18) * 11));
+  const cursor = (
+    <span style={{ opacity: 0.55 + 0.45 * Math.cos(seconds * 12) }}>▍</span>
+  );
+  const enter = ramp(seconds, -0.25, 0.46);
   return (
-    <div style={{ position: "absolute", inset: 0, fontFamily: FONT, opacity: 1 - out }}>
-      <SaasBackground t={f + 400} />
-      <Caption frame={f} from={4} to={300} text="One command." size={116} bottom={780} accent="One" sub="No account. No setup." />
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        fontFamily: FONT,
+        color: dark ? T.ink : C.ink,
+      }}
+    >
+      {!dark && <SaasBackground t={seconds * 30 + 400} />}
+      <div
+        style={{
+          position: "relative",
+          textAlign: "center",
+          marginTop: 60,
+          fontSize: 104,
+          fontWeight: 700,
+          letterSpacing: -5,
+        }}
+      >
+        <span style={{ color: dark ? "#75efd0" : C.blue }}>One</span> command.
+      </div>
+      <div
+        style={{
+          position: "relative",
+          textAlign: "center",
+          marginTop: 8,
+          fontSize: 37,
+          fontWeight: 500,
+          color: dark ? "#b5c1cf" : C.inkSoft,
+        }}
+      >
+        Run it in your project folder. No ArchDraw account required.
+      </div>
       <div
         style={{
           position: "absolute",
-          left: 380,
-          top: 360,
-          width: 1160,
-          height: 520,
-          borderRadius: 20,
-          background: T.panel,
-          border: `1.5px solid ${T.lineStrong}`,
-          boxShadow: "0 50px 120px rgba(15,23,42,0.34), 0 10px 30px rgba(15,23,42,0.16)",
-          opacity: win,
-          transform: `translateY(${(1 - win) * 40}px)`,
+          left: 220,
+          top: 296,
+          width: 1480,
+          height: 702,
+          borderRadius: 24,
           overflow: "hidden",
+          background: T.panel,
+          border: "2px solid " + T.lineStrong,
+          boxShadow: "0 30px 80px #0005",
+          transform: "translateY(" + (1 - enter) * 38 + "px)",
         }}
       >
-        <div style={{ height: 52, display: "flex", alignItems: "center", gap: 10, padding: "0 20px", background: T.card, borderBottom: `1px solid ${T.line}` }}>
-          {["#ff5f57", "#febc2e", "#28c840"].map((c) => (
-            <span key={c} style={{ width: 14, height: 14, borderRadius: "50%", background: c }} />
+        <div
+          style={{
+            height: 64,
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            padding: "0 26px",
+            background: T.card,
+            borderBottom: "1px solid " + T.line,
+          }}
+        >
+          {["#ff5f57", "#febc2e", "#28c840"].map((color) => (
+            <span
+              key={color}
+              style={{
+                background: color,
+                width: 18,
+                height: 18,
+                borderRadius: "50%",
+              }}
+            />
           ))}
-          <span style={{ marginLeft: 150, fontSize: 19, color: T.muted }}>acme-shop — zsh</span>
+          <span
+            style={{
+              position: "absolute",
+              width: "100%",
+              left: 0,
+              textAlign: "center",
+              fontSize: 24,
+              color: T.muted,
+            }}
+          >
+            acme-shop — zsh
+          </span>
         </div>
-        <div style={{ padding: "26px 30px", fontFamily: MONO, fontSize: 25, lineHeight: "40px" }}>
+        <div
+          style={{
+            padding: "28px 42px",
+            fontFamily: MONO,
+            fontSize: 30,
+            lineHeight: "45px",
+            color: T.ink,
+            whiteSpace: "pre",
+          }}
+        >
           <div>
-            <span style={{ color: T.muted }}>~/code/acme-shop</span> <span style={{ color: C.blue }}>$</span>{" "}
-            <span style={{ color: T.ink, fontWeight: 600 }}>{CMD.slice(0, typed)}</span>
-            {f < 92 ? <span style={{ color: T.ink, opacity: caret ? 1 : 0 }}>▍</span> : null}
+            <span style={{ color: T.muted }}>~/code/acme-shop</span>{" "}
+            <span style={{ color: C.blue }}>$ </span>
+            <strong>{command.slice(0, typed)}</strong>
+            {seconds < 2 && cursor}
           </div>
-          {LINES.map((l) => {
-            const p = ramp(f, l.at, l.at + 10);
-            return p > 0 ? (
-              <div key={l.text} style={{ color: col(l.kind), opacity: p, transform: `translateY(${(1 - p) * 8}px)`, fontWeight: l.kind === "bold" ? 600 : 400 }}>
-                {l.text}
+          <div style={{ marginTop: 13, opacity: ramp(seconds, 1.95, 2.2) }}>
+            <div>Which coding agent should draw the map?</div>
+            <div style={{ color: seconds >= 4 ? "#34d399" : T.ink }}>
+              {" "}
+              1) Codex (default)
+            </div>
+            <div> 2) Claude Code</div>
+            <div> 3) Skip for now</div>
+            <div>Choose 1-3 [1]: {seconds >= 4 ? "1" : cursor}</div>
+          </div>
+          {output.map(([at, text, note]) => {
+            const p = ramp(seconds, at, at + 0.26);
+            return (
+              <div
+                key={text}
+                style={{
+                  opacity: p,
+                  transform: "translateY(" + (1 - p) * 7 + "px)",
+                  color: note ? "#34d399" : at >= 8 ? T.ink : T.inkSoft,
+                  fontWeight: at === 8.2 ? 600 : 400,
+                }}
+              >
+                {text}
+                {note && <span style={{ color: "#a5a7ac" }}> ({note})</span>}
               </div>
-            ) : null;
+            );
           })}
-        </div>
-      </div>
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 70, display: "flex", justifyContent: "center", opacity: ramp(f, 262, 282), transform: `translateY(${(1 - ramp(f, 262, 282)) * 14}px)` }}>
-        <div style={{ padding: "12px 26px", borderRadius: 999, border: `1px solid ${C.lineStrong}`, color: C.inkSoft, fontSize: 30, background: "rgba(255,255,255,0.85)" }}>
-          Paths only. <span style={{ color: C.ink, fontWeight: 600 }}>Never your code.</span>
         </div>
       </div>
     </div>
   );
-};
+}
+
+export const CommandScene = () => <SetupTerminal seconds={useT() / 30} />;

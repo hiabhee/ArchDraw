@@ -22,12 +22,12 @@ interface Step {
   idle?: boolean;
 }
 
-interface Script { key: string; name: string; color: string; branch: string; intent: string; steps: Step[] }
+interface Script { key: string; name: string; agent: NonNullable<LiveAgentSession['agent']>; color: string; branch: string; intent: string; steps: Step[] }
 
 // Product session colours (SESSION_COLORS), one per session.
 export const SCRIPTS: Script[] = [
   {
-    key: 'otter', name: 'Otter', color: '#3b82f6', branch: 'fix/refund-rounding', intent: 'Fix refund rounding',
+    key: 'otter', name: 'Otter', agent: 'claude', color: '#3b82f6', branch: 'fix/refund-rounding', intent: 'Fix refund rounding',
     steps: [
       { t: 0, action: 'edit', at: 'payments' },
       { t: 6, action: 'waiting', at: 'payments' },
@@ -37,7 +37,7 @@ export const SCRIPTS: Script[] = [
     ],
   },
   {
-    key: 'fox', name: 'Fox', color: '#ec4899', branch: 'feat/guest-checkout', intent: 'Guest checkout',
+    key: 'fox', name: 'Fox', agent: 'codex', color: '#ec4899', branch: 'feat/guest-checkout', intent: 'Guest checkout',
     steps: [
       { t: 0, action: 'read', at: 'web' },
       { t: 3, action: 'edit', at: 'orders' },
@@ -46,7 +46,7 @@ export const SCRIPTS: Script[] = [
     ],
   },
   {
-    key: 'owl', name: 'Owl', color: '#10b981', branch: 'chore/session-ttl', intent: 'Shorter session TTL',
+    key: 'owl', name: 'Owl', agent: 'codex', color: '#10b981', branch: 'chore/session-ttl', intent: 'Shorter session TTL',
     steps: [
       { t: 0, action: 'read', at: 'auth' },
       { t: 8, action: 'read', at: 'redis' },
@@ -54,7 +54,7 @@ export const SCRIPTS: Script[] = [
     ],
   },
   {
-    key: 'lynx', name: 'Lynx', color: '#f97316', branch: 'feat/refund-worker', intent: 'Refund worker',
+    key: 'lynx', name: 'Lynx', agent: 'claude', color: '#f97316', branch: 'feat/refund-worker', intent: 'Refund worker',
     steps: [
       { t: 0, action: 'edit', at: 'email' },
       { t: 5, action: 'edit', at: null, siteBeside: 'payments' },
@@ -63,7 +63,7 @@ export const SCRIPTS: Script[] = [
     ],
   },
   {
-    key: 'heron', name: 'Heron', color: '#06b6d4', branch: 'feat/search-ranking', intent: 'Search ranking',
+    key: 'heron', name: 'Heron', agent: 'claude', color: '#06b6d4', branch: 'feat/search-ranking', intent: 'Search ranking',
     steps: [
       { t: 0, action: 'start', at: null, aim: 'search' },
       { t: 3.5, action: 'edit', at: 'search' },
@@ -104,6 +104,7 @@ export function sessionsAt(t: number, nowMs: number, change: StructureChange): L
       id: script.key,
       sessionKey: script.key,
       name: script.name,
+      agent: script.agent,
       label: script.name,
       branch: script.branch,
       status: step.idle ? 'idle' : 'active',
