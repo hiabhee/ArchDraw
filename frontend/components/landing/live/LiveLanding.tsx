@@ -167,42 +167,38 @@ export default async function LiveLanding() {
           {/* Static on purpose: the headline is the page's largest paint, so it
               never waits for JavaScript (a CSS rise moves it, never hides it). */}
           <div className={`${styles.shell} ${styles.heroTop} ${styles.heroRise}`}>
-            <h1 id="hero-title" className={styles.heroTitle}>
-              See which coding agent{' '}
-              <em>
-                {/* The outcome, drawn as a selected node on the canvas. */}
-                <span className={styles.selected}>
-                  needs you.
-                  <i className={styles.handle} data-at="tl" aria-hidden="true" />
-                  <i className={styles.handle} data-at="tr" aria-hidden="true" />
-                  <i className={styles.handle} data-at="bl" aria-hidden="true" />
-                  <i className={styles.handle} data-at="br" aria-hidden="true" />
-                </span>
-              </em>
-            </h1>
-            <p className={styles.heroLead}>
-              Watch Claude Code and Codex work on a live map of your app. Spot who’s waiting for approval without checking every tab.
-            </p>
-            <div className={styles.ctaRow}>
-              <CopyCommand size="lg" track="landing_copy_hero" />
-            </div>
-            <p className={styles.fineprint}>Run in your project folder. Free, no account needed.</p>
             <a
               href="https://www.codehype.ai/product/archdraw?utm_source=codehype_badge"
               target="_blank"
               rel="noopener noreferrer"
             >
               <Image
-                src="https://www.codehype.ai/badges/archdraw.svg?variant=find-us&v=20"
+                src="/codehype-archdraw.svg"
                 alt="Featured on CodeHype"
                 width={180}
                 height={65}
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 unoptimized
                 style={{ display: 'inline-block', border: 0, width: '100%', maxWidth: 180, height: 'auto', maxHeight: 65 }}
               />
             </a>
+            <h1 id="hero-title" className={styles.heroTitle}>
+              A live map for your<br />
+              coding agents{' '}
+              <span className="sr-only">Claude Code and Codex</span>
+              <em className={styles.heroAgents} aria-hidden="true">
+                <span data-agent="codex"><Image src="/agent-icons/codex.svg" width={80} height={80} alt="" unoptimized />Codex</span>
+                <span data-agent="claude"><Image src="/agent-icons/claude.svg" width={80} height={80} alt="" unoptimized />Claude</span>
+              </em>
+            </h1>
+            <p className={styles.heroLead}>
+              ArchDraw turns your codebase into a live diagram. Follow Claude Code and Codex as they edit files and see who’s waiting for your approval.
+            </p>
+            <div className={styles.ctaRow}>
+              <CopyCommand size="lg" track="landing_copy_hero" />
+            </div>
+            <p className={styles.fineprint}>Run in your project folder · Free to start · No account needed</p>
           </div>
           <LandingReveal className={styles.heroStage} amount={0.02} duration={0.4} blur={false} distance={24}>
             <ScrollTilt><LazyLiveMapHero graphs={heroGraphs} /></ScrollTilt>

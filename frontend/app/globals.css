@@ -19,6 +19,8 @@
   --night-muted: #94918a;
   /* Signal colors: "needs you" and a working agent. */
   --signal-attention: #f5a524;
+  --agent-codex-wordmark: #9aa8ff;
+  --agent-claude-wordmark: #d98755;
   --signal-star: #7cb4ff;
   --signal-guide: #3b82f6;
 

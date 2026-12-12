@@ -198,6 +198,13 @@ export function AgentAtlasLayer() {
     if (!ctx) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const icons = {
+      claude: new Image(),
+      codex: new Image(),
+    };
+    icons.claude.src = '/agent-icons/claude.png';
+    icons.codex.src = '/agent-icons/codex.png';
+
     const walkers = new Map<string, Walker>();
     let snapshotRef: unknown = null;
     let clockOffset = 0; // server time − client time
@@ -268,6 +275,7 @@ export function AgentAtlasLayer() {
       // of a node's height), with a floor so they never vanish when zoomed out.
       const scale = Math.min(Math.max(zoom * 1.4, 0.42), 1.5);
       const dark = darkRef.current;
+      const cardFill = dark ? '#16191f' : '#ffffff';
       const ink = dark ? '#e7eaee' : '#1d2026';
       const muted = dark ? 'rgba(231,234,238,0.6)' : 'rgba(29,32,38,0.55)';
       const tagBg = dark ? 'rgba(20,24,30,0.92)' : 'rgba(255,255,255,0.94)';
@@ -455,7 +463,7 @@ export function AgentAtlasLayer() {
         // Opaque card so edges never show through, with a light amber tint.
         ctx.globalAlpha = 1;
         roundRect(ctx, a.x, a.y, sw, sh, 10 * zoom);
-        ctx.fillStyle = dark ? '#16191f' : '#ffffff';
+        ctx.fillStyle = cardFill;
         ctx.fill();
         ctx.fillStyle = dark ? 'rgba(245,158,11,0.08)' : 'rgba(245,158,11,0.07)';
         ctx.fill();
@@ -587,35 +595,26 @@ export function AgentAtlasLayer() {
         ctx.save();
         ctx.globalAlpha = faded ? 0.5 : focused && focused !== p.s.sessionKey ? 0.35 : 1;
 
-        // The session: a five-point star in its colour. It glows, turns slowly
-        // while editing, and is drawn hollow while only its task points here.
+        // Draw the provider logo without spinning it. Session colour stays on the rim.
         const cx = x;
         const cy = y - 11 * scale + bob;
-        const outer = 9.5 * scale;
-        const inner = outer * 0.45;
-        const spin = reduceMotion || p.mood !== 'editing' ? 0 : tSec * 1.6;
-        ctx.beginPath();
-        for (let k = 0; k < 10; k++) {
-          const r = k % 2 === 0 ? outer : inner;
-          const a = -Math.PI / 2 + spin + (k * Math.PI) / 5;
-          const px = cx + Math.cos(a) * r;
-          const py = cy + Math.sin(a) * r;
-          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fillStyle = p.s.color;
+        const outer = 10 * scale;
+        const icon = p.s.agent ? icons[p.s.agent] : undefined;
         ctx.strokeStyle = p.s.color;
-        ctx.lineJoin = 'round';
         ctx.lineWidth = 1.6 * scale;
-        if (hollow) {
-          ctx.stroke();
+        ctx.beginPath();
+        roundRect(ctx, cx - outer, cy - outer, outer * 2, outer * 2, 4 * scale);
+        ctx.fillStyle = cardFill;
+        ctx.fill();
+        ctx.stroke();
+        if (icon?.complete && icon.naturalWidth) {
+          const inset = 2 * scale;
+          ctx.drawImage(icon, cx - outer + inset, cy - outer + inset, 2 * (outer - inset), 2 * (outer - inset));
         } else {
-          ctx.save();
-          ctx.shadowColor = p.s.color;
-          const pulse = !faded ? (Math.sin(tSec * 3) * 5 + 15) * scale : 0;
-          ctx.shadowBlur = pulse;
-          ctx.fill();
-          ctx.restore();
+          ctx.fillStyle = p.s.color;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3 * scale, 0, Math.PI * 2);
+          if (hollow) ctx.stroke(); else ctx.fill();
         }
 
         // focus ring
