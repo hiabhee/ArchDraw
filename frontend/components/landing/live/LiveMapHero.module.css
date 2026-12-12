@@ -30,6 +30,6 @@
   .chips { display: none; }
 }
 @media (max-width: 600px) {
-  /* Phones get a legible map that swipes sideways instead of a miniature. */
-  .canvas { width: 1000px; height: 540px; }
+  /* Keep the wide map legible; give its full diagram and construction site room vertically. */
+  .canvas { width: 1000px; height: 900px; }
 }

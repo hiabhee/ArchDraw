@@ -26,6 +26,7 @@ import type { DiagramGeometryPlan } from '@/lib/diagram/geometry/diagramGeometry
 type Point = { x: number; y: number };
 type Rect = { x: number; y: number; w: number; h: number };
 type MarkerElements = Map<string, HTMLDivElement>;
+const LANDING_HERO_CLASS = 'archdraw-live-hero';
 
 /** Keep the DOM targets aligned with the canvas and give the card room to open. */
 function positionMarker(marker: HTMLDivElement, figure: Rect, tag: Rect | null, task: Rect | null, canvas: Rect, viewport: Rect) {
@@ -323,6 +324,7 @@ export function AgentAtlasLayer() {
       // of a node's height), with a floor so they never vanish when zoomed out.
       const scale = Math.min(Math.max(zoom * 1.4, 0.42), 1.5);
       const dark = darkRef.current;
+      const isLandingHero = parent.closest(`.${LANDING_HERO_CLASS}`) !== null;
       const ink = dark ? '#e7eaee' : '#1d2026';
       const muted = dark ? 'rgba(231,234,238,0.6)' : 'rgba(29,32,38,0.55)';
       const tagBg = dark ? 'rgba(20,24,30,0.92)' : 'rgba(255,255,255,0.94)';
@@ -345,7 +347,7 @@ export function AgentAtlasLayer() {
         // Beside the anchor first, then below (clear of the figure's name tag), left, above.
         const starts: Rect[] = anchor
           ? [
-              { x: anchor.x + anchor.w + SITE_GAP, y: anchor.y + (anchor.h - SITE_H) / 2, w: SITE_W, h: SITE_H },
+              ...(isLandingHero ? [{ x: minX - SITE_W - SITE_GAP, y: anchor.y + anchor.h / 2 - SITE_H / 2, w: SITE_W, h: SITE_H }] : [{ x: anchor.x + anchor.w + SITE_GAP, y: anchor.y + (anchor.h - SITE_H) / 2, w: SITE_W, h: SITE_H }]),
               { x: anchor.x + (anchor.w - SITE_W) / 2, y: anchor.y + anchor.h + SITE_GAP + 24, w: SITE_W, h: SITE_H },
               { x: anchor.x - SITE_GAP - SITE_W, y: anchor.y + (anchor.h - SITE_H) / 2, w: SITE_W, h: SITE_H },
               { x: anchor.x + (anchor.w - SITE_W) / 2, y: anchor.y - SITE_GAP - SITE_H, w: SITE_W, h: SITE_H },
@@ -710,7 +712,7 @@ export function AgentAtlasLayer() {
         // step the agent is on ("Adding retry to the uploader"). Zoomed far out
         // the map shows only markers; agents that need the user keep a compact tag.
         const needsUser = p.mood === 'waiting' || p.mood === 'done';
-        const showTag = zoom >= TAG_MIN_ZOOM || needsUser || focused === p.s.sessionKey;
+        const showTag = (zoom >= TAG_MIN_ZOOM || needsUser || focused === p.s.sessionKey) && !isLandingHero;
         if (showTag) {
           const compact = zoom < TAG_MIN_ZOOM;
           const ts = compact ? 0.85 : Math.min(Math.max(zoom, 0.85), 1.1);

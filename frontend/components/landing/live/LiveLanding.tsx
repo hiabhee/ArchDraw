@@ -36,15 +36,15 @@ export const LIVE_FAQS = [
   },
   {
     question: 'Does it work on private repositories?',
-    answer: 'Yes. The mapping runs on your machine, so the code never has to be public. ArchDraw only receives component names, folder paths, which files each session touches, and what it is doing (reading, running a command, writing, with the step it is on in the agent’s own words).',
+    answer: 'Yes. Claude Code or Codex reads the repository locally to draw the map; the code is not sent to ArchDraw. ArchDraw receives the diagram and component paths, plus live activity such as session IDs, branches, activity types, and file paths. Prompts, commands, command output, file contents, and diffs are not sent to ArchDraw. The selected AI provider may receive code context under its own account and policies.',
   },
   {
     question: 'Which coding agents does it follow?',
     answer: 'Claude Code and Codex, through their hooks. Sessions started in a connected repository or its git worktrees appear on the map.',
   },
   {
-    question: 'Does mapping use my Claude plan?',
-    answer: 'Yes. The map is drawn by your own Claude Code with read-only tools (Read, Grep, Glob). The overview takes one to three minutes. The detailed map is drawn only when you ask for it, from the Detailed button. You can skip the overview too, but the map stays empty until you run it.',
+    question: 'Does mapping use my Claude or Codex account?',
+    answer: 'Yes. Choose Claude Code or Codex during setup; your selected CLI reads the repository in read-only mode and draws the overview. It usually takes one to three minutes. Ask for the detailed map when you need it. You can also skip mapping during setup and run it later.',
   },
   {
     question: 'Will it slow my agents down?',
@@ -101,29 +101,29 @@ const TERMINAL: { text: string; kind?: 'cmd' | 'ok' | 'dim' | 'ask' | 'bold' }[]
   { text: '~/code/acme-shop $ npx -y archdraw-live', kind: 'cmd' },
   { text: 'Setting up a live map for acme-shop…' },
   { text: '✓ Project created (link saved in ~/.archdraw/projects.json, outside your repo)', kind: 'ok' },
-  { text: '✓ Claude Code connected (hooks in ~/.claude/settings.json)', kind: 'ok' },
-  { text: 'Claude (your Claude account, read-only) now reads your code and draws the overview: 1–3 minutes. Skip it with --no-map.', kind: 'dim' },
-  { text: 'Claude is reading your code (read-only) to draw the map.', kind: 'dim' },
-  { text: '✓ Claude mapped 14 components (the live map has updated)', kind: 'ok' },
+  { text: '✓ Claude Code and Codex hooks configured', kind: 'ok' },
+  { text: 'Choose Claude Code or Codex to read your code (read-only) and draw the overview: 1–3 minutes. Skip it with --no-map.', kind: 'dim' },
+  { text: 'Your selected agent is reading your code (read-only) to draw the map.', kind: 'dim' },
+  { text: '✓ Your agent mapped 14 components (the live map has updated)', kind: 'ok' },
   { text: '✓ Detailed map: 46 parts (switch to "Detailed" at the top of the live map)', kind: 'ok' },
-  { text: 'Next: start Claude Code in this folder (run claude).', kind: 'bold' },
+  { text: 'Next: start Claude Code or Codex in this folder.', kind: 'bold' },
 ];
 
 const STEPS = [
   {
     n: '01',
     title: 'Run one command in your repo',
-    body: 'It connects Claude Code and opens your live map. Nothing is sent but the repository’s folder name. No account, no config file.',
+    body: 'It opens your live map, configures Claude Code and Codex hooks, and asks which agent should draw the map. No ArchDraw account is needed to start.',
   },
   {
     n: '02',
-    title: 'Let Claude draw the real map',
-    body: 'Your own Claude Code reads the repository, read-only, right after setup. The overview lands in one to three minutes. The detailed map is drawn on request.',
+    title: 'Let your agent draw the map',
+    body: 'Choose Claude Code or Codex to read the repository in read-only mode. The overview lands in one to three minutes; ask for the detailed map when you need it.',
   },
   {
     n: '03',
     title: 'Start your sessions',
-    body: 'Each new Claude Code session in the repo appears with its name and the Claude logo, then walks to the code it is working on. Run as many as you like.',
+    body: 'Claude Code and Codex sessions in the repo appear with their app identity and move to the component they are working on. See approvals and finished turns alongside active work.',
   },
 ];
 
@@ -137,7 +137,7 @@ const FAQ_JSON_LD = {
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Web',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      description: 'A live map of your codebase that shows where each Claude Code session is working, and which one needs you.',
+      description: 'A live architecture map for Claude Code and Codex. See where each session is working and which one needs your attention.',
       url: 'https://archdraw.hiabhee.online/',
     },
     {
@@ -167,7 +167,7 @@ export default async function LiveLanding() {
               never waits for JavaScript (a CSS rise moves it, never hides it). */}
           <div className={`${styles.shell} ${styles.heroTop} ${styles.heroRise}`}>
             <h1 id="hero-title" className={styles.heroTitle}>
-              See which Claude Code agent{' '}
+              See which coding agent{' '}
               <em>
                 {/* The outcome, drawn as a selected node on the canvas. */}
                 <span className={styles.selected}>
@@ -180,8 +180,7 @@ export default async function LiveLanding() {
               </em>
             </h1>
             <p className={styles.heroLead}>
-              A live map of your codebase with your Claude Code and Codex sessions on it. See where each one works, what it is
-              doing, and which one is blocked.
+              A live architecture map for Claude Code and Codex. See where each session is working, what it is doing, and which one needs your attention.
             </p>
             <div className={styles.ctaRow}>
               <CopyCommand size="lg" track="landing_copy_hero" />
@@ -206,7 +205,7 @@ export default async function LiveLanding() {
             </ul>
             <ul className={styles.proof} aria-label="Why it is safe to try">
               <li>Free. No account, no credit card.</li>
-              <li>Your code, commands and prompts stay on your machine.</li>
+              <li>Your code and prompts stay on your machine; your selected AI provider may read code to draw the map.</li>
               <li>Read-only: it never changes your code.</li>
               <li>Our source is public on GitHub.</li>
             </ul>
@@ -235,7 +234,7 @@ export default async function LiveLanding() {
                   { before: 'claude', after: 'Gecko' },
                 ]}
               />
-              <p className={styles.note}>Every Claude session gets a name, a marker on the map and a terminal title that tells you when it’s blocked.</p>
+              <p className={styles.note}>Each Claude Code or Codex session gets a marker on the map; Claude sessions also get a name and a terminal title that tells you when they need permission.</p>
             </div>
           </LandingReveal>
         </section>

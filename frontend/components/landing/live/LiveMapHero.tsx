@@ -95,9 +95,10 @@ function FitOnce({ graphs }: { graphs: HeroGraphs }) {
     const framed = { ...bounds, height: bounds.height + 60 };
     const fit = () => {
       flow.fitBounds(framed, { padding: 0.06, duration: 0 });
-      // On phones the canvas is wider than the screen: start on the middle of the map.
+      // On phones the canvas is wider than the screen: start at the left edge,
+      // where the live-map construction site is placed for this demo.
       const scroller = document.querySelector('[data-hero-canvas]')?.parentElement;
-      if (scroller && scroller.scrollWidth > scroller.clientWidth) scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
+      if (scroller && scroller.scrollWidth > scroller.clientWidth) scroller.scrollLeft = 0;
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -162,7 +163,7 @@ function HeroCanvas({ graphs }: { graphs: HeroGraphs }) {
         </span>
       </header>
       <div className={styles.scroll}>
-      <div className={`${styles.canvas}${hoverFocus.css ? ` ${SELECTION_FOCUS_CLASS}` : ''}`} data-hero-canvas>
+      <div className={`archdraw-live-hero ${styles.canvas}${hoverFocus.css ? ` ${SELECTION_FOCUS_CLASS}` : ''}`} data-hero-canvas>
         {hoverFocus.css && <style>{hoverFocus.css}</style>}
         <CanvasHostProvider value={host}>
           <DiagramGeometryProvider nodes={nodes} edges={edges}>
