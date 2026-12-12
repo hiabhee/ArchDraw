@@ -169,6 +169,7 @@ function useClaim(canvasId: string, claimable: boolean) {
 }
 
 function Viewer({ token }: { token: string }) {
+  const router = useRouter();
   const { isDark } = useTheme();
   const { fitView } = useReactFlow();
   const [renderStyle, setRenderStyle] = useState<DiagramRenderStyleId>(DEFAULT_RENDER_STYLE_ID);
@@ -180,6 +181,7 @@ function Viewer({ token }: { token: string }) {
   const [gone, setGone] = useState(false);
   const [claimable, setClaimable] = useState(false);
   const [owned, setOwned] = useState(false);
+  const ownerRedirected = useRef(false);
   const canvasId = useMemo(() => token.slice(0, Math.max(token.lastIndexOf('.'), 0)), [token]);
   const claim = useClaim(canvasId, claimable);
   // Who is looking: the owner gets "In your account · Open in editor".
@@ -194,6 +196,14 @@ function Viewer({ token }: { token: string }) {
   const detailAtRef = useRef<number | null>(null);
   const focusedSessionKey = useProjectLiveStore((s) => s.focusedSessionKey);
   const setFocusedSession = useProjectLiveStore((s) => s.setFocusedSession);
+
+  // A returning owner can use the full editor immediately. Ownership comes
+  // from the server's authenticated viewer check, never from client state.
+  useEffect(() => {
+    if (!owned || ownerRedirected.current) return;
+    ownerRedirected.current = true;
+    router.replace(`/editor?canvas=${encodeURIComponent(canvasId)}`);
+  }, [canvasId, owned, router]);
 
   const poll = useCallback(async (signal: AbortSignal) => {
     const query = new URLSearchParams();
@@ -332,6 +342,17 @@ function Viewer({ token }: { token: string }) {
           <p className="text-base font-semibold">This live project link no longer works</p>
           <p className="text-sm text-muted-foreground">The project was stopped or deleted, so this link can’t be reused. If you own it, run <code className="rounded bg-surface-panel px-1 font-mono text-xs">npx -y archdraw-live@latest</code> again from its repository to create a fresh project. Otherwise, ask the owner for a new link.</p>
         </div>
+      </div>
+    );
+  }
+
+  // The claim secret is kept in the URL fragment, which the server cannot
+  // read. Once the client confirms this is a signed-in claimant, keep the
+  // read-only preview out of the way while ownership is transferred.
+  if (claim.canClaim && (!claim.authReady || claim.signedIn) && !claim.error) {
+    return (
+      <div className="flex h-[100dvh] w-screen items-center justify-center bg-[hsl(var(--canvas-bg))] text-sm text-muted-foreground">
+        Opening your editor…
       </div>
     );
   }
