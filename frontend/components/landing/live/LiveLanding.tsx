@@ -1,6 +1,7 @@
 import { LiveMapShot } from '../LiveMapShot';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { body, display, mono } from '../fonts';
 import { LiveAgentMark } from '@/components/canvas/LiveAgentMark';
 import { LandingBootstrap } from '@/components/landing/LandingBootstrap';
@@ -186,6 +187,22 @@ export default async function LiveLanding() {
               <CopyCommand size="lg" track="landing_copy_hero" />
             </div>
             <p className={styles.fineprint}>Run in your project folder. Free, no account needed.</p>
+            <a
+              href="https://www.codehype.ai/product/archdraw?utm_source=codehype_badge"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Image
+                src="https://www.codehype.ai/badges/archdraw.svg?variant=find-us&v=20"
+                alt="Featured on CodeHype"
+                width={180}
+                height={65}
+                loading="lazy"
+                decoding="async"
+                unoptimized
+                style={{ display: 'inline-block', border: 0, width: '100%', maxWidth: 180, height: 'auto', maxHeight: 65 }}
+              />
+            </a>
           </div>
           <LandingReveal className={styles.heroStage} amount={0.02} duration={0.4} blur={false} distance={24}>
             <ScrollTilt><LazyLiveMapHero graphs={heroGraphs} /></ScrollTilt>
