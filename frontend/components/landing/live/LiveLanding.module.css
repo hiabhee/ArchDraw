@@ -108,8 +108,8 @@
 .heroAgents { display: inline-grid; vertical-align: baseline; font-style: italic; text-align: left; }
 .heroAgents > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: .12em; white-space: nowrap; animation: agentTurn 4s step-end infinite, agentBounce 2s ease-out infinite; }
 .heroAgents img { width: .75em; height: .75em; }
-.heroAgents [data-agent='codex'] { color: #9aa8ff; }
-.heroAgents [data-agent='claude'] { color: #d98755; visibility: hidden; animation-delay: -2s, 0s; }
+.heroAgents [data-agent='codex'] { color: var(--agent-codex-wordmark); }
+.heroAgents [data-agent='claude'] { color: var(--agent-claude-wordmark); visibility: hidden; animation-delay: -2s, 0s; }
 @keyframes agentTurn { 0% { visibility: visible; } 50% { visibility: hidden; } }
 @keyframes agentBounce {
   0% { transform: translateY(.16em); }

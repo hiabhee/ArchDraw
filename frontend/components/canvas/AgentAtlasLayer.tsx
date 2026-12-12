@@ -275,6 +275,7 @@ export function AgentAtlasLayer() {
       // of a node's height), with a floor so they never vanish when zoomed out.
       const scale = Math.min(Math.max(zoom * 1.4, 0.42), 1.5);
       const dark = darkRef.current;
+      const cardFill = dark ? '#16191f' : '#ffffff';
       const ink = dark ? '#e7eaee' : '#1d2026';
       const muted = dark ? 'rgba(231,234,238,0.6)' : 'rgba(29,32,38,0.55)';
       const tagBg = dark ? 'rgba(20,24,30,0.92)' : 'rgba(255,255,255,0.94)';
@@ -462,7 +463,7 @@ export function AgentAtlasLayer() {
         // Opaque card so edges never show through, with a light amber tint.
         ctx.globalAlpha = 1;
         roundRect(ctx, a.x, a.y, sw, sh, 10 * zoom);
-        ctx.fillStyle = dark ? '#16191f' : '#ffffff';
+        ctx.fillStyle = cardFill;
         ctx.fill();
         ctx.fillStyle = dark ? 'rgba(245,158,11,0.08)' : 'rgba(245,158,11,0.07)';
         ctx.fill();
@@ -602,8 +603,8 @@ export function AgentAtlasLayer() {
         ctx.strokeStyle = p.s.color;
         ctx.lineWidth = 1.6 * scale;
         ctx.beginPath();
-        ctx.roundRect(cx - outer, cy - outer, outer * 2, outer * 2, 4 * scale);
-        ctx.fillStyle = darkRef.current ? '#171b23' : '#ffffff';
+        roundRect(ctx, cx - outer, cy - outer, outer * 2, outer * 2, 4 * scale);
+        ctx.fillStyle = cardFill;
         ctx.fill();
         ctx.stroke();
         if (icon?.complete && icon.naturalWidth) {
