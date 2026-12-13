@@ -49,3 +49,25 @@ it('spreads long grouped retrieval flows across both axes with visible card gaps
     }
   }
 }, 30000);
+
+it('leaves breathing room between rows and parallel branches in a flat preview', async () => {
+  const result = await runMcpMermaidPipeline(`graph TD
+    pdf[PDF loader] --> split[Split text] --> embed[Mini LM embeddings]
+    embed -->|Store chunks| db[(Chroma DB)]
+    q[User question] --> query[Mini LM query embedding] --> r[Retriever]
+    r -->|Search| db
+    q -->|Original question| prompt[Build prompt]
+    r -->|Top 3 chunks| prompt
+    prompt --> chat[Chat Groq] --> answer[Answer]`, false);
+  if (!result.success) throw new Error('Preview layout failed');
+  const { nodes, geometrySummary } = result.data;
+  expect(geometrySummary).toMatchObject({ hardViolations: 0, labelCollisions: 0 });
+  for (const [i, a] of nodes.entries()) {
+    for (const b of nodes.slice(i + 1)) {
+      const dx = Math.max(b.position.x - a.position.x - a.width!, a.position.x - b.position.x - b.width!);
+      const dy = Math.max(b.position.y - a.position.y - a.height!, a.position.y - b.position.y - b.height!);
+      if (dx < 0) expect(dy).toBeGreaterThanOrEqual(64);
+      if (dy < 0) expect(dx).toBeGreaterThanOrEqual(80);
+    }
+  }
+});

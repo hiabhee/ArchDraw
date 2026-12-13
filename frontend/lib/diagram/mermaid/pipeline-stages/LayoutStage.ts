@@ -171,8 +171,11 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
     const profile = _context.metadata.layoutProfile;
     // Dense meshes need the full spacing search to keep their label corridors open.
     const cards = semanticObjects.nodes.filter(n => !isGroupLike(n)).length;
-    const relaxed = _context.metadata.fitPreviewLabels === true
-      && cards < semanticObjects.nodes.length && semanticObjects.edges.length <= cards * 1.25;
+    const sparsePreview = _context.metadata.fitPreviewLabels === true
+      && semanticObjects.edges.length <= cards * 1.25;
+    const relaxed = sparsePreview && cards < semanticObjects.nodes.length;
+    // Flat previews have no group padding to separate parallel branches.
+    const flatPreview = sparsePreview && cards === semanticObjects.nodes.length;
     const layoutOptions = profile === 'studio-minimal' || profile === 'studio-live'
       ? {
           nodeSep: process.env.EXP_NS48 ? (profile === 'studio-live' ? 72 : 48) : 72,
@@ -275,10 +278,10 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
     const placeCandidate = (spec: typeof candidates[number]) => applyRfLayout(
       { ...semanticObjects, nodes: spec.nodes } as unknown as Parameters<typeof applyRfLayout>[0],
       input.direction,
-      relaxed && spec.options ? {
+      sparsePreview && spec.options ? {
         ...spec.options,
-        nodeSep: Math.max(56, spec.options.nodeSep ?? 72),
-        rankSep: Math.max(56, spec.options.rankSep ?? 72),
+        nodeSep: Math.max(flatPreview ? 80 : 56, spec.options.nodeSep ?? 72),
+        rankSep: Math.max(flatPreview ? 68 : 56, spec.options.rankSep ?? 72),
       } : spec.options,
     ) as unknown as RFObjects;
 
