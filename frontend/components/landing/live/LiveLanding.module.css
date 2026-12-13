@@ -100,7 +100,11 @@
 }
 
 /* Hero */
+/* Leave room for the fixed 56px navigation. */
+.productHunt { display: flex; justify-content: center; padding: 80px 16px 0; }
+.productHunt img { display: block; max-width: 100%; height: auto; }
 .hero { position: relative; padding: 106px 0 40px; }
+.productHunt + .hero { padding-top: 24px; scroll-margin-top: 56px; }
 /* One centred stack: the claim, one line of detail, the command. The map is the stage below. */
 .heroTop { display: grid; justify-items: center; gap: 16px; max-width: 1160px; text-align: center; }
 .liveDot { width: 7px; height: 7px; border-radius: 50%; background: #5fe0a8; box-shadow: 0 0 12px #5fe0a8; animation: blink 1.8s ease-in-out infinite; }
@@ -345,6 +349,7 @@
   .heroStage { width: calc(100% - 16px); margin-top: 44px; }
   .proof { justify-content: flex-start; }
   .hero { padding-top: 96px; }
+  .productHunt + .hero { padding-top: 20px; }
   .problem, .how, .features, .privacy, .who, .learn, .faq { padding: 84px 0; }
   .learnCol { padding: 22px; }
   .final { padding: 110px 0; }

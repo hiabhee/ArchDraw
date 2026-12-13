@@ -143,6 +143,8 @@ const FAQ_JSON_LD = {
   ],
 };
 
+const SHOW_PRODUCT_HUNT_BADGE = false;
+
 export default async function LiveLanding() {
   const heroGraphs = await buildHeroGraphs();
   return (
@@ -151,6 +153,24 @@ export default async function LiveLanding() {
       <ScrollProgress />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }} />
       <main>
+        {SHOW_PRODUCT_HUNT_BADGE && (
+          <div className={styles.productHunt}>
+            <a
+              href="https://www.producthunt.com/products/archdraw?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-archdraw"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- Serve the live badge directly from Product Hunt. */}
+              <img
+                alt="ArchDraw - A live codebase map for Claude Code and Codex | Product Hunt"
+                width="250"
+                height="54"
+                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1357953&amp;theme=light&amp;t=1797194886038"
+              />
+            </a>
+          </div>
+        )}
+
         {/* ── Hero ─────────────────────────────────────────── */}
         <section id="start" className={styles.hero} aria-labelledby="hero-title">
           <Parallax speed={-90} className={styles.skyLayer}><div className={styles.sky} aria-hidden="true" /></Parallax>
