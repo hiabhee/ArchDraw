@@ -282,6 +282,7 @@ export async function layoutDiagramViaMermaid(
     const result = await runMermaidPipeline(mermaid, {
       layoutProfile,
       studioNodeSizes,
+      fitPreviewLabels: edges.some(edge => edge.data?.fitPreviewLabels === true),
       nodeSizeOverrides: new Map(layoutNodes.flatMap((node) => {
         if (!acceptsNodeContent(node)) return [];
         const blocks = readNodeContent(node.data?.content);

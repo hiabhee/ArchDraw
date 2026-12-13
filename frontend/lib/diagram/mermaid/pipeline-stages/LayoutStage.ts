@@ -169,10 +169,15 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
     // holds the agent tags of a live project map. Other appearances keep the shared
     // default geometry.
     const profile = _context.metadata.layoutProfile;
+    // Dense meshes need the full spacing search to keep their label corridors open.
+    const cards = semanticObjects.nodes.filter(n => !isGroupLike(n)).length;
+    const relaxed = _context.metadata.fitPreviewLabels === true
+      && cards < semanticObjects.nodes.length && semanticObjects.edges.length <= cards * 1.25;
     const layoutOptions = profile === 'studio-minimal' || profile === 'studio-live'
       ? {
           nodeSep: process.env.EXP_NS48 ? (profile === 'studio-live' ? 72 : 48) : 72,
-          rankSep: 60,
+          rankSep: relaxed ? 72 : 60,
+          ...(relaxed ? { infrastructureGap: 64 } : {}),
         }
       : undefined;
     const parentById = new Map(semanticObjects.nodes.map(node => [node.id, node.parentNode ?? (node.data as { parentId?: string } | undefined)?.parentId]));
@@ -270,7 +275,11 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
     const placeCandidate = (spec: typeof candidates[number]) => applyRfLayout(
       { ...semanticObjects, nodes: spec.nodes } as unknown as Parameters<typeof applyRfLayout>[0],
       input.direction,
-      spec.options,
+      relaxed && spec.options ? {
+        ...spec.options,
+        nodeSep: Math.max(56, spec.options.nodeSep ?? 72),
+        rankSep: Math.max(56, spec.options.rankSep ?? 72),
+      } : spec.options,
     ) as unknown as RFObjects;
 
     const foldsFor = (laid: RFObjects) => foldDirection
@@ -554,8 +563,16 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
         return measureLayoutAesthetics(applySubgraphBoundsToRf(laid.nodes) as never, [], geometryDirection).fitScale;
       };
       const found = searchGroupDirections(topGroups, otherDirection, fitOf);
-      if (found) {
-        const { candidate, measured } = produce(placeCandidate({ nodes: withDirections(found.assignment), options: candidates[0].options }));
+      // A strip of stages can become a set of vertical lanes. Give the lanes
+      // their own routing space before rejecting the mix for a crowded turn.
+      const roomy = relaxed && best.fit < 0.55 && topGroups.length >= 2;
+      const mixedOptions = [candidates[0].options];
+      if (roomy) mixedOptions.unshift({
+        ...candidates[0].options, nodeSep: 88, rankSep: 96, groupRankSep: 64, infrastructureGap: 72,
+      });
+      for (const options of mixedOptions) {
+        if (!found) break;
+        const { candidate, measured } = produce(placeCandidate({ nodes: withDirections(found.assignment), options }));
         const before = best.geometry.quality;
         const after = measured.geometry.quality;
         if (process.env.DEBUG_LAYOUT_STAGE === '1') {
@@ -573,6 +590,7 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
           best = { nodeQuality: measured.quality, geometry: measured.geometry, fit: measured.fit };
           layouted = candidate;
           mixedGroups = found.assignment;
+          break;
         }
       }
 
@@ -580,7 +598,7 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
       // similar canvas size but routes the graph much more cleanly. For small
       // grouped diagrams, route each top-level group once in the other
       // direction and keep a Pareto improvement with at most a small fit loss.
-      if (autoLayoutStyle && best && (best.geometry.quality.hardViolations > 0 || best.geometry.quality.crossings > 0 || best.geometry.quality.unexplainedPrivateOverlapLength > 0)
+      if (autoLayoutStyle && best && ((_context.metadata.fitPreviewLabels && best.fit < 0.5 && semanticObjects.nodes.length <= 16) || best.geometry.quality.hardViolations > 0 || best.geometry.quality.crossings > 0 || best.geometry.quality.unexplainedPrivateOverlapLength > 0)
         && semanticObjects.nodes.length <= MIX_ROUTE_SEARCH_MAX_NODES
         && topGroups.length <= MIX_ROUTE_SEARCH_MAX_GROUPS) {
         const routeAssignments: Map<string, FlowDirection>[] = topGroups.map(groupId => new Map([[groupId, otherDirection]]));
@@ -591,8 +609,12 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
             routeAssignments.push(new Map([[topGroups[i], otherDirection], [topGroups[j], otherDirection]]));
           }
         }
-        for (const assignment of routeAssignments) {
-          const { candidate, measured } = produce(placeCandidate({ nodes: withDirections(assignment), options: candidates[0].options }));
+        const trials = routeAssignments.map(assignment => ({ assignment, options: candidates[0].options }));
+        if (found && _context.metadata.fitPreviewLabels && best.fit < 0.5 && semanticObjects.nodes.length <= 16) {
+          for (const spec of candidates.slice(2)) trials.push({ assignment: new Map(found.assignment), options: spec.options });
+        }
+        for (const { assignment, options } of trials) {
+          const { candidate, measured } = produce(placeCandidate({ nodes: withDirections(assignment), options }));
           if (!best || !layouted) continue;
           const before = best.geometry.quality;
           const after = measured.geometry.quality;
@@ -608,7 +630,13 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
             || after.unexplainedPrivateOverlapLength < before.unexplainedPrivateOverlapLength
             || after.bendCount < before.bendCount;
           const keepsReadableScale = measured.fit >= best.fit * (1 - MIX_ROUTE_MAX_SHRINK);
-          if (noHardRegression && noRoutingRegression && improvesRouting && keepsReadableScale) {
+          // A very wide chat preview can lose half its readable size to avoid one crossing.
+          const readableMix = _context.metadata.fitPreviewLabels && best.fit < 0.5
+            && measured.fit >= best.fit * 1.4 && after.crossings <= before.crossings + 1
+            && after.unexplainedPrivateOverlapLength <= before.unexplainedPrivateOverlapLength
+            && after.bendCount < before.bendCount
+            && !measured.geometry.violations.some(issue => issue.code === 'LABEL_COLLISION');
+          if (noHardRegression && (readableMix || (noRoutingRegression && improvesRouting && keepsReadableScale))) {
             best = { nodeQuality: measured.quality, geometry: measured.geometry, fit: measured.fit };
             layouted = candidate;
             mixedGroups = assignment;
@@ -715,6 +743,49 @@ export class LayoutStage extends BaseStage<LayoutStageInput, RFObjects> {
           layouted = { ...layouted, nodes: next };
         }
       };
+      // A wrapped title can offset an entire lane of a folded chain. Snap near-level
+      // centres to the same row, keeping the existing route and fit checks.
+      if (foldDirection && _context.metadata.fitPreviewLabels && layouted.nodes.every(n => !isGroupLike(n))) {
+        const axis = foldDirection === 'TD' ? 'y' : 'x';
+        const center = (n: RFObjects['nodes'][number]) => n.position[axis] + ((axis === 'y' ? n.height : n.width) ?? 0) / 2;
+        const sorted = [...layouted.nodes].sort((a, b) => center(a) - center(b));
+        const targets = new Map<string, number>();
+        for (let i = 0; i < sorted.length;) {
+          const start = i++;
+          while (i < sorted.length && center(sorted[i]) - center(sorted[start]) <= 12) i++;
+          const target = (center(sorted[start]) + center(sorted[i - 1])) / 2;
+          for (let j = start; j < i; j++) if (center(sorted[j]) !== target) targets.set(sorted[j].id, target);
+        }
+        if (targets.size) tryStep(layouted.nodes.map(n => targets.has(n.id)
+          ? { ...n, position: { ...n.position, [axis]: n.position[axis] + targets.get(n.id)! - center(n) } }
+          : n), best.fit - 1e-9);
+      }
+      // Dagre can reverse two cards inside a vertical chain to shorten an outside link.
+      // Reuse existing slots only for an unambiguous path of equally sized siblings.
+      if (_context.metadata.fitPreviewLabels) {
+        for (const group of layouted.nodes.filter(isGroupLike)) {
+          const row = layouted.nodes.filter(n => parentById.get(n.id) === group.id);
+          if (row.length < 3 || row.some(n => isGroupLike(n) || n.width !== row[0].width || n.height !== row[0].height)) continue;
+          const vertical = row.every(n => n.position.x === row[0].position.x);
+          if (!vertical && !row.every(n => n.position.y === row[0].position.y)) continue;
+          const ids = new Set(row.map(n => n.id));
+          const links = layouted.edges.filter(e => ids.has(e.source) && ids.has(e.target));
+          const next = new Map(links.map(e => [e.source, e.target]));
+          if (links.length !== row.length - 1 || next.size !== links.length) continue;
+          const targets = new Set(next.values());
+          let id = row.find(n => !targets.has(n.id))?.id;
+          const axis = vertical ? 'y' : 'x';
+          row.sort((a, b) => a.position[axis] - b.position[axis]);
+          const slots = new Map<string, typeof row[number]['position']>();
+          for (const slot of row) {
+            if (!id || slots.has(id)) break;
+            slots.set(id, slot.position);
+            id = next.get(id);
+          }
+          if (slots.size !== row.length || row.every(n => slots.get(n.id) === n.position)) continue;
+          tryStep(layouted.nodes.map(n => slots.has(n.id) ? { ...n, position: slots.get(n.id)! } : n), best.fit - 1e-9);
+        }
+      }
       tryStep(packGroupColumns(layouted.nodes as never, geometryDirection, { gap: COLUMN_PACK_GAP }), best.fit - 1e-9);
       // A column stacked too tightly (labels land on the cards) is opened to the same even gap,
       // kept only when that routes no worse (on some dense diagrams the tight stack routes better).
