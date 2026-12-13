@@ -2,7 +2,8 @@ import { z } from 'zod';
 import type { DrawOnCanvasInput } from './schema.js';
 
 export const DIAGRAM_INSTRUCTIONS = `Choose the ArchDraw tool by what the reader needs to see.
-- For architecture, dependency maps and connected flows, start with generate_diagram and compactResponse:true to lay out the topology.
+- For architecture, dependency maps and connected flows, start with generate_diagram and compactResponse:true to lay out the topology. Declare subgraphs in data-flow order. Put each component in one boundary, list parallel branches in matching order, then connect groups through their component IDs. Let ArchDraw size and position cards and groups. Omit direction unless orientation matters. Use a short action on edges where it adds meaning and a short subtitle only for extra information.
+- Read previewQuality and issues. For overlaps, blocked routes or label collisions, reuse workingSessionId with layout_diagram. Try the other direction for a wide or tall graph, zones for a hub, or fold for a long chain. Preserve real connections. Recheck the result before show_diagram and report unresolved issues.
 - For a comparison, infographic, timeline, whiteboard, custom illustration or any visual led by text and placement, start with draw_on_canvas. Plan the reading order and use editable text for titles and explanations, shapes for panels and dividers, and cards for connected objects. Use notes for callouts, customPath and customElements for bespoke connected shapes, and content blocks for text, code, images, GIFs and links inside a node.
 - For an annotated architecture, generate the topology, then use draw_on_canvas on the same session to add the title, legend, callouts or rich node content the reader needs. Simple flows can stay simple.
 - Call get_canvas_guide for working examples of composition, custom nodes and rich content. Use the user's actual labels, data and media.

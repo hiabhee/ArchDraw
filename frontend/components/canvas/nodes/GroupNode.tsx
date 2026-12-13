@@ -262,7 +262,7 @@ function GroupNodeComponent({ id, data, selected }: NodeProps) {
             alignItems: 'center',
             gap: 4,
             padding: brutal ? '4px 10px' : 0,
-            fontSize: brutal ? 12 : studio ? 13 : 11,
+            fontSize: brutal ? 12 : studio ? 'var(--studio-group-caption, 13px)' : 11,
             fontWeight: brutal ? 700 : studio ? 600 : 500,
             letterSpacing: '0.04em',
             textTransform: brutal ? 'uppercase' : 'none',

@@ -1,0 +1,26 @@
+graph LR
+subgraph ingest["1 · Ingestion and indexing"]
+pdf[PDF corpus] --> loader["Py PDF Loader<br/>Page text, source and page number"]
+loader --> chunk["Recursive chunking<br/>1,000 characters · 200 overlap"]
+chunk --> embed["all-MiniLM-L6-v2<br/>384-dimensional document embeddings"]
+embed -->|Vectors| records["Index records<br/>Generated IDs, text, metadata and vectors"]
+chunk -->|Text and page metadata| records
+records --> db["Persistent Chroma DB<br/>pdf_documents · squared L2"]
+end
+subgraph retrieval["2 · Query and retrieval"]
+query["Notebook query<br/>Proposed Methodology"] --> encoder["Same Mini LM encoder<br/>384-dimensional query vector"]
+encoder --> search["Nearest-neighbor lookup<br/>Request top 5"]
+search -->|Texts, metadata, distances| score{"1 − distance ≥ 0?"}
+score -->|All 5 rejected| empty["Empty list<br/>Cell 37"]
+score -->|Pass| ranked["Ranked passages<br/>Text, source, page and distance"]
+end
+subgraph answer["3 · Planned answer generation"]
+check{"Sufficient evidence?"} -->|No| report[Report insufficient evidence]
+check -->|Yes| prompt["Grounding prompt<br/>Question, passages and page references"]
+prompt --> model[LLM generates grounded answer]
+model --> result[Answer with source and page citations]
+end
+db -->|Indexed vectors| search
+empty -.-> check
+ranked -.-> check
+query -.->|Original question| prompt

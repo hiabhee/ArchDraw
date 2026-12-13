@@ -1,5 +1,6 @@
 import type { ReactFlowNode, ReactFlowEdge } from '../types/index.js';
 import type { UpdateDiagramInput } from '../lib/schema.js';
+import { diagramPipeline } from '../lib/diagram-pipeline.js';
 import { getDiagramState } from '../lib/diagram-state.js';
 import { validateGraph } from './validate-diagram.js';
 import { fetchWithTimeout, getApiBase } from '../lib/http.js';
@@ -7,7 +8,6 @@ import {
   TIER_COLORS,
   COMM_COLORS,
   TIER_X_POSITIONS_LR,
-  DEFAULT_NODE_WIDTH,
   DEFAULT_NODE_HEIGHT,
   DEFAULT_GROUP_WIDTH,
   DEFAULT_GROUP_HEIGHT,
@@ -23,7 +23,7 @@ function tierOf(node: ReactFlowNode): string {
 
 /** Find a non-colliding spot for a new node below the existing nodes of its tier. */
 function findPlacement(nodes: ReactFlowNode[], tier: string): { x: number; y: number } {
-  const sameTier = nodes.filter(n => tierOf(n) === tier);
+  const sameTier = nodes.filter(n => !n.parentNode && tierOf(n) === tier);
   if (sameTier.length === 0) {
     return { x: TIER_X_POSITIONS_LR[tier as keyof typeof TIER_X_POSITIONS_LR] ?? 50, y: 80 };
   }
@@ -133,12 +133,16 @@ export async function updateDiagram(input: UpdateDiagramInput, workingSession?: 
       }
       addedIds.add(node.id);
     }
-    const newNodes: ReactFlowNode[] = input.addNodes.map(node => {
+    for (const node of input.addNodes) {
       const tier = (node.tier || 'compute').toLowerCase();
       const isGroup = node.isGroup === true;
-      const placement = findPlacement(nodes, tier);
+      const siblings = nodes.filter(n => n.parentNode === node.parentId);
+      const placement = node.parentId
+        ? { x: 28, y: siblings.reduce((bottom, n) => Math.max(bottom, n.position.y + (n.height ?? DEFAULT_NODE_HEIGHT) + VERTICAL_GAP), 48) }
+        : findPlacement(nodes, tier);
+      const size = diagramPipeline?.mcpCardSize(node.label, node.subtitle);
 
-      return {
+      nodes.push({
         id: node.id,
         type: isGroup ? 'groupNode' : 'systemNode',
         position: placement,
@@ -155,13 +159,12 @@ export async function updateDiagram(input: UpdateDiagramInput, workingSession?: 
           parentId: node.parentId,
           groupColor: node.groupColor,
         },
-        width: isGroup ? (node.width || DEFAULT_GROUP_WIDTH) : (node.width || DEFAULT_NODE_WIDTH),
-        height: isGroup ? (node.height || DEFAULT_GROUP_HEIGHT) : (node.height || DEFAULT_NODE_HEIGHT),
+        width: isGroup ? (node.width || DEFAULT_GROUP_WIDTH) : (size?.width ?? node.width ?? 300),
+        height: isGroup ? (node.height || DEFAULT_GROUP_HEIGHT) : (size?.height ?? node.height ?? DEFAULT_NODE_HEIGHT),
         zIndex: isGroup ? 0 : 1,
         ...(node.parentId ? { parentNode: node.parentId } : {}),
-      };
-    });
-    nodes = [...nodes, ...newNodes];
+      });
+    }
     changes.nodesAdded = input.addNodes.length;
     changes.nodesRepositioned += input.addNodes.length;
   }
@@ -205,6 +208,17 @@ export async function updateDiagram(input: UpdateDiagramInput, workingSession?: 
       changes: { nodesAdded: 0, nodesRemoved: 0, nodesUpdated: 0, edgesAdded: 0, edgesRemoved: 0, nodesRepositioned: 0 },
       error: `Update rejected: ${errors.map(issue => issue.message).join(' ')}`,
     };
+  }
+
+  // Keep manual whiteboards intact. Pure architecture additions need ranks from their new edges.
+  if (diagramPipeline && changes.nodesAdded && nodes.every(n => ['shapeNode', 'systemNode', 'groupNode'].includes(n.type))) {
+    try {
+      const laid = await diagramPipeline.layoutMcpGraph(nodes, edges, state.direction ?? 'LR');
+      nodes = laid.nodes;
+      edges = laid.edges;
+    } catch {
+      return { success: false, nodes: state.nodes, edges: state.edges, message: '', changes, error: 'Layout failed. The existing diagram was left unchanged.' };
+    }
   }
 
   let sessionId: string | undefined;

@@ -1,0 +1,92 @@
+[
+  {
+    "label": "Checkout",
+    "previewQuality": {
+      "status": "ok",
+      "hardViolations": 0,
+      "crossings": 0,
+      "weightedCrossings": 0,
+      "unexplainedPrivateOverlapLength": 0,
+      "criticalPathDisconnectCount": 0,
+      "bendCount": 3,
+      "totalPathLength": 934.3865133193681,
+      "area": 618380,
+      "labelCollisions": 0
+    },
+    "direction": "TD",
+    "nodes": 7,
+    "edges": 6
+  },
+  {
+    "label": "Telemetry",
+    "previewQuality": {
+      "status": "ok",
+      "hardViolations": 0,
+      "crossings": 0,
+      "weightedCrossings": 0,
+      "unexplainedPrivateOverlapLength": 0,
+      "criticalPathDisconnectCount": 0,
+      "bendCount": 4,
+      "totalPathLength": 1546.2797699790517,
+      "area": 731284.7999999999,
+      "labelCollisions": 0
+    },
+    "direction": "LR",
+    "nodes": 12,
+    "edges": 8
+  },
+  {
+    "label": "Release",
+    "previewQuality": {
+      "status": "ok",
+      "hardViolations": 0,
+      "crossings": 0,
+      "weightedCrossings": 0,
+      "unexplainedPrivateOverlapLength": 0,
+      "criticalPathDisconnectCount": 0,
+      "bendCount": 2,
+      "totalPathLength": 520.2458698356829,
+      "area": 515424,
+      "labelCollisions": 0
+    },
+    "direction": "TD",
+    "nodes": 12,
+    "edges": 11
+  },
+  {
+    "label": "Search",
+    "previewQuality": {
+      "status": "ok",
+      "hardViolations": 0,
+      "crossings": 0,
+      "weightedCrossings": 0,
+      "unexplainedPrivateOverlapLength": 0,
+      "criticalPathDisconnectCount": 0,
+      "bendCount": 4,
+      "totalPathLength": 1125.079769979052,
+      "area": 548800,
+      "labelCollisions": 0
+    },
+    "direction": "TD",
+    "nodes": 7,
+    "edges": 8
+  },
+  {
+    "label": "Support",
+    "previewQuality": {
+      "status": "degraded",
+      "hardViolations": 0,
+      "crossings": 0,
+      "weightedCrossings": 0,
+      "unexplainedPrivateOverlapLength": 36,
+      "criticalPathDisconnectCount": 0,
+      "bendCount": 11,
+      "totalPathLength": 5597.608134440862,
+      "area": 914544,
+      "labelCollisions": 0
+    },
+    "direction": "LR",
+    "nodes": 11,
+    "edges": 10
+  }
+]

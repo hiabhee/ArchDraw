@@ -1,7 +1,8 @@
 import type { ReactFlowNode, ReactFlowEdge } from '../types/index.js';
 import type { ApplyTemplateInput } from '../lib/schema.js';
 import { normalizeLayer, getTierColor } from '../lib/node-catalog.js';
-import { COMM_COLORS } from '../lib/constants.js';
+import { diagramPipeline } from '../lib/diagram-pipeline.js';
+import { COMM_COLORS, TIER_X_POSITIONS_LR } from '../lib/constants.js';
 import { describeSaveFailure, previewOptions } from '../lib/preview-links.js';
 import { fetchWithTimeout, getApiBase } from '../lib/http.js';
 import type { TierType } from '../types/index.js';
@@ -294,49 +295,27 @@ export async function applyTemplate(input: ApplyTemplateInput): Promise<{
       }
     }
 
-    const TIER_X: Record<string, number> = {
-      client: 50,
-      edge: 320,
-      compute: 650,
-      async: 1000,
-      data: 1350,
-      observe: 1700,
-      external: 2050,
-    };
-
-    const tierNodes: Record<string, TemplateNode[]> = {};
-    for (const node of templateNodes) {
+    const nextY = new Map<string, number>();
+    let reactFlowNodes: ReactFlowNode[] = templateNodes.map((node) => {
       const tier = node.tier || 'compute';
-      if (!tierNodes[tier]) {
-        tierNodes[tier] = [];
-      }
-      tierNodes[tier].push(node);
-    }
-
-    const yCounters: Record<string, number> = {};
-    const reactFlowNodes: ReactFlowNode[] = templateNodes.map((node) => {
-      const tier = node.tier || 'compute';
-      if (!yCounters[tier]) yCounters[tier] = 50;
-      const y = yCounters[tier];
-      yCounters[tier] += 100;
-
+      const y = nextY.get(tier) ?? 50;
+      const size = diagramPipeline?.mcpCardSize(node.label) ?? { width: 300, height: 110 };
+      nextY.set(tier, y + size.height + 72);
       const normalizedTier = normalizeLayer(tier) as TierType;
 
       return {
         id: node.id,
         type: 'systemNode',
-        position: { x: TIER_X[tier] || 650, y },
+        position: { x: TIER_X_POSITIONS_LR[normalizedTier] || 650, y },
         data: {
           label: node.label,
-          subtitle: node.label,
           icon: node.icon,
           layer: normalizedTier,
           tier: normalizedTier,
           tierColor: getTierColor(normalizedTier),
           category: template.category,
         },
-        width: 180,
-        height: 70,
+        ...size,
         zIndex: 1,
       };
     });
@@ -353,7 +332,7 @@ export async function applyTemplate(input: ApplyTemplateInput): Promise<{
         id: `edge-${idx}`,
         source: edge.source,
         target: edge.target,
-        type: 'smooth',
+        type: 'simpleFloating',
         animated: commStyle.animated,
         label: edgeLabel,
         labelShowBg: true,
@@ -374,6 +353,8 @@ export async function applyTemplate(input: ApplyTemplateInput): Promise<{
         },
       };
     });
+
+    if (diagramPipeline) reactFlowNodes = (await diagramPipeline.layoutMcpGraph(reactFlowNodes, reactFlowEdges, 'LR')).nodes;
 
     let diagramUrl: string | undefined;
     let sessionId: string | undefined;

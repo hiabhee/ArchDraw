@@ -56,6 +56,7 @@ const TOOLS: Tool[] = [
     description: `Lay out an architecture, dependency map or connected flow from Mermaid and show it in the chat. Start with draw_on_canvas when the brief is a comparison, timeline, custom illustration, or other visual led by text and placement. The optional preview and edit links expire after 7 days.
 
 **Plan the main flow first.** For a simple request, make one Mermaid call with 3–6 named nodes where possible. For a broad architecture request, start with a readable overview of the major components and flows. Include detailed subsystems and secondary connections when the user asks for that depth. Start with graph LR. Use the direction argument when the user requests a specific orientation.
+- Declare subgraphs in data-flow order. Put each component in one boundary, list parallel branches in matching order, then connect groups through their component IDs. Let ArchDraw size and position cards and groups. Omit direction unless orientation matters. Use a short action on edges where it adds meaning and a short subtitle only for extra information.
 - Connect each step to the one it calls or triggers. Show where branches rejoin. Keep real return paths, feedback loops, and hub connections.
 - Use short node names and edge labels. Place branches beside the main flow and keep return paths clear of it. When a title, legend, callout or rich content makes the architecture clearer, add it with draw_on_canvas in the same working session.
 
@@ -65,7 +66,7 @@ Example:
       api -->|Save order| db[("Orders DB")]
       api -.->|Queue confirmation| worker["Email Worker"]
 
-Use structured nodes and edges only if already supplied. Keep workingSessionId for edits. Repair hard layout faults in that session. Set publish:false for private diagrams.`,
+Use structured nodes and edges only if already supplied. Keep the exact workingSessionId UUID returned by the tool for edits. Read previewQuality and issues. For overlaps, blocked routes or label collisions, reuse workingSessionId with layout_diagram. Try the other direction for a wide or tall graph, zones for a hub, or fold for a long chain. Preserve real connections. Recheck the result before show_diagram and report unresolved issues. Set publish:false for private diagrams.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -92,8 +93,8 @@ Use structured nodes and edges only if already supplied. Keep workingSessionId f
               tierColor: { type: 'string', description: 'Override tier color hex' },
               accentColor: { type: 'string', description: 'Highlight color: #3b82f6 #0ea5e9 #06b6d4 #14b8a6 #22c55e #f59e0b #f97316 #ef4444 #ec4899 #6b7280 #f43f5e #a855f7 #84cc16 #fb923c' },
               status: { type: 'string', enum: ['healthy', 'warning', 'error', 'unknown'], description: 'Status dot shown on node' },
-              width: { type: 'number', description: 'Width px. Groups: 400-800. Nodes: 160-260.' },
-              height: { type: 'number', description: 'Height px. Groups: 200-400. Nodes: 60-90.' },
+              width: { type: 'number', description: 'Legacy field. Omit for automatic sizing.' },
+              height: { type: 'number', description: 'Legacy field. Omit for automatic sizing.' },
               shape: { type: 'string', enum: ['rectangle', 'diamond', 'ellipse', 'hexagon'], description: 'Node shape' },
             },
             required: ['id', 'label', 'tier', 'subtitle'],
@@ -252,7 +253,7 @@ add edges, remove edges, or update node properties — without regenerating the 
         workingSessionId: { type: 'string', description: 'The exact workingSessionId returned by an earlier call about this canvas. Required on the hosted server. Never invent a value or use the share sessionId.' },
         addNodes: {
           type: 'array',
-          description: 'Nodes to add',
+          description: 'Add components together with their connections. Architecture additions may reposition existing cards.',
           items: {
             type: 'object',
             properties: {
@@ -261,6 +262,8 @@ add edges, remove edges, or update node properties — without regenerating the 
               tier: { type: 'string', description: 'Tier: client, edge, compute, async, data, observe, external' },
               subtitle: { type: 'string', description: 'Optional short description' },
               icon: { type: 'string', description: 'Optional icon name' },
+              parentId: { type: 'string', description: 'ID of the group that should contain this component.' },
+              isGroup: { type: 'boolean', description: 'Create a group for children that reference this ID.' },
             },
             required: ['id', 'label', 'tier'],
           },
@@ -349,7 +352,7 @@ Works on the current diagram (workingSessionId). The reply lists every node's ne
     name: 'draw_on_canvas',
     title: 'Draw on an ArchDraw canvas',
     annotations: { title: 'Draw on an ArchDraw canvas', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
-    description: `Start here for a whiteboard, comparison, infographic, timeline, custom illustration or any visual led by text and exact placement. Also use this tool to add labels, legends, callouts and rich node content to an existing architecture. Choose elements for the reader's task: editable headings and text in columns, shapes for backgrounds and dividers, notes for callouts, custom cards for connected symbols, and content blocks for detail or media inside nodes. See get_canvas_guide for runnable examples.
+    description: `Use generate_diagram for connected architectures and flows. Start here for a whiteboard, comparison, infographic, timeline, custom illustration or any visual led by text and exact placement. Also use this tool to add labels, legends, callouts and rich node content to an existing architecture. Choose elements for the reader's task: editable headings and text in columns, shapes for backgrounds and dividers, notes for callouts, custom cards for connected symbols, and content blocks for detail or media inside nodes. See get_canvas_guide for runnable examples.
 
 HOW IT WORKS
 - Coordinates are canvas pixels from the top-left. Studio cards with icons are 300px wide and grow taller when the title or subtitle wraps. Leave about 60px between rendered cards and use the returned dimensions for adjustments.
@@ -749,7 +752,7 @@ async function dispatchTool(name: string, args: ToolArgs, workingSession: string
       const summary = result.message || `Diagram generated with ${result.metadata.nodeCount} nodes and ${result.metadata.edgeCount} connections.`;
       const quality = result.previewQuality;
       const layoutFeedback = quality && (quality.hardViolations || quality.crossings || quality.criticalPathDisconnectCount || quality.labelCollisions || quality.unexplainedPrivateOverlapLength)
-        ? `\n\nLayout review: ${quality.hardViolations} hard issues (including ${quality.labelCollisions} label collisions), ${quality.crossings} crossings, ${quality.criticalPathDisconnectCount} main-flow route failures, ${Math.round(quality.unexplainedPrivateOverlapLength)}px of shared path. Check the preview and make a targeted repair if it improves readability.`
+        ? `\n\nLayout review: ${quality.hardViolations} hard issues (including ${quality.labelCollisions} label collisions), ${quality.crossings} crossings, ${quality.criticalPathDisconnectCount} main-flow route failures, ${Math.round(quality.unexplainedPrivateOverlapLength)}px of shared path. Use layout_diagram with this workingSessionId for hard issues. Try the other orientation or zones for a hub. Preserve all real connections.`
         : '';
       if (!result.success) {
         return { ...errorResult(`Diagram generation failed: ${(result.errors || ['Unknown error']).join('; ')}`), structuredContent };
@@ -971,7 +974,7 @@ async function dispatchTool(name: string, args: ToolArgs, workingSession: string
 
 /** The layout problems block for a drawing reply: what to fix, so the next call can fix it. */
 function layoutIssuesText(issues: Array<{ message: string }> | undefined): string {
-  if (!issues?.length) return '\nLayout check: no overlaps, every card inside its group, room for every label.';
+  if (!issues?.length) return '\nLayout check: no box overlaps, group overflow or short label gaps detected.';
   return `\nLayout problems (fix these with move / update / distribute before showing the user):\n${issues.map((issue, i) => `${i + 1}. ${issue.message}`).join('\n')}`;
 }
 

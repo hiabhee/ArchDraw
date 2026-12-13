@@ -82,6 +82,8 @@ interface CompoundContext {
   nodeSep: number;
   rankSep: number;
   groupRankSep?: number;
+  /** Clearance for infrastructure cards placed next to their dependencies. */
+  infrastructureGap?: number;
   warnings: string[];
   globalEdgeDensity?: number;
 }
@@ -1018,7 +1020,7 @@ function layoutLevel(members: string[], ctx: CompoundContext, depth: number = 0)
     memberRects.set(id, { x, y, width: d.width, height: d.height });
   }
   if (depth > 0) {
-    placeInfrastructureMembers(members, memberRects, ctx, resolveMember, Math.max(24, nodeSep / 3));
+    placeInfrastructureMembers(members, memberRects, ctx, resolveMember, Math.max(ctx.infrastructureGap ?? 24, nodeSep / 3));
   }
 
   for (const id of members) {
@@ -1157,6 +1159,7 @@ export function layoutCompoundTwoPhase(params: LayoutParams): LayoutResult | nul
       nodeSep: baseNodeSep,
       rankSep: baseRankSep,
       groupRankSep: opts.groupRankSep,
+      infrastructureGap: opts.infrastructureGap,
       warnings,
       globalEdgeDensity: params.edges.reduce(
         (count, edge) => count + Math.min(1, getLayoutEdgeWeight(edge) / 3),

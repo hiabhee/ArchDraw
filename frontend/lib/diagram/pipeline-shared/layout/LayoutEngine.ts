@@ -53,6 +53,8 @@ export interface LayoutOptions {
   rankSep?: number;
   /** Override rank spacing inside groups when labels need more room. */
   groupRankSep?: number;
+  /** Clearance for infrastructure cards placed next to their dependencies. */
+  infrastructureGap?: number;
   marginX?: number;
   marginY?: number;
   padding?: number;

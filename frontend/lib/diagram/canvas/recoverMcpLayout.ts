@@ -2,13 +2,15 @@ import type { Edge, Node } from 'reactflow';
 import { findNodeCollisions } from '../geometry/diagramGeometry';
 import { layoutDiagramViaMermaid, type LayoutDirection } from '../mermaid/relayout';
 import { ensureSubgraphBoundsContainChildren } from '../mermaid/recomputeSubgraphBounds';
+import type { NodeIconMode } from '../nodes/nodeIconVisibility';
 import { getEffectiveNodeDimensions } from '../nodes/shapeNodeDimensions';
 
-const studio = { renderStyleId: 'studio-minimal', iconMode: 'off' } as const;
+// The inline widget and SVG renderer both display icons, even when the editor hides them.
+export const MCP_STUDIO = { renderStyleId: 'studio-minimal', iconMode: 'all' } as const;
 
 /** Saved diagrams created before direction was included in preview links. */
-function inferDirection(nodes: Node[], edges: Edge[]): LayoutDirection {
-  const cards = new Map(nodes.map(node => [node.id, { ...node, ...getEffectiveNodeDimensions(node, studio.renderStyleId, studio.iconMode) }]));
+function inferDirection(nodes: Node[], edges: Edge[], iconMode: NodeIconMode): LayoutDirection {
+  const cards = new Map(nodes.map(node => [node.id, { ...node, ...getEffectiveNodeDimensions(node, MCP_STUDIO.renderStyleId, iconMode) }]));
   let down = 0;
   let right = 0;
   for (const edge of edges) {
@@ -23,25 +25,46 @@ function inferDirection(nodes: Node[], edges: Edge[]): LayoutDirection {
   return down > right ? 'TD' : 'LR';
 }
 
+// Expanding a stale group can cover a neighbour even when no two cards touch.
+// Compare siblings in their common coordinate space, never a child with its ancestor.
+function frameCollisions(nodes: Node[], iconMode: NodeIconMode) {
+  const boxes = nodes.filter(node => ['shapeNode', 'systemNode', 'groupNode'].includes(node.type ?? ''))
+    .map(node => ({ ...node, ...getEffectiveNodeDimensions(node, MCP_STUDIO.renderStyleId, iconMode) }));
+  const pairs: string[][] = [];
+  for (const frame of boxes) {
+    if (frame.type !== 'groupNode') continue;
+    for (const other of boxes) {
+      if (other.parentNode !== frame.parentNode || (other.type === 'groupNode' && other.id <= frame.id)) continue;
+      if (frame.position.x < other.position.x + other.width && other.position.x < frame.position.x + frame.width
+        && frame.position.y < other.position.y + other.height && other.position.y < frame.position.y + frame.height) {
+        pairs.push([frame.id, other.id]);
+      }
+    }
+  }
+  return pairs;
+}
+
 /** Open a saved MCP graph using the dimensions the Studio cards actually render. */
-export async function recoverMcpLayout(nodes: Node[], edges: Edge[], requestedDirection?: string | null) {
+export async function recoverMcpLayout(nodes: Node[], edges: Edge[], requestedDirection?: string | null, iconMode: NodeIconMode = MCP_STUDIO.iconMode) {
+  const studio = { ...MCP_STUDIO, iconMode };
   const direction = requestedDirection === 'TD' || requestedDirection === 'LR'
-    ? requestedDirection : inferDirection(nodes, edges);
-  const containedNodes = ensureSubgraphBoundsContainChildren(nodes, studio.renderStyleId, studio.iconMode);
-  if (!findNodeCollisions(containedNodes, studio).length) return { nodes: containedNodes, direction };
+    ? requestedDirection : inferDirection(nodes, edges, iconMode);
+  const containedNodes = ensureSubgraphBoundsContainChildren(nodes, MCP_STUDIO.renderStyleId, iconMode);
+  if (!findNodeCollisions(containedNodes, studio).length && !frameCollisions(containedNodes, iconMode).length) return { nodes: containedNodes, direction };
 
   const candidate = await layoutDiagramViaMermaid(containedNodes, edges, direction, {
     ...studio, layoutProfile: 'studio-minimal', foldLongFlows: false, mixGroupDirections: false,
   });
-  if (!candidate.success || candidate.nodes.length !== containedNodes.length || findNodeCollisions(candidate.nodes, studio).length) {
+  const fitted = ensureSubgraphBoundsContainChildren(candidate.nodes, MCP_STUDIO.renderStyleId, iconMode);
+  if (!candidate.success || fitted.length !== containedNodes.length || findNodeCollisions(fitted, studio).length || frameCollisions(fitted, iconMode).length) {
     return { nodes: containedNodes, direction };
   }
-  return { nodes: candidate.nodes, direction };
+  return { nodes: fitted, direction };
 }
 
 export async function prepareMcpResult(nodes: Node[], edges: Edge[], direction?: LayoutDirection) {
   const recovered = await recoverMcpLayout(nodes, edges, direction);
-  return { ...recovered, collisions: findNodeCollisions(recovered.nodes, studio).flatMap(issue =>
+  return { ...recovered, collisions: frameCollisions(recovered.nodes, MCP_STUDIO.iconMode).concat(findNodeCollisions(recovered.nodes, MCP_STUDIO).flatMap(issue =>
     issue.code === 'NODE_COLLISION' ? [[issue.nodeId, issue.otherNodeId]] : [],
-  ) };
+  )) };
 }

@@ -53,6 +53,9 @@ describe('hosted (stateless HTTP) mode', () => {
     expect(result.instructions).toContain('start with generate_diagram');
     expect(result.instructions).toContain('start with draw_on_canvas');
     expect(result.instructions).toContain('get_canvas_guide');
+    expect(result.instructions).toContain('Declare subgraphs in data-flow order');
+    expect(result.instructions).toContain('previewQuality');
+    expect(result.instructions).toContain('layout_diagram');
   });
 
   it.each([

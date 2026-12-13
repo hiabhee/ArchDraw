@@ -33,6 +33,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTheme } from '@/lib/theme/appTheme';
 import '@/components/canvas/nodes/nodeStyles.css';
 import { CanvasHostProvider, type CanvasHost } from '@/lib/diagram/canvas/CanvasHostContext';
+import { MCP_STUDIO } from '@/lib/diagram/canvas/recoverMcpLayout';
 import { previewCopyUrl } from '@/lib/diagram/canvas/previewCopy';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { pngDataUrlToBlob } from '@/lib/diagram/export/prepareReactFlowForImageExport';
@@ -82,6 +83,7 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
   const { fitView, getNodes, getEdges, getZoom } = useReactFlow();
   const viewerRef = useRef<HTMLDivElement>(null);
   const editablePreview = Boolean(canvas.isMcpPreview);
+  const iconMode = editablePreview ? MCP_STUDIO.iconMode : undefined;
   const searchParams = useSearchParams();
 
   // Preserve the creator's render style (if any) from the share URL.
@@ -151,9 +153,10 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
     renderStyleId: renderStyle,
     colorThemeId: renderStyle === 'studio-minimal' || renderStyle === 'studio-metallic' ? 'studio-minimal' : 'slate',
     direction: layoutDir,
+    iconMode,
     isDark,
     planKey: `share:${canvasId ?? 'none'}`,
-  }), [displayedNodes, displayedEdges, renderStyle, layoutDir, isDark, canvasId]);
+  }), [displayedNodes, displayedEdges, renderStyle, layoutDir, iconMode, isDark, canvasId]);
 
   if (!canvas) {
     return (

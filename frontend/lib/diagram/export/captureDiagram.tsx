@@ -122,7 +122,7 @@ export async function captureDiagram(options: CaptureOptions) {
   try {
     const nodes = options.nodes.map((node) => ({ ...node, selected: false, dragging: false }));
     const edges = options.edges.map((edge) => ({ ...edge, selected: false, animated: false }));
-    const view = { ...options.view, readOnly: true, nodes, edges };
+    const view = { ...options.view, readOnly: true, exporting: true, nodes, edges };
     const instance = await new Promise<ReactFlowInstance>((resolve, reject) => {
       let flow: ReactFlowInstance | undefined;
       let ready = false;

@@ -5,6 +5,7 @@ import { mixHex } from '@/lib/theme/mixHex';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDiagramStore } from '@/store/diagramStore';
 import { splitComposedEdgeLabel } from '@/lib/diagram/edges/edgeLabelLayout';
+import { useCanvasHost } from '@/lib/diagram/canvas/CanvasHostContext';
 import { useCanvasTheme } from '@/lib/theme/appTheme';
 import { useDiagramAesthetics } from '@/lib/theme/useDiagramAesthetics';
 import {
@@ -42,6 +43,7 @@ export function EdgeLabel({
   responseLabel,
 }: EdgeLabelProps) {
   const { isDark } = useCanvasTheme();
+  const { exporting } = useCanvasHost();
   const { renderStyleId } = useDiagramAesthetics();
   const updateEdgeLabel = useDiagramStore((s) => s.updateEdgeLabel);
   const updateEdgeData = useDiagramStore((s) => s.updateEdgeData);
@@ -223,7 +225,7 @@ export function EdgeLabel({
   }
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" initial={!exporting}>
       {editing ? (
         <motion.input
           key="edit"

@@ -19,6 +19,10 @@ interface PipelineGraph {
 }
 
 interface DiagramPipeline {
+  mcpCardSize(label: string, subtitle?: string): { width: number; height: number };
+  layoutMcpGraph(nodes: ReactFlowNode[], edges: ReactFlowEdge[], direction: 'LR' | 'TD',
+    options?: { layoutStyle: 'flow' | 'zones'; foldLongFlows?: boolean; mixGroupDirections?: boolean },
+  ): Promise<PipelineGraph>;
   prepareMcpResult(nodes: ReactFlowNode[], edges: ReactFlowEdge[], direction?: 'LR' | 'TD'): Promise<{
     nodes: ReactFlowNode[];
     direction: 'LR' | 'TD';

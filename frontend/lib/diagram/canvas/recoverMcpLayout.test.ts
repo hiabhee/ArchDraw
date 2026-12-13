@@ -81,3 +81,32 @@ describe('opening a saved Studio diagram', () => {
     expect((await recoverMcpLayout(recovered.nodes, edges, 'TD')).nodes).toBe(recovered.nodes);
   });
 });
+
+it('repairs a saved row that only overlaps when the widget displays icons', async () => {
+  const nodes = ['Build prompt', 'LLM', 'Grounded answer'].map((label, i) => ({
+    id: String(i), type: 'shapeNode', width: 240, height: 80,
+    position: { x: i * 270, y: 0 }, data: { label },
+  }));
+  const edges = [{ id: 'a', source: '0', target: '1' }, { id: 'b', source: '1', target: '2' }];
+  expect(findNodeCollisions(nodes, defaultStudio)).toEqual([]);
+  expect(findNodeCollisions(nodes, studio)).toHaveLength(2);
+  const recovered = await recoverMcpLayout(nodes, edges, 'LR');
+  expect(findNodeCollisions(recovered.nodes, studio)).toEqual([]);
+  expect((await recoverMcpLayout(nodes, edges, 'LR', 'off')).nodes).toBe(nodes);
+});
+
+it('repairs a frame covering an unrelated card even when its children are clear', async () => {
+  const nodes: Node[] = [
+    { id: 'g', type: 'groupNode', width: 580, height: 220, position: { x: 0, y: 0 }, data: { isGroup: true, label: 'Services' } },
+    { id: 'a', type: 'shapeNode', parentNode: 'g', position: { x: 28, y: 48 }, data: { label: 'API' } },
+    { id: 'b', type: 'shapeNode', position: { x: 410, y: 48 }, data: { label: 'Client' } },
+  ];
+  const edges = [{ id: 'call', source: 'b', target: 'a' }];
+  expect(findNodeCollisions(nodes, studio)).toEqual([]);
+  const { prepareMcpResult } = await import('./recoverMcpLayout');
+  const result = await prepareMcpResult(nodes, edges, 'LR');
+  expect(result.collisions).toEqual([]);
+  const frame = result.nodes.find(n => n.id === 'g')!;
+  const client = result.nodes.find(n => n.id === 'b')!;
+  expect(client.position.x + 300).toBeLessThanOrEqual(frame.position.x);
+});

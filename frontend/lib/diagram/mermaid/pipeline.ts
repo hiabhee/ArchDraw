@@ -326,34 +326,47 @@ export async function runCompactMermaidPipeline(
   const { direction, geometrySummary: before } = preferred.data
   if (!before || (direction !== 'LR' && direction !== 'TD')) return preferred
 
-  const preferredFit = measureLayoutAesthetics(preferred.data.nodes, preferred.data.edges, direction).fitScale
+  const metrics = (data: PipelineResult) =>
+    measureLayoutAesthetics(data.nodes, data.edges, data.direction === 'TD' ? 'TD' : 'LR')
+  let best = preferred
+  let bestFit = metrics(best.data)
+  const consider = (candidate: DomainPipelineResult<PipelineResult>) => {
+    if (!candidate.success || !candidate.data.geometrySummary) return
+    const next = candidate.data.geometrySummary
+    const current = best.data.geometrySummary!
+    const fit = metrics(candidate.data)
+    // A blocked route or obscured label is more costly than a smaller fit.
+    const defects = (g: GeometrySummary) =>
+      [g.criticalPathDisconnectCount, g.hardViolations, g.labelCollisions]
+    const previous = defects(current)
+    const difference = defects(next).map((value, i) => value - previous[i]).find(delta => delta !== 0)
+    if (difference !== undefined) {
+      if (difference > 0) return
+    } else {
+      if (next.crossings > current.crossings || next.unexplainedPrivateOverlapLength > current.unexplainedPrivateOverlapLength) return
+      const gain = fit.fitScale / bestFit.fitScale
+      const cleaner = next.crossings < current.crossings || next.unexplainedPrivateOverlapLength < current.unexplainedPrivateOverlapLength
+      const straighter = fit.straightEdgeRatio > bestFit.straightEdgeRatio
+        && fit.fanCenteringError <= bestFit.fanCenteringError && next.bendCount <= current.bendCount
+      if (gain < 1.2 && !(cleaner && gain >= 0.9) && !(straighter && gain >= 1)) return
+    }
+    best = candidate
+    bestFit = fit
+  }
   const hasLayoutProblems = before.hardViolations || before.criticalPathDisconnectCount
     || before.crossings || before.labelCollisions || before.unexplainedPrivateOverlapLength
-  if (!hasLayoutProblems && preferredFit >= 0.55) return preferred
+  if (!hasLayoutProblems && bestFit.fitScale >= (options?.fitPreviewLabels ? 0.75 : 0.55) && bestFit.fanCenteringError <= 12) return preferred
 
   const alternateDirection = direction === 'LR' ? 'TD' : 'LR'
   const alternateText = text.replace(/^(\s*(?:graph|flowchart)\s+)(?:LR|TD|TB)\b/im, `$1${alternateDirection}`)
-  if (alternateText === text) return preferred
-  const alternate = await runMermaidPipeline(alternateText, unfolded)
-  if (!alternate.success || !alternate.data.geometrySummary) return preferred
-  const after = alternate.data.geometrySummary
-  const alternateFit = measureLayoutAesthetics(alternate.data.nodes, alternate.data.edges, alternateDirection).fitScale
+  if (alternateText !== text) consider(await runMermaidPipeline(alternateText, unfolded))
 
-  // A few extra crossings are preferable to unreadable labels or blocked cards
-  // when the alternate fits almost as well and keeps the main flow connected.
-  if (after.hardViolations < before.hardViolations
-    && after.criticalPathDisconnectCount <= before.criticalPathDisconnectCount
-    && alternateFit >= preferredFit * 0.9) return alternate
-
-  const noWorse = after.hardViolations <= before.hardViolations
-    && after.criticalPathDisconnectCount <= before.criticalPathDisconnectCount
-    && after.crossings <= before.crossings
-    && after.labelCollisions <= before.labelCollisions
-    && after.unexplainedPrivateOverlapLength <= before.unexplainedPrivateOverlapLength
-  const fixesIssue = after.hardViolations < before.hardViolations
-    || after.criticalPathDisconnectCount < before.criticalPathDisconnectCount
-    || after.crossings < before.crossings || after.labelCollisions < before.labelCollisions
-    || after.unexplainedPrivateOverlapLength < before.unexplainedPrivateOverlapLength
-  const improvesFit = alternateFit >= preferredFit * 1.2
-  return noWorse && (improvesFit || (fixesIssue && alternateFit >= preferredFit * 0.9)) ? alternate : preferred
+  // Try one routed fold only for small-on-screen MCP flows. Explicit orientation
+  // bypasses this search, and the engine rejects unsafe folds.
+  if (options?.foldLongFlows !== false && (options?.fitPreviewLabels || options?.foldLongFlows)
+    && bestFit.fitScale < 0.5 && best.data.nodes.length >= 6
+    && best.data.edges.length < best.data.nodes.filter(node => node.type !== 'groupNode').length) {
+    consider(await runMermaidPipeline(best.data.direction === direction ? text : alternateText, { ...options, foldLongFlows: true }))
+  }
+  return best
 }
