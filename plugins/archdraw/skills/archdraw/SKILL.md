@@ -17,17 +17,19 @@ Use ArchDraw for plain-language requests to create or refine diagrams. Choose th
 - For broad architecture requests, show the major components and primary flows in an overview. Include the subsystem details and secondary connections the user requests. Use the `direction` argument when the user asks for a specific orientation.
 - Include the user's original request in `userPrompt` when available. Pass named technologies through `techStack` and explicitly requested special requirements through `customFeatures`.
 - Keep the main flow easy to follow. Put branches beside it and keep return paths clear of the main flow. Use subgraphs for tiers or trust boundaries that help the reader. Keep node and edge labels short.
+- Declare subgraphs in data-flow order. Put each component in one boundary, list parallel branches in matching order, then connect groups through their component IDs. Let ArchDraw size and position cards and groups. Omit direction unless orientation matters. Use a short action on edges where it adds meaning and a short subtitle only for extra information.
 - Before generation, check each edge against the intended architecture. Keep real replies, feedback, and data delivery to clients. Show a hub when the system has one.
 - Keep the exact `workingSessionId` from the first call and pass it on every later call about that canvas. Omit it to start a fresh hosted canvas. In local stdio, a drawing without an ID uses the default canvas. Use `clear` only when intentionally replacing it.
 
 ## Refine and validate
 
+- Read previewQuality and issues. For overlaps, blocked routes or label collisions, reuse workingSessionId with layout_diagram. Try the other direction for a wide or tall graph, zones for a hub, or fold for a long chain. Preserve real connections. Recheck the result before show_diagram and report unresolved issues.
 - Review the layout quality before displaying the diagram. Fix overlaps and clipped labels in the same working session. For top-down hierarchies such as family trees, use explicit top-down generation and keep each generation in a clear row. If manual placement is necessary, use the reported Studio card sizes and re-layout when the result overlaps. Preserve node identities and connection directions for visual edits.
 
 - Call `get_diagram_state` before editing an existing diagram if its current state is not already available.
 - Positions are canvas pixels from the top-left. Size text boxes to the column and allow for wrapping. Draw background panels first. Leave about 60px between rendered cards and more for long edge labels. Give reusable objects an `id` and use the measured dimensions and issues in the `draw_on_canvas` reply for adjustments.
 - Use `layout_diagram` to re-arrange a diagram that looks cramped, too wide or too tall, or when the user asks to tidy it, make it top-down or fit a screen. It re-lays out the current diagram (direction, flow or zones, wrapping, per-group direction via `groupDirections`) and changes only positions; follow with `draw_on_canvas` move/align for manual touch-ups.
-- Use `update_diagram` for targeted edits. To change the layout direction or restructure the diagram, call `generate_diagram` again with revised Mermaid; it lays the diagram out with the editor's Mermaid-to-Dagre path.
+- Use `update_diagram` for targeted edits. Use `layout_diagram` for direction changes. Regenerate with revised Mermaid only when replacing the topology.
 - Use `apply_template` when the user wants a template (its description lists the template ids).
 - For an image, point the user to the preview's Download PNG button or the editor link's export.
 

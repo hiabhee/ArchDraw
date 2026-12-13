@@ -7,19 +7,12 @@ export const NodeInputSchema = z.object({
   label: z.string().describe('Display name shown on the node (e.g., "API Gateway", "PostgreSQL"). Keep it short — 1-3 words.'),
   tier: z.string().describe('Tier placement (REQUIRED): client | edge | compute | async | data | observe | external'),
   layer: z.string().optional().describe('Alternative to tier — same values accepted'),
-  subtitle: z.string().describe(
-    'Short description shown under the label (REQUIRED for all nodes). ' +
-    'CRITICAL: If the user specified a tech stack, the subtitle MUST reflect it. ' +
-    'Examples: "AWS Lambda, Node.js 20, handles video uploads" NOT "handles uploads". ' +
-    '"PostgreSQL 15 on RDS, stores user data" NOT "database". ' +
-    '"CloudFront CDN, serves transcoded HLS segments" NOT "CDN". ' +
-    'Always encode the actual technology name + version + role in the subtitle.'
-  ),
+  subtitle: z.string().describe('Short role or technology from the brief. Avoid repeating the title.'),
   icon: z.string().optional().describe('Icon name from lucide-react. Examples: "server", "database", "zap", "globe", "shield", "layers", "cpu", "activity", "box", "cloud"'),
   tierColor: z.string().optional().describe('Override hex color for the node accent. Use tier defaults unless you need visual differentiation.'),
   accentColor: z.string().optional().describe('Additional accent/highlight color for the node. 15 options: #3b82f6 #0ea5e9 #06b6d4 #14b8a6 #22c55e #f59e0b #f97316 #ef4444 #ec4899 #6b7280 #f43f5e #a855f7 #84cc16 #fb923c #0ea5e9'),
-  width: z.number().optional().default(200).describe('Node width in pixels. Default 200. Groups should be wider (400-800).'),
-  height: z.number().optional().default(70).describe('Node height in pixels. Default 70 for regular nodes. Groups should be taller (200-400).'),
+  width: z.number().optional().default(200).describe('Legacy width. Omit for automatic sizing.'),
+  height: z.number().optional().default(70).describe('Legacy height. Omit for automatic sizing.'),
   serviceType: z.string().optional().describe('Service type or category for metadata'),
   isGroup: z.boolean().optional().describe('Set true to render this node as a group container/swimlane that visually wraps child nodes'),
   parentId: z.string().optional().describe('ID of the parent group node. Set this on child nodes to place them inside a group.'),
