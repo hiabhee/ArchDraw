@@ -34,7 +34,7 @@ export const CloseScene: React.FC = () => {
         <div style={{ marginTop: 56, display: "flex", alignItems: "center", gap: 18, padding: "20px 34px", borderRadius: 18, background: C.ink, color: "#fff", fontFamily: MONO, boxShadow: "0 24px 50px rgba(11,16,32,0.28)", fontSize: 40, fontWeight: 600, opacity: rise(78), transform: `translateY(${(1 - rise(78)) * 20}px)` }}>
           <span style={{ opacity: 0.5 }}>$</span> npx -y archdraw-live
         </div>
-        <div style={{ marginTop: 40, fontSize: 38, color: C.muted, letterSpacing: "0.01em", opacity: rise(112) }}>archdraw.hiabhee.online</div>
+        <div style={{ marginTop: 40, fontSize: 38, color: C.muted, letterSpacing: "0.01em", opacity: rise(112) }}>archdraw.live</div>
       </div>
     </div>
   );

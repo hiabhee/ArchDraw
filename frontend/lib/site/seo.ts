@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { SITE_NAME, SITE_URL } from '@/lib/site/discovery';
 
 /** The shared social card; pages without their own image use it. */
-export const DEFAULT_OG_IMAGE = '/api/og/home';
+export const DEFAULT_OG_IMAGE = '/api/og/home?v=live-map-1';
 
 /** The square brand mark (Organization logo in structured data, manifest icons). */
 export const LOGO_URL = `${SITE_URL}/logo.png`;

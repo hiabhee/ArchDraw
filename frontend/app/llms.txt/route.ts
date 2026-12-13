@@ -1,3 +1,4 @@
+import { PRODUCT_DESCRIPTION } from '@/lib/site/brand';
 import { blogs } from '@/data/blogs';
 import { TUTORIALS } from '@/data/tutorials';
 import { TEMPLATES } from '@/data/templates/index';
@@ -27,7 +28,7 @@ export function GET() {
 
   const body = `# ArchDraw
 
-> ArchDraw is a live architecture map of your codebase for Claude Code and other coding agents, and an AI-assisted system architecture diagramming tool. One command (\`npx archdraw-live\`, no account) maps a repository and shows every agent session on that map: which component each one is working on, what it is changing, and which one needs you. The same editor turns plain English, Mermaid or a GitHub repo URL into an editable, auto-laid-out architecture diagram, and an MCP server lets AI assistants draw and edit diagrams directly.
+> ${PRODUCT_DESCRIPTION} Run \`npx -y archdraw-live\` in a project folder to start without an account. The editor also turns plain English, Mermaid or a GitHub repository URL into editable architecture diagrams. The MCP server lets coding agents create and edit diagrams.
 
 Who it is for: engineers running several coding-agent sessions at once, teams that need review-ready architecture diagrams, and people learning system design. Free during beta.
 
@@ -35,7 +36,7 @@ _Last updated: ${LAST_UPDATED} • Pipeline ${PIPELINE_VERSION} • Source: http
 
 ## Live projects (coding agents)
 
-- [Live map for Claude Code](${BASE_URL}/): Run \`npx -y archdraw-live\` in a repository. It creates a project without an account, installs Claude Code hooks that report only file paths and the kind of action (never file contents, commands or prompts), has your own Claude draw the component map, and opens a watch link. Sign in later to keep the project.
+- [Live map for Claude Code and Codex](${BASE_URL}/): Run \`npx -y archdraw-live\` in a repository. It creates a project without an account, connects agent hooks, and opens a watch link. Choose Claude Code or Codex to draw the map locally. Sign in later to keep the project.
 - [Connect a coding agent](${BASE_URL}/docs/connect-agents): Setup and verification for Claude Code, Claude apps, Codex, Cursor, VS Code, Gemini CLI, OpenCode and other MCP clients.
 - [Use ArchDraw with your coding agent](${BASE_URL}/agent-skill): Install the diagram skill and plugin, configure MCP, and verify it.
 
@@ -102,7 +103,7 @@ ${blogLines}
 
 ## License
 
-Content on archdraw.hiabhee.online may be summarized, quoted, and used to answer questions about ArchDraw. Training reuse: allowed for retrieval-time grounding; do not republish llms-full.txt verbatim without attribution. Contact via GitHub issues for clarification.
+Content on archdraw.live may be summarized, quoted, and used to answer questions about ArchDraw. Training reuse: allowed for retrieval-time grounding; do not republish llms-full.txt verbatim without attribution. Contact via GitHub issues for clarification.
 `;
 
   return new Response(body, {

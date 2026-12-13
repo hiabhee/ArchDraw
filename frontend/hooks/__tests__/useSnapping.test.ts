@@ -1,7 +1,8 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Node, NodeChange } from 'reactflow';
-import { useSnapping } from '../useSnapping';
+import { applyNodeChanges } from 'reactflow';
+import { useGraphSnapping, useSnapping } from '../useSnapping';
 import { useDiagramStore } from '@/store/diagramStore';
 
 const node = (id: string, x: number, y: number, parentNode?: string): Node => ({
@@ -16,6 +17,21 @@ const move = (id: string, x: number, y: number): NodeChange => ({
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('canvas snapping', () => {
+  it('shows preview guides and snaps locally without changing editor state', () => {
+    load([node('a', 20, 20)]);
+    const editor = useDiagramStore.getState();
+    let nodes = [node('a', 0, 0), node('b', 300, 100)];
+    const setGuides = vi.fn();
+    const { result } = renderHook(() => useGraphSnapping(() => ({
+      nodes, edges: [],
+      onNodesChange: changes => { nodes = applyNodeChanges(changes, nodes); },
+    }), setGuides));
+    act(() => result.current.onNodesChange([move('a', 0, 96)]));
+    expect(setGuides).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ orientation: 'h' })]));
+    expect(nodes[0].position.y).toBe(100);
+    expect(useDiagramStore.getState()).toBe(editor);
+  });
+
   it('snaps once without mutating incoming positions, and holds the snap on release', () => {
     load([node('a', 0, 0), node('b', 300, 100)]);
     const { result } = renderHook(useSnapping);

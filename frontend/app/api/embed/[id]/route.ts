@@ -61,7 +61,7 @@ interface DiagramResponse {
 }
 
 const ALLOWED_ORIGINS = [
-  'https://archdraw.hiabhee.online',
+  'https://archdraw.live',
   ...(process.env.NODE_ENV !== 'production'
     ? ['http://localhost:3000']
     : []),

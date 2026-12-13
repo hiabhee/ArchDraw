@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
-import { type Node, type NodeDragHandler, type NodeChange } from 'reactflow';
+import { type Edge, type Node, type NodeDragHandler, type NodeChange } from 'reactflow';
 import { useDiagramStore } from '@/store/diagramStore';
 import { computeAlignmentGuides } from '@/lib/diagram/geometry/alignmentGuides';
 import { nodeSize, nodeTopLeft } from '@/lib/diagram/geometry/nodeBox';
+
+import type { GuideLine } from '@/store/diagram/types';
 
 const ALIGN_THRESHOLD = 8;
 
@@ -18,10 +20,19 @@ const ALIGN_THRESHOLD = 8;
  */
 export function useSnapping() {
     const setGuideLines = useDiagramStore((s) => s.setGuideLines);
+    return useGraphSnapping(useDiagramStore.getState, setGuideLines);
+}
+
+export function useGraphSnapping(
+    getGraph: () => { nodes: Node[]; edges: Edge[]; onNodesChange: (changes: NodeChange[]) => void },
+    setGuideLines: (lines: GuideLine[]) => void,
+    enabled = true,
+) {
     const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const altDown = useRef(false);
     useEffect(() => {
+        if (!enabled) return;
         const update = (event: KeyboardEvent) => { altDown.current = event.altKey; };
         const reset = () => { altDown.current = false; };
         window.addEventListener('keydown', update);
@@ -33,12 +44,12 @@ export function useSnapping() {
             window.removeEventListener('blur', reset);
             if (clearTimer.current) clearTimeout(clearTimer.current);
         };
-    }, []);
+    }, [enabled]);
 
     // Transform React Flow's position changes before committing them. There is
     // one graph write per frame, and event nodes are never mutated.
     const onNodesChange = useCallback((incoming: NodeChange[]) => {
-            const store = useDiagramStore.getState();
+            const store = getGraph();
             // React Flow's release can carry its unsnapped drag coordinates.
             // Keep the displayed position rather than jumping back on mouseup.
             const changes = incoming.map((change) => {
@@ -132,7 +143,7 @@ export function useSnapping() {
                     } } : {}),
                 };
             }));
-        }, [setGuideLines]);
+        }, [getGraph, setGuideLines]);
 
     const onNodeDragStop: NodeDragHandler = useCallback(() => {
         if (clearTimer.current) clearTimeout(clearTimer.current);

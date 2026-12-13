@@ -18,7 +18,7 @@ export const WINDOW = { scale: 0.8, left: 192, top: 150, bar: 56 };
  * W x H screen drawn at 1:1 and scaled into the frame, so the camera and agents
  * keep their own coordinates.
  */
-export const AppWindow: React.FC<{ children: React.ReactNode; enter: number; title?: string; live?: boolean }> = ({ children, enter, title = "archdraw.hiabhee.online/live/acme-shop", live = true }) => {
+export const AppWindow: React.FC<{ children: React.ReactNode; enter: number; title?: string; live?: boolean }> = ({ children, enter, title = "archdraw.live/live/acme-shop", live = true }) => {
   const w = W * WINDOW.scale;
   const h = H * WINDOW.scale + WINDOW.bar;
   return (

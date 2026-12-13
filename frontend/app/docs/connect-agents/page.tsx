@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -9,9 +10,9 @@ import { CopyButton } from '@/components/agent-skill/CopyButton';
 // Written in ASD-STE100 Simplified Technical English: short sentences, active voice,
 // one instruction per step. Keep new copy on this page in the same style.
 
-const PAGE_URL = 'https://archdraw.hiabhee.online/docs/connect-agents';
-const REMOTE_URL = 'https://archdraw.hiabhee.online/api/mcp';
-const API_BASE = 'https://archdraw.hiabhee.online';
+const PAGE_URL = 'https://archdraw.live/docs/connect-agents';
+const REMOTE_URL = 'https://archdraw.live/api/mcp';
+const API_BASE = 'https://archdraw.live';
 // Keep in sync with the pin in plugins/archdraw/mcp.json.
 const NPM_PACKAGE = '@hiabhee/archdraw-mcp-server@1.2.1';
 
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     url: PAGE_URL,
     title: 'Connect ArchDraw to a coding agent',
     description: 'Setup steps and verification for each MCP client.',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'ArchDraw Documentation' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'ArchDraw Documentation' }],
   },
 };
 
@@ -462,7 +463,7 @@ export default function ConnectAgentsPage() {
             <section id="requirements" className="mt-12 scroll-mt-24">
               <h3 className="text-xl font-semibold tracking-[-.02em]">Requirements</h3>
               <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-text-secondary">
-                <li>Network access to <code>archdraw.hiabhee.online</code>. This is necessary for the two connection types.</li>
+                <li>Network access to <code>archdraw.live</code>. This is necessary for the two connection types.</li>
                 <li>For the local connection only: Node.js 18 or later. To examine your version, type <code>node --version</code>.</li>
                 <li>You do not need an ArchDraw account or an API key.</li>
               </ul>

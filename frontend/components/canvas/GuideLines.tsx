@@ -4,6 +4,10 @@ import { useReactFlow, useStore, type ReactFlowState, type Node } from 'reactflo
 import { useDiagramStore } from '@/store/diagramStore';
 import { getEffectiveNodeDimensions } from '@/lib/diagram/nodes/shapeNodeDimensions';
 
+import type { GuideLine } from '@/store/diagram/types';
+import { useCanvasView } from '@/lib/diagram/canvas/CanvasHostContext';
+import type { DiagramRenderStyleId } from '@/lib/theme/renderStyles';
+
 const GUIDE_COLOR = 'var(--signal-guide)';
 const ARROW_SIZE = 6;
 const GUIDE_NODE_CLEARANCE = 50;
@@ -20,28 +24,25 @@ type GuideNode = Node & {
 };
 
 /** Collect expanded node rects in flow coordinates (absolute). */
-function getExpandedNodeRects(nodes: Map<string, GuideNode>): Array<{ x: number; y: number; w: number; h: number }> {
+function getExpandedNodeRects(nodes: Map<string, GuideNode>, style: DiagramRenderStyleId): Array<{ x: number; y: number; w: number; h: number }> {
   const rects: Array<{ x: number; y: number; w: number; h: number }> = [];
   for (const n of nodes.values()) {
     const pos = n.positionAbsolute ?? n.position ?? { x: 0, y: 0 };
     let ax = pos.x ?? 0;
     let ay = pos.y ?? 0;
-    if (!n.positionAbsolute && n.parentId) {
-      try {
-        const all = useDiagramStore.getState().nodes as GuideNode[];
-        const map = new Map(all.map((m) => [m.id, m]));
-        let cur: GuideNode | undefined = n;
-        while (cur?.parentId || cur?.parentNode) {
-          const pid: string | undefined = cur.parentId || cur.parentNode;
-          const p: GuideNode | undefined = pid ? map.get(pid) : undefined;
-          if (!p) break;
-          ax += p.position?.x ?? 0;
-          ay += p.position?.y ?? 0;
-          cur = p;
-        }
-      } catch {}
+    if (!n.positionAbsolute) {
+      const seen = new Set([n.id]);
+      let parentId = n.parentNode ?? n.parentId;
+      while (parentId && !seen.has(parentId)) {
+        seen.add(parentId);
+        const parent = nodes.get(parentId);
+        if (!parent) break;
+        ax += parent.position.x;
+        ay += parent.position.y;
+        parentId = parent.parentNode ?? parent.parentId;
+      }
     }
-    const { width, height } = getEffectiveNodeDimensions(n, useDiagramStore.getState().diagramRenderStyle);
+    const { width, height } = getEffectiveNodeDimensions(n, style);
     rects.push({
       x: ax - GUIDE_NODE_CLEARANCE,
       y: ay - GUIDE_NODE_CLEARANCE,
@@ -76,6 +77,11 @@ function mergeIntervals(intervals: Array<[number, number]>): Array<[number, numb
  */
 export function GuideLines() {
   const guideLines = useDiagramStore((s) => s.guideLines);
+  return <GuideOverlay guideLines={guideLines} />;
+}
+
+export function GuideOverlay({ guideLines }: { guideLines: GuideLine[] }) {
+  const { renderStyleId } = useCanvasView();
   const { getViewport } = useReactFlow();
   const nodeInternals = useStore((s: ReactFlowState) => (s as unknown as { nodeInternals: Map<string, GuideNode> }).nodeInternals);
 
@@ -91,7 +97,7 @@ export function GuideLines() {
 
   const expandedRects =
     nodeInternals && nodeInternals.size > 0
-      ? getExpandedNodeRects(nodeInternals as unknown as Map<string, GuideNode>)
+      ? getExpandedNodeRects(nodeInternals, renderStyleId)
       : [];
 
   return (

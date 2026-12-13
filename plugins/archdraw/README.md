@@ -1,6 +1,6 @@
 # ArchDraw — architecture diagrams for Claude Code and Codex
 
-Turn a system description into a clean software architecture diagram without leaving your coding session. Ask your agent for "an architecture diagram of a checkout service with Stripe, Postgres and a Kafka event bus", and the ArchDraw plugin lays it out with the same Mermaid → Dagre pipeline as the [ArchDraw](https://archdraw.hiabhee.online) editor and replies with a **preview link** you can open in your browser and share — in the same response, with no extra request.
+Turn a system description into a clean software architecture diagram without leaving your coding session. Ask your agent for "an architecture diagram of a checkout service with Stripe, Postgres and a Kafka event bus", and the ArchDraw plugin lays it out with the same Mermaid → Dagre pipeline as the [ArchDraw](https://archdraw.live) editor and replies with a **preview link** you can open in your browser and share — in the same response, with no extra request.
 
 ## Install
 
@@ -22,7 +22,7 @@ codex plugin add archdraw@archdraw
 
 You can also install it from the Plugins Directory in the ChatGPT desktop app after adding the marketplace.
 
-Requirements: network access to `archdraw.hiabhee.online`. Claude needs nothing else; Codex also needs Node.js 18 or later with `npx` (see below).
+Requirements: network access to `archdraw.live`. Claude needs nothing else; Codex also needs Node.js 18 or later with `npx` (see below).
 
 ## What you get
 
@@ -45,9 +45,9 @@ Try: "Draw the architecture of this repo", "Add a Redis cache in front of the AP
 
 Please read this before installing.
 
-- **Connects to (Claude):** the hosted ArchDraw MCP server at `https://archdraw.hiabhee.online/api/mcp` over HTTPS. Nothing is installed or run on your machine.
+- **Connects to (Claude):** the hosted ArchDraw MCP server at `https://archdraw.live/api/mcp` over HTTPS. Nothing is installed or run on your machine.
 - **Runs (Codex):** `npx -y @hiabhee/archdraw-mcp-server@1.2.1`, which downloads that exact, pinned version of the same open-source server ([source](https://github.com/hiabhee/ArchDraw/tree/main/mcp-server)) from the public npm registry and runs it locally over stdio.
-- **Sends:** the diagram content the agent passes to the tools — component names, labels, connections, and the Mermaid text — to `https://archdraw.hiabhee.online` (`/api/mcp` for Claude; `/api/diagram/load`, `/api/diagram/session/<id>`, `/api/diagram/export` for Codex) to lay out, publish, sync, and export diagrams. The hosted server sees your IP address, which it uses only for rate limiting. It does not read your source files itself, send credentials, or collect telemetry. Whatever the agent puts in a diagram is what is sent, so avoid putting secrets in diagram labels.
+- **Sends:** the diagram content the agent passes to the tools — component names, labels, connections, and the Mermaid text — to `https://archdraw.live` (`/api/mcp` for Claude; `/api/diagram/load`, `/api/diagram/session/<id>`, `/api/diagram/export` for Codex) to lay out, publish, sync, and export diagrams. The hosted server sees your IP address, which it uses only for rate limiting. It does not read your source files itself, send credentials, or collect telemetry. Whatever the agent puts in a diagram is what is sent, so avoid putting secrets in diagram labels.
 - **Publishes by default:** each generated diagram is saved as a preview link on ArchDraw so you can see it. Links are unguessable, viewable by anyone who has the URL, and expire after 7 days. Ask the agent to keep a diagram private (the tools' `publish: false`) and no link is created; the diagram then stays only in its working session.
 - **Stores:** the current diagram and any checkpoints for a working session. On the hosted server they are kept for 24 hours under an unguessable working-session ID, then deleted; with the local Codex server they live in memory and are discarded when the session ends.
 
@@ -65,7 +65,7 @@ To point the plugin at your own ArchDraw deployment, change the `url` in `.mcp.j
 
 ## Support
 
-Questions and bug reports: [GitHub issues](https://github.com/hiabhee/ArchDraw/issues). Documentation: [archdraw.hiabhee.online/mcp](https://archdraw.hiabhee.online/mcp). Setup for other clients (Cursor, VS Code, Gemini CLI, OpenCode, Claude apps): [connection guide](https://archdraw.hiabhee.online/docs/connect-agents). [Privacy policy](https://archdraw.hiabhee.online/privacy) · [Terms](https://archdraw.hiabhee.online/terms).
+Questions and bug reports: [GitHub issues](https://github.com/hiabhee/ArchDraw/issues). Documentation: [archdraw.live/mcp](https://archdraw.live/mcp). Setup for other clients (Cursor, VS Code, Gemini CLI, OpenCode, Claude apps): [connection guide](https://archdraw.live/docs/connect-agents). [Privacy policy](https://archdraw.live/privacy) · [Terms](https://archdraw.live/terms).
 
 Licensed under MIT.
 

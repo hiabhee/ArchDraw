@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LandingNav } from '@/components/landing/LandingNav';
@@ -8,13 +9,13 @@ import { UpgradeToPro } from '@/components/billing/UpgradeToPro';
 export const metadata: Metadata = {
   title: 'Pricing',
   description: 'Free during beta. 3 generations/hour for guests, 10/day when signed in. Canvas limits and export included. Paid plans coming.',
-  alternates: { canonical: 'https://archdraw.hiabhee.online/pricing' },
+  alternates: { canonical: 'https://archdraw.live/pricing' },
   openGraph: {
     type: 'website',
-    url: 'https://archdraw.hiabhee.online/pricing',
+    url: 'https://archdraw.live/pricing',
     title: 'Pricing — ArchDraw',
     description: 'Free during beta — generation quotas, canvas caps, and what you get.',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'ArchDraw Pricing' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'ArchDraw Pricing' }],
   },
 };
 
@@ -26,7 +27,7 @@ const JSON_LD = {
   name: 'ArchDraw',
   description: 'Architecture diagram tool — free during beta',
   brand: { '@type': 'Brand', name: 'ArchDraw' },
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: 'https://archdraw.hiabhee.online/pricing' },
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: 'https://archdraw.live/pricing' },
 };
 
 export default function PricingPage() {

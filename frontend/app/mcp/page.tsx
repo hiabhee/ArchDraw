@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import Link from 'next/link';
 import type { ComponentType } from 'react';
 import { ArrowRight, Terminal, Cpu, Zap, Shield, GitBranch } from 'lucide-react';
@@ -5,21 +6,21 @@ import { LandingNav } from '@/components/landing/LandingNav';
 
 export const metadata = {
   title: 'What is an MCP server for diagramming?',
-  alternates: { canonical: 'https://archdraw.hiabhee.online/mcp' },
+  alternates: { canonical: 'https://archdraw.live/mcp' },
   description:
     'An MCP server for diagramming is a local bridge that lets AI assistants like Claude and Cursor read, edit, and lay out architecture diagrams programmatically. Here is how ArchDraw\u2019s MCP server works and how to connect it.',
   openGraph: {
     type: 'article',
-    url: 'https://archdraw.hiabhee.online/mcp',
+    url: 'https://archdraw.live/mcp',
     title: 'What is an MCP server for diagramming?',
     description:
       'An MCP server for diagramming lets AI assistants like Claude and Cursor read, edit, and lay out architecture diagrams programmatically.',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'What is an MCP server for diagramming?' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'What is an MCP server for diagramming?' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'What is an MCP server for diagramming?',
-    images: ['/api/og/home'],
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -33,7 +34,7 @@ const TOOLS = [
 const FAQS = [
   {
     q: 'Which AI assistants can use the ArchDraw MCP server?',
-    a: 'All MCP clients. This includes Claude Code, the Claude apps, Codex, Cursor, VS Code, Gemini CLI, and OpenCode. Clients that support remote servers connect to https://archdraw.hiabhee.online/api/mcp. Other clients run the local server with npx.',
+    a: 'All MCP clients. This includes Claude Code, the Claude apps, Codex, Cursor, VS Code, Gemini CLI, and OpenCode. Clients that support remote servers connect to https://archdraw.live/api/mcp. Other clients run the local server with npx.',
   },
   {
     q: 'Is the MCP server secure?',
@@ -54,15 +55,15 @@ const FAQ_JSON_LD = {
   '@graph': [
     {
       '@type': 'Article',
-      '@id': 'https://archdraw.hiabhee.online/mcp#article',
+      '@id': 'https://archdraw.live/mcp#article',
       headline: 'What is an MCP server for diagramming?',
       description: metadata.description,
-      url: 'https://archdraw.hiabhee.online/mcp',
-      publisher: { '@id': 'https://archdraw.hiabhee.online/#organization' },
+      url: 'https://archdraw.live/mcp',
+      publisher: { '@id': 'https://archdraw.live/#organization' },
     },
     {
       '@type': 'FAQPage',
-      '@id': 'https://archdraw.hiabhee.online/mcp#faq',
+      '@id': 'https://archdraw.live/mcp#faq',
       mainEntity: FAQS.map((faq) => ({
         '@type': 'Question',
         name: faq.q,

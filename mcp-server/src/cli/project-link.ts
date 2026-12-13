@@ -58,7 +58,7 @@ function normalizeApiBase(value: string | undefined): string | null {
 async function link(flags: Record<string, string>, io: CliIO): Promise<number> {
   const apiBase = normalizeApiBase(flags.api || io.env.API_BASE_URL);
   if (!apiBase) {
-    io.log('Pass the ArchDraw URL: link --api https://archdraw.hiabhee.online (https, or http://localhost for development).');
+    io.log('Pass the ArchDraw URL: link --api https://archdraw.live (https, or http://localhost for development).');
     return 2;
   }
   const repoRoot = resolveRepoRoot(io.cwd);

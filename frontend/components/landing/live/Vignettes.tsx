@@ -106,7 +106,7 @@ export function WatchLinkVignette() {
     <div className={styles.link} aria-hidden="true">
       <div className={styles.urlBar}>
         <span className={styles.lock} />
-        archdraw.hiabhee.online/live/<b>7ca1…e2f9</b>
+        archdraw.live/live/<b>7ca1…e2f9</b>
       </div>
       <ul className={styles.linkFacts}>
         <li>Read-only</li>

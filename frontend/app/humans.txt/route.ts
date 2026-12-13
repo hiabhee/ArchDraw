@@ -6,7 +6,7 @@ export function GET() {
 Developer: ArchDraw Team
 Contact: https://github.com/hiabhee/ArchDraw
 Location: Remote
-Site: https://archdraw.hiabhee.online
+Site: https://archdraw.live
 
 /* THANKS */
 Thanks to our contributors, testers, and early users who helped shape ArchDraw's canvas, AI pipeline, and MCP server.

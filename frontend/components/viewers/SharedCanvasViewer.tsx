@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ReactFlow, {
   Background,
   BackgroundVariant,
@@ -8,7 +8,6 @@ import ReactFlow, {
   MiniMap,
   ReactFlowProvider,
   useReactFlow,
-  useNodesState,
   ConnectionLineType,
   ConnectionMode,
   type Edge,
@@ -17,7 +16,11 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 import { useHoverFocus } from '@/lib/diagram/canvas/useHoverFocus';
 import { SELECTION_FOCUS_CLASS } from '@/lib/diagram/canvas/selectionFocus';
-import { Download, Save, Sun, Moon, Maximize } from 'lucide-react';
+import { GuideOverlay } from '@/components/canvas/GuideLines';
+import { useGraphSnapping } from '@/hooks/useSnapping';
+import type { GuideLine } from '@/store/diagram/types';
+import { usePreviewHistory } from './usePreviewHistory';
+import { Undo2, Redo2, Download, Save, Sun, Moon, Maximize } from 'lucide-react';
 import { toast } from 'sonner';
 import { SVGEdgeMarkerDefs } from '@/lib/theme/edgeColorUtils';
 import { assignEdgeColors } from '@/lib/theme/edgeColors';
@@ -126,11 +129,20 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
     () => normalizeNodes((canvas?.nodes as unknown[]) || []),
     [canvas]
   );
-  const [previewNodes, , onNodesChange] = useNodesState(initialNodes);
+  const [guides, setGuides] = useState<GuideLine[]>([]);
+  const clearGuides = useCallback(() => setGuides([]), []);
+  const { nodes: previewNodes, onNodesChange, undo, redo, canUndo, canRedo } =
+    usePreviewHistory(initialNodes, editablePreview, clearGuides);
   const nodes = editablePreview ? previewNodes : initialNodes;
   const edges = useMemo(
     () => normalizeEdges((canvas?.edges as unknown[]) || []),
     [canvas]
+  );
+
+  const snapping = useGraphSnapping(
+    useCallback(() => ({ nodes, edges, onNodesChange }), [nodes, edges, onNodesChange]),
+    setGuides,
+    editablePreview,
   );
 
   // View-only layout direction (LR/TB) via the canonical Mermaid→Dagre
@@ -244,6 +256,20 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
           </span>
         </div>
         <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+          {editablePreview && (
+            <div className="flex gap-1">
+              <button type="button" aria-label="Undo move" title="Undo move (Ctrl/⌘ Z)"
+                disabled={!canUndo} onClick={undo}
+                className="grid size-8 place-items-center rounded-lg bg-secondary hover:bg-secondary/80 disabled:opacity-40">
+                <Undo2 className="size-4" />
+              </button>
+              <button type="button" aria-label="Redo move" title="Redo move (Ctrl/⌘ Shift Z)"
+                disabled={!canRedo} onClick={redo}
+                className="grid size-8 place-items-center rounded-lg bg-secondary hover:bg-secondary/80 disabled:opacity-40">
+                <Redo2 className="size-4" />
+              </button>
+            </div>
+          )}
           {!editablePreview && <span className="text-muted-foreground text-xs hidden sm:inline">View only</span>}
           <span className="hidden md:inline text-xs text-muted-foreground tabular-nums">
             {nodes.length} nodes · {edges.length} edges
@@ -334,7 +360,11 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
           onNodeMouseEnter={hoverFocus.onNodeMouseEnter}
           onNodeMouseLeave={hoverFocus.onNodeMouseLeave}
           nodesDraggable={editablePreview}
-          onNodesChange={editablePreview ? onNodesChange : undefined}
+          onNodesChange={editablePreview ? snapping.onNodesChange : undefined}
+          onNodeDragStop={editablePreview ? snapping.onNodeDragStop : undefined}
+          onSelectionDragStop={editablePreview ? (event, dragged) => {
+            if (dragged[0]) snapping.onNodeDragStop(event, dragged[0], dragged);
+          } : undefined}
           deleteKeyCode={null}
           nodesConnectable={false}
           elementsSelectable={true}
@@ -366,6 +396,7 @@ function Viewer({ canvas }: { canvas: SharedCanvas }) {
             className="!bg-card !border-border !text-foreground !shadow-sm"
           />
           <SVGEdgeMarkerDefs />
+          {editablePreview && guides.length > 0 && <GuideOverlay guideLines={guides} />}
           <MiniMap
             zoomable
             pannable

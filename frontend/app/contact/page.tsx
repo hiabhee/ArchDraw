@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import type { Metadata } from 'next';
 import { LandingNav } from '@/components/landing/LandingNav';
 import { Footer } from '@/components/landing/Footer';
@@ -6,13 +7,13 @@ import { Mail, Github, Twitter } from 'lucide-react';
 export const metadata: Metadata = {
   title: 'Contact',
   description: 'Contact ArchDraw — jamdadeabhishek039@gmail.com, GitHub, and Twitter. We reply within a day.',
-  alternates: { canonical: 'https://archdraw.hiabhee.online/contact' },
+  alternates: { canonical: 'https://archdraw.live/contact' },
   openGraph: {
     type: 'website',
-    url: 'https://archdraw.hiabhee.online/contact',
+    url: 'https://archdraw.live/contact',
     title: 'Contact — ArchDraw',
     description: 'Get in touch with the ArchDraw team.',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'Contact ArchDraw' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'Contact ArchDraw' }],
   },
 };
 

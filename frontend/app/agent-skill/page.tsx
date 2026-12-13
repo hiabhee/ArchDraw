@@ -8,8 +8,8 @@ import { LandingNav } from '@/components/landing/LandingNav';
 const SKILL_COMMAND = 'npx skills add hiabhee/archdraw-skill --skill archdraw-diagram';
 // Keep the pin in sync with plugins/archdraw/mcp.json.
 const MCP_PACKAGE = '@hiabhee/archdraw-mcp-server@1.2.1';
-const REMOTE_MCP_URL = 'https://archdraw.hiabhee.online/api/mcp';
-const CODEX_COMMAND = `codex mcp add archdraw --env API_BASE_URL=https://archdraw.hiabhee.online -- npx -y ${MCP_PACKAGE}`;
+const REMOTE_MCP_URL = 'https://archdraw.live/api/mcp';
+const CODEX_COMMAND = `codex mcp add archdraw --env API_BASE_URL=https://archdraw.live -- npx -y ${MCP_PACKAGE}`;
 const CLAUDE_COMMAND = `claude mcp add --scope user --transport http archdraw ${REMOTE_MCP_URL}`;
 const CURSOR_CONFIG = `{
   "mcpServers": {
@@ -22,10 +22,10 @@ const CURSOR_CONFIG = `{
 export const metadata: Metadata = {
   title: 'Use ArchDraw with your coding agent',
   description: 'Install the ArchDraw diagram skill and connect the MCP server to Codex, Claude Code, Cursor, or another coding agent.',
-  alternates: { canonical: 'https://archdraw.hiabhee.online/agent-skill' },
+  alternates: { canonical: 'https://archdraw.live/agent-skill' },
   openGraph: {
     type: 'article',
-    url: 'https://archdraw.hiabhee.online/agent-skill',
+    url: 'https://archdraw.live/agent-skill',
     title: 'Use ArchDraw with your coding agent',
     description: 'Install the ArchDraw diagram skill, connect MCP, and give your coding agent architecture diagram tools.',
   },
@@ -139,9 +139,9 @@ export default function AgentSkillPage() {
                   <p className="mt-3 text-xs leading-5 text-text-muted">Codex saves the server in <code className="font-mono">~/.codex/config.toml</code> for all projects. Claude Code above saves it for your user account. To limit it to the current project, change <code className="font-mono">--scope user</code> to <code className="font-mono">--scope project</code>.</p>
 
                   <div className="mt-4 rounded-lg border border-border bg-accent-bg p-4 text-xs leading-5 text-text-secondary">
-                    <strong className="text-accent-text">Using a different MCP client?</strong> Connect to <code className="font-mono">{REMOTE_MCP_URL}</code> with the Streamable HTTP transport. If the client supports only local servers, add a stdio server named <code className="font-mono">archdraw</code>, with command <code className="font-mono">npx</code>, arguments <code className="font-mono">-y {MCP_PACKAGE}</code>, and environment variable <code className="font-mono">API_BASE_URL=https://archdraw.hiabhee.online</code>. <Link href="/docs/connect-agents" className="font-semibold text-accent-text underline underline-offset-2">Steps for each client</Link>.
+                    <strong className="text-accent-text">Using a different MCP client?</strong> Connect to <code className="font-mono">{REMOTE_MCP_URL}</code> with the Streamable HTTP transport. If the client supports only local servers, add a stdio server named <code className="font-mono">archdraw</code>, with command <code className="font-mono">npx</code>, arguments <code className="font-mono">-y {MCP_PACKAGE}</code>, and environment variable <code className="font-mono">API_BASE_URL=https://archdraw.live</code>. <Link href="/docs/connect-agents" className="font-semibold text-accent-text underline underline-offset-2">Steps for each client</Link>.
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-text-muted">The local server runs on your machine and sends diagram requests to the API URL you configure. For a self-hosted ArchDraw instance, use your instance URL in place of archdraw.hiabhee.online.</p>
+                  <p className="mt-3 text-xs leading-5 text-text-muted">The local server runs on your machine and sends diagram requests to the API URL you configure. For a self-hosted ArchDraw instance, use your instance URL in place of archdraw.live.</p>
                 </div>
               </div>
             </section>

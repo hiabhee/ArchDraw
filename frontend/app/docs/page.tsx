@@ -1,3 +1,4 @@
+import { PRODUCT_DESCRIPTION } from '@/lib/site/brand';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BookOpen, GitBranch, LayoutPanelTop, Sparkles, Terminal } from 'lucide-react';
@@ -37,7 +38,7 @@ const DOC_JSON_LD = {
   '@type': 'TechArticle',
   headline: 'ArchDraw Documentation',
   description: 'Guides for generating, editing, laying out, exporting, and automating architecture diagrams with ArchDraw.',
-  url: 'https://archdraw.hiabhee.online/docs',
+  url: 'https://archdraw.live/docs',
   inLanguage: 'en-US',
   articleSection: 'Documentation',
 };
@@ -72,7 +73,7 @@ export default function DocsPage() {
             <section id="overview" className="scroll-mt-24">
               <p className="font-mono text-[11px] font-bold uppercase tracking-[.12em] text-brand-text">Overview</p>
               <h2 className="mt-3 text-3xl font-semibold tracking-[-.04em]">Start with what you know.</h2>
-              <p className="mt-4 text-[15px] leading-7 text-text-secondary">ArchDraw is an AI-assisted architecture canvas. Start from a description, a GitHub repository, or Mermaid; then edit the generated system as a diagram rather than a static image.</p>
+              <p className="mt-4 text-[15px] leading-7 text-text-secondary">{PRODUCT_DESCRIPTION} To start, run <code>npx -y archdraw-live</code> in your project folder.</p>
               <div className="mt-7 grid gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-border-default bg-surface-card p-4"><DocIcon><Sparkles size={17} /></DocIcon><h3 className="mt-4 text-sm font-bold">Describe</h3><p className="mt-1 text-xs leading-5 text-text-secondary">Turn a system idea into an editable starting point.</p></div>
                 <div className="rounded-xl border border-border-default bg-surface-card p-4"><DocIcon><GitBranch size={17} /></DocIcon><h3 className="mt-4 text-sm font-bold">Inspect</h3><p className="mt-1 text-xs leading-5 text-text-secondary">Map the services and relationships in a repository.</p></div>
@@ -125,7 +126,7 @@ export default function DocsPage() {
             <section id="mcp" className="mt-16 scroll-mt-24 border-t border-border-default pt-12">
               <p className="font-mono text-[11px] font-bold uppercase tracking-[.12em] text-brand-text">MCP server</p>
               <h2 className="mt-3 text-3xl font-semibold tracking-[-.04em]">Bring ArchDraw into your AI workflow.</h2>
-              <p className="mt-4 text-[15px] leading-7 text-text-secondary">The ArchDraw MCP server gives diagram tools to AI agents. The agent can make, change, validate, lay out, and export diagrams. Connect to the hosted server at <code className="rounded bg-surface-panel px-1 font-mono text-[0.85em]">https://archdraw.hiabhee.online/api/mcp</code>, or run the server locally with npx.</p>
+              <p className="mt-4 text-[15px] leading-7 text-text-secondary">The ArchDraw MCP server gives diagram tools to AI agents. The agent can make, change, validate, lay out, and export diagrams. Connect to the hosted server at <code className="rounded bg-surface-panel px-1 font-mono text-[0.85em]">https://archdraw.live/api/mcp</code>, or run the server locally with npx.</p>
               <div className="mt-6 flex items-start gap-3 rounded-xl border border-border-default bg-surface-card p-4"><DocIcon><Terminal size={17} /></DocIcon><p className="text-sm leading-6 text-text-secondary">For the steps for Claude Code, the Claude apps, Codex, Cursor, VS Code, Gemini CLI, OpenCode, and other clients, read <Link href="/docs/connect-agents" className="font-semibold text-brand-text underline underline-offset-2">Connect a coding agent</Link>.</p></div>
             </section>
 

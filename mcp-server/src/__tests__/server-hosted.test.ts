@@ -316,8 +316,8 @@ describe('server identity', () => {
     const body = await response.json() as { result: { serverInfo: { title?: string; websiteUrl?: string; icons?: Array<{ src: string; sizes?: string[] }> } } };
     const info = body.result.serverInfo;
     expect(info.title).toBe('ArchDraw');
-    expect(info.websiteUrl).toBe('https://archdraw.hiabhee.online');
-    expect(info.icons?.map((i) => i.src)).toContain('https://archdraw.hiabhee.online/logo.png');
+    expect(info.websiteUrl).toBe('https://archdraw.live');
+    expect(info.icons?.map((i) => i.src)).toContain('https://archdraw.live/logo.png');
     expect(info.icons?.every((i) => i.src.startsWith('https://'))).toBe(true);
   });
 });

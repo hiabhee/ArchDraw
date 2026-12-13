@@ -1,10 +1,9 @@
+import { SITE_URL } from '@/lib/site/discovery';
 import type { MetadataRoute } from 'next';
 
 // Private / gated paths — never crawl / training, but discovery files must stay public.
 // `/api/og/` stays crawlable: social cards and search previews fetch the page images from it.
 const DISALLOWED = ['/editor', '/dashboard', '/connect-agent', '/live/', '/embed/', '/api/', '/share', '/auth', '/login', '/admin'];
-
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://archdraw.hiabhee.online';
 
 // Stable public paths — must be reachable unauthenticated, no JS required.
 // Explicit allowlist per AI Agent Discovery checklist §2–3.
@@ -59,7 +58,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: DISALLOWED,
       },
     ],
-    sitemap: `${BASE_URL}/sitemap.xml`,
-    host: BASE_URL,
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

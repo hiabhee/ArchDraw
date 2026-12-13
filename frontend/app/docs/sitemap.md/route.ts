@@ -1,3 +1,4 @@
+import { PRODUCT_DESCRIPTION } from '@/lib/site/brand';
 import { blogs } from '@/data/blogs';
 import { TUTORIALS } from '@/data/tutorials';
 import { DOC_SECTIONS, SITE_URL, LAST_UPDATED } from '@/lib/site/discovery';
@@ -29,7 +30,7 @@ export function GET() {
 # Core
 
 ## /
-Summary: Marketing landing — build accurate architecture diagrams in seconds, not hours.
+Summary: ${PRODUCT_DESCRIPTION}
 Prerequisites: none
 URL: ${SITE_URL}/
 

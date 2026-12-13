@@ -72,7 +72,7 @@ export function Footer() {
       </div>
       <div className="mx-auto mt-10 flex max-w-[1200px] flex-col gap-2 border-t border-text-primary/10 pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
         <span>© {new Date().getFullYear()} ArchDraw</span>
-        <span className="font-mono text-[11px]">archdraw.hiabhee.online</span>
+        <span className="font-mono text-[11px]">archdraw.live</span>
       </div>
     </footer>
   );

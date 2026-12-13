@@ -1,11 +1,13 @@
+import { PRODUCT_DESCRIPTION } from '@/lib/site/brand';
 // Shared source of truth for AI Agent Discovery files.
 // Generate, don't hand-maintain divergence — llms.txt, llms-full.txt, sitemap.md,
 // taxonomy.json, graph.json, openapi.json all import from here so URLs/titles
 // can't drift from live docs.
 
-export const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://archdraw.hiabhee.online';
+// Public discovery always names the canonical site, even on preview deployments.
+export const SITE_URL = 'https://archdraw.live';
 export const SITE_NAME = 'ArchDraw';
-export const LAST_UPDATED = '2026-11-07';
+export const LAST_UPDATED = '2026-12-14';
 export const PIPELINE_VERSION = 'v8';
 
 export interface DocSection {
@@ -103,7 +105,7 @@ export const CORE_PAGES: SitePage[] = [
   {
     title: 'Home',
     url: SITE_URL + '/',
-    summary: 'Product landing — build accurate architecture diagrams in seconds, not hours.',
+    summary: PRODUCT_DESCRIPTION,
     category: 'product',
   },
   {
