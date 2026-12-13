@@ -31,6 +31,18 @@ describe('updateDiagram', () => {
     vi.unstubAllGlobals();
   });
 
+  it('reserves space for each node in a same-tier batch', async () => {
+    const { setDiagramState } = await import('../../lib/diagram-state.js');
+    const { updateDiagram } = await import('../update-diagram.js');
+    setDiagramState({ nodes: [makeNode('api')], edges: [] });
+    const result = await updateDiagram({
+      addNodes: ['cache', 'database', 'archive'].map(id => ({ id, label: id, tier: 'data' })),
+    });
+    expect(result.success).toBe(true);
+    const added = result.nodes.filter(node => node.id !== 'api');
+    expect(new Set(added.map(node => node.position.y)).size).toBe(3);
+  });
+
   it('preserves group data and top-level parentNode when adding a child', async () => {
     const { setDiagramState } = await import('../../lib/diagram-state.js');
     const { updateDiagram } = await import('../update-diagram.js');

@@ -1,3 +1,4 @@
+import { diagramPipeline } from './diagram-pipeline.js';
 import { COMM_COLORS, DEFAULT_NODE_HEIGHT, DEFAULT_NODE_WIDTH, TIER_COLORS } from './constants.js';
 import { randomUUID } from 'node:crypto';
 import type { BlockEdit, DrawOp } from './schema.js';
@@ -273,9 +274,10 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
         checkParent(index, op.op, op.parent);
         const id = resolveId(index, op.op, op.id, 'card');
         const shape = op.shape ?? 'rounded-rectangle';
-        const base = SHAPE_SIZE[shape] ?? SHAPE_SIZE['rounded-rectangle'];
+        const measured = !op.customElements && !op.customPath && diagramPipeline?.mcpCardSize(op.title ?? '', op.subtitle);
+        const base = measured || SHAPE_SIZE[shape] || SHAPE_SIZE['rounded-rectangle'];
         const titleLength = (op.title ?? '').length;
-        const width = op.width ?? Math.min(360, Math.max(base.width, Math.round(titleLength * 11 + 48)));
+        const width = op.width ?? (measured ? measured.width : Math.min(360, Math.max(base.width, Math.round(titleLength * 11 + 48))));
         const height = op.height ?? base.height;
         const node: CanvasNode = {
           id, type: 'shapeNode', position: { x: 0, y: 0 }, width, height, zIndex: 1,
@@ -316,8 +318,9 @@ export function applyDrawOps(inputNodes: CanvasNode[], inputEdges: CanvasEdge[],
         checkParent(index, op.op, op.parent);
         const id = resolveId(index, op.op, op.id, 'component');
         const tier = (op.tier ?? 'compute') as TierType;
+        const size = diagramPipeline?.mcpCardSize(op.label, op.subtitle);
         const node: CanvasNode = {
-          id, type: 'systemNode', position: { x: 0, y: 0 }, width: op.width ?? DEFAULT_NODE_WIDTH, height: op.height ?? DEFAULT_NODE_HEIGHT, zIndex: 1,
+          id, type: 'systemNode', position: { x: 0, y: 0 }, width: op.width ?? size?.width ?? DEFAULT_NODE_WIDTH, height: op.height ?? size?.height ?? DEFAULT_NODE_HEIGHT, zIndex: 1,
           data: {
             label: op.label,
             ...(op.subtitle ? { subtitle: op.subtitle } : {}),

@@ -33,11 +33,11 @@ export async function finishDiagram(state: DiagramState, allowBlankCards: boolea
     nodes: state.nodes,
     direction: state.direction,
     collisions: checkLayout(describeCanvas(state.nodes as unknown as CanvasNode[]).canvas)
-      .filter(issue => issue.kind === 'overlap').map(issue => issue.ids),
+      .filter(issue => issue.kind !== 'label-gap').map(issue => issue.ids),
   };
   if (result.collisions.length) {
     const pairs = result.collisions.slice(0, 10).map(ids => ids.join(' and ')).join(', ');
-    return { error: `The final canvas still has overlapping cards: ${pairs}. Re-layout the same working session before showing it.` };
+    return { error: `The final canvas still has overlapping cards or invalid group bounds: ${pairs}. Re-layout the same working session before showing it.` };
   }
   return { result };
 }

@@ -1,4 +1,5 @@
 import type { LayoutDiagramInput } from '../lib/schema.js';
+import { diagramPipeline } from '../lib/diagram-pipeline.js';
 import { getDiagramState } from '../lib/diagram-state.js';
 import type { CanvasEdge, CanvasNode } from '../lib/canvas-ops.js';
 import { DIAGRAM_LAYOUT_TIMEOUT_MS, fetchWithTimeout, getApiBase } from '../lib/http.js';
@@ -18,7 +19,7 @@ export async function layoutDiagram(input: LayoutDiagramInput, workingSession?: 
   const state = getDiagramState(workingSession);
   if (state.nodes.length === 0) return fail('There is nothing to lay out: the canvas is empty. Draw or generate a diagram first.', state.revision);
   const apiBase = getApiBase();
-  if (!apiBase) return fail('Layout needs the ArchDraw API (API_BASE_URL is not set), so nothing was changed.', state.revision);
+  if (!apiBase && !diagramPipeline) return fail('Layout needs the ArchDraw API (API_BASE_URL is not set), so nothing was changed.', state.revision);
 
   const known = new Set(state.nodes.map(node => node.id));
   const unknown = Object.keys(input.groupDirections ?? {}).filter(id => !known.has(id));
@@ -30,7 +31,16 @@ export async function layoutDiagram(input: LayoutDiagramInput, workingSession?: 
   });
 
   let laid: { nodes: CanvasNode[]; edges: CanvasEdge[]; warnings?: string[] };
-  try {
+  if (!apiBase && diagramPipeline) {
+    try {
+      const graph = await diagramPipeline.layoutMcpGraph(nodes as unknown as typeof state.nodes, state.edges, input.direction, {
+        layoutStyle: input.arrangement, foldLongFlows: input.fold, mixGroupDirections: input.mixDirections,
+      });
+      laid = graph as unknown as typeof laid;
+    } catch {
+      return fail('Local layout failed. Nothing was changed.', state.revision);
+    }
+  } else try {
     const response = await fetchWithTimeout(`${apiBase}/api/diagram/load`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
