@@ -141,7 +141,7 @@ function CanvasUrlSync() {
           data: { pathType: 'Smoothstep', ...extraData }, ...rest
         });
       });
-      const recovered = isMCP ? await recoverMcpLayout(nodesWithType, edgesWithType, direction) : null;
+      const recovered = isMCP ? await recoverMcpLayout(nodesWithType, edgesWithType, direction, useDiagramStore.getState().iconMode) : null;
       const canvasName = isMCP ? `MCP: ${data.label || 'Diagram'}` : (data.label || 'Session Diagram');
       const previousCanvasId = useDiagramStore.getState().activeCanvasId;
       const canvasId = addCanvas(canvasName, sessionId);

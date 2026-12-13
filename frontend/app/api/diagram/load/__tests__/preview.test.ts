@@ -304,3 +304,45 @@ describe('POST /api/diagram/load preview', () => {
     }
   });
 });
+
+it('fits the PDF retrieval pipeline inside its groups at inline MCP card sizes', async () => {
+  const mermaid = `flowchart TD
+    subgraph index[1 - Index PDFs]
+      pdf[PDF files] --> loader[Py PDF Loader<br/>Page text and metadata]
+      loader --> split[Recursive character splitter<br/>1000 characters and 200 overlap]
+      split --> embed[Mini LM document embeddings<br/>384 dimensions]
+    end
+    embed -->|Vectors and metadata| db[(Persistent Chroma DB)]
+    subgraph retrieve[2 - Retrieve evidence]
+      question[User question] --> query[Mini LM query embedding]
+      query --> search[Chroma DB search<br/>Top 5 candidates]
+      search -->|Chunks and distances| filter[Score filter]
+      filter -->|Accepted chunks| result[Retrieved text<br/>Source and page metadata]
+    end
+    db -->|Indexed vectors| search
+    subgraph generate[3 - Generate answer]
+      prompt[Build prompt<br/>Question and retrieved evidence] --> model[LLM]
+      model --> answer[Grounded answer<br/>Page citations or insufficient evidence]
+    end
+    question -.-> prompt
+    result -.-> prompt`;
+  const { nodes, edges, previewQuality } = await (await POST(post({
+    mermaid, dryRun: true, preview: true, previewStyle: 'studio', previewSurface: 'canvas',
+  }))).json();
+  const { findNodeCollisions } = await import('@/lib/diagram/geometry/diagramGeometry');
+  expect(findNodeCollisions(nodes, { renderStyleId: 'studio-minimal', iconMode: 'all' })).toEqual([]);
+  const cards = (nodes as Node[]).filter(node => node.parentNode);
+  expect(cards).toHaveLength(12);
+  expect(edges).toHaveLength(13);
+  expect(previewQuality).toMatchObject({ hardViolations: 0, labelCollisions: 0, criticalPathDisconnectCount: 0 });
+  for (const card of cards) {
+    const group = (nodes as Node[]).find(node => node.id === card.parentNode)!;
+    const size = getEffectiveNodeDimensions(card, 'studio-minimal', 'all');
+    expect(card.width).toBe(size.width);
+    expect(card.height).toBe(size.height);
+    expect(card.position.x).toBeGreaterThanOrEqual(28);
+    expect(card.position.y).toBeGreaterThanOrEqual(48);
+    expect(card.position.x + size.width).toBeLessThanOrEqual(group.width! - 28);
+    expect(card.position.y + size.height).toBeLessThanOrEqual(group.height! - 28);
+  }
+}, 30000);

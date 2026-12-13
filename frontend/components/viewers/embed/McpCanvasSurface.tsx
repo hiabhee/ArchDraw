@@ -14,7 +14,7 @@ import { assignEdgeColors } from '@/lib/theme/edgeColors';
 import { edgeThemeInk } from '@/lib/theme/edgeInk';
 import { captureDiagram } from '@/lib/diagram/export/captureDiagram';
 import { previewCopyUrl } from '@/lib/diagram/canvas/previewCopy';
-import { recoverMcpLayout } from '@/lib/diagram/canvas/recoverMcpLayout';
+import { MCP_STUDIO, recoverMcpLayout } from '@/lib/diagram/canvas/recoverMcpLayout';
 import { levelNearAlignedNodes } from '@/lib/diagram/geometry/levelNearAligned';
 import { resolveCanvasTokens } from '@/lib/theme/renderStyles';
 import { CANVAS_CONFIG, DEFAULT_CANVAS_BACKGROUND, DEFAULT_EDGE_OPTIONS } from '@/lib/config';
@@ -49,7 +49,7 @@ function ViewportBridge({ onControlsReady, onReady, element, layoutReady, needsR
   const shown = useRef(false);
   useEffect(() => {
     onControlsReady({
-      fit: () => { void fitView({ padding: 0.16 }); },
+      fit: () => { void fitView({ padding: 0.22 }); },
       zoomIn: () => { void zoomIn({ duration: 100 }); },
       zoomOut: () => { void zoomOut({ duration: 100 }); },
       zoom: () => getViewport().zoom,
@@ -110,7 +110,7 @@ function Surface({ nodes: initialNodes, edges, direction, renderStyleId, onContr
 
   const host = useMemo<CanvasHost>(() => ({
     readOnly: true, nodes, edges: displayedEdges, direction, isDark, renderStyleId, colorThemeId,
-    iconMode: 'all', planKey: 'mcp-widget',
+    iconMode: MCP_STUDIO.iconMode, planKey: 'mcp-widget',
   }), [nodes, displayedEdges, direction, renderStyleId]);
   const focus = useHoverFocus(nodes, displayedEdges);
   return (
@@ -118,7 +118,7 @@ function Surface({ nodes: initialNodes, edges, direction, renderStyleId, onContr
       className={focus.css ? `dark diagram-chrome-present ${SELECTION_FOCUS_CLASS}` : 'dark diagram-chrome-present'}
       data-render-style={renderStyleId}
       data-color-theme={colorThemeId}
-      style={{ ...cssVars, backgroundColor: cssVars['--arch-canvas-bg'], height: '100%', width: '100%' } as CSSProperties}
+      style={{ ...cssVars, '--studio-group-caption': '17px', backgroundColor: cssVars['--arch-canvas-bg'], height: '100%', width: '100%' } as CSSProperties}
     >
       {focus.css && <style>{focus.css}</style>}
       <CanvasHostProvider value={host}>
@@ -146,7 +146,7 @@ function Surface({ nodes: initialNodes, edges, direction, renderStyleId, onContr
             minZoom={CANVAS_CONFIG.minZoom}
             maxZoom={CANVAS_CONFIG.maxZoom}
             fitView
-            fitViewOptions={{ padding: 0.16 }}
+            fitViewOptions={{ padding: 0.22 }}
             proOptions={{ hideAttribution: true }}
           >
             <CanvasGrid background={DEFAULT_CANVAS_BACKGROUND} isDark gridColor={cssVars['--arch-canvas-grid']} />
@@ -202,7 +202,7 @@ export function mount(
       const { dataUrl } = await captureDiagram({
         nodes: controls.nodes(),
         edges: assignEdgeColors(previewGraph.edges, isDark, false, edgeThemeInk(colors)),
-        view: { readOnly: true, direction: previewGraph.direction, renderStyleId, colorThemeId, isDark, iconMode: 'all', labelZoom: controls.zoom() },
+        view: { readOnly: true, direction: previewGraph.direction, renderStyleId, colorThemeId, isDark, iconMode: MCP_STUDIO.iconMode, labelZoom: controls.zoom() },
         background: { ...DEFAULT_CANVAS_BACKGROUND, patternColor: cssVars['--arch-canvas-grid'] },
         showGrid: true,
         useGeometryWorker: false,
