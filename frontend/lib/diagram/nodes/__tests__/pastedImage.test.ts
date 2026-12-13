@@ -5,8 +5,8 @@ const here = { renderStyle: 'studio-metallic', dark: true };
 
 describe('parsePastedImage', () => {
   it('turns a preview link into an image in the editor look, keeping the link', () => {
-    const image = parsePastedImage('https://archdraw.hiabhee.online/share/abcd1234-ef56', here)!;
-    expect(image.href).toBe('https://archdraw.hiabhee.online/share/abcd1234-ef56');
+    const image = parsePastedImage('https://archdraw.live/share/abcd1234-ef56', here)!;
+    expect(image.href).toBe('https://archdraw.live/share/abcd1234-ef56');
     expect(image.src).toContain('/api/diagram/image/abcd1234-ef56?');
     expect(image.src).toContain('style=studio-metallic');
     expect(image.src).toContain('theme=dark');

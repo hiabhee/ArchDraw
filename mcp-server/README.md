@@ -1,6 +1,6 @@
 # @hiabhee/archdraw-mcp-server
 
-The MCP server for [ArchDraw](https://archdraw.hiabhee.online). It lets an AI agent make, change, validate, and export software architecture diagrams.
+The MCP server for [ArchDraw](https://archdraw.live). It lets an AI agent make, change, validate, and export software architecture diagrams.
 
 The server uses the same Mermaid → Dagre layout pipeline as the ArchDraw editor. Each new diagram gets a preview link that you can open in a browser.
 
@@ -10,17 +10,17 @@ This document uses ASD-STE100 Simplified Technical English.
 
 | Connection type | Value | Use it when |
 | --- | --- | --- |
-| **Remote (HTTP)** | `https://archdraw.hiabhee.online/api/mcp` | The client can connect to a remote MCP server. This is the recommended type. You do not install this package. |
+| **Remote (HTTP)** | `https://archdraw.live/api/mcp` | The client can connect to a remote MCP server. This is the recommended type. You do not install this package. |
 | **Local (stdio)** | `npx -y @hiabhee/archdraw-mcp-server@1.2.1` | The client can only start a local process. |
 
-For the steps for each client (Claude Code, Claude apps, Codex, Cursor, VS Code, Gemini CLI, OpenCode, and others), refer to the [connection guide](https://archdraw.hiabhee.online/docs/connect-agents).
+For the steps for each client (Claude Code, Claude apps, Codex, Cursor, VS Code, Gemini CLI, OpenCode, and others), refer to the [connection guide](https://archdraw.live/docs/connect-agents).
 
 ## Use the local server
 
 ### Requirements
 
 - Node.js 18 or later
-- Network access to `archdraw.hiabhee.online`
+- Network access to `archdraw.live`
 
 ### Configuration
 
@@ -33,7 +33,7 @@ Most clients use this format:
       "command": "npx",
       "args": ["-y", "@hiabhee/archdraw-mcp-server@1.2.1"],
       "env": {
-        "API_BASE_URL": "https://archdraw.hiabhee.online"
+        "API_BASE_URL": "https://archdraw.live"
       }
     }
   }
@@ -46,7 +46,7 @@ Most clients use this format:
 
 | Variable | Necessary | Function |
 | --- | --- | --- |
-| `API_BASE_URL` | Yes | The ArchDraw web API that does the layout, publishes previews, and keeps sessions. Use `https://archdraw.hiabhee.online`, or the URL of your own deployment. |
+| `API_BASE_URL` | Yes | The ArchDraw web API that does the layout, publishes previews, and keeps sessions. Use `https://archdraw.live`, or the URL of your own deployment. |
 
 ## Link a repository to a live project
 
@@ -56,7 +56,7 @@ A live project is an ArchDraw canvas that shows which coding-agent session works
 2. In the repository, run:
 
    ```bash
-   npx -y @hiabhee/archdraw-mcp-server@1.2.1 link --api https://archdraw.hiabhee.online
+   npx -y @hiabhee/archdraw-mcp-server@1.2.1 link --api https://archdraw.live
    ```
 
 3. In the editor, select **Live project → Connect an agent** and enter the code that the command shows.
@@ -111,7 +111,7 @@ Use the IDs listed in `canvas[].contentBlocks` for targeted updates. For example
 
 > **WARNING:** Do not put passwords, API keys, or other secrets in diagram labels.
 
-Refer to the [privacy policy](https://archdraw.hiabhee.online/privacy).
+Refer to the [privacy policy](https://archdraw.live/privacy).
 
 ## Use the server in your own code
 
@@ -126,7 +126,7 @@ The hosted endpoint at `/api/mcp` uses this export.
 ## Links
 
 - [Source code](https://github.com/hiabhee/ArchDraw/tree/main/mcp-server)
-- [Connection guide](https://archdraw.hiabhee.online/docs/connect-agents)
+- [Connection guide](https://archdraw.live/docs/connect-agents)
 - [Issues](https://github.com/hiabhee/ArchDraw/issues)
 
 ## License

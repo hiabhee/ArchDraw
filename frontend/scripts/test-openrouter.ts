@@ -34,7 +34,7 @@ async function testOpenRouter() {
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://archdraw.ai',
+        'HTTP-Referer': 'https://archdraw.live',
         'X-Title': 'ArchDraw API Key Test',
       },
       body: JSON.stringify({

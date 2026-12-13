@@ -20,7 +20,7 @@ The existing Claude and self-hosted Codex marketplaces are unchanged.
 1. Open https://platform.openai.com/plugins and sign in to the intended organization.
 2. Use the existing ArchDraw draft if one exists; otherwise upload a new plugin.
 3. Upload the generated ZIP and resolve metadata and skill scan findings.
-4. Connect `https://archdraw.hiabhee.online/api/mcp` without authentication.
+4. Connect `https://archdraw.live/api/mcp` without authentication.
 5. Complete the exact domain verification challenge supplied by the portal.
    Do not invent a token or overwrite another plugin's challenge.
 6. Run the five positive and three negative review scenarios against the live

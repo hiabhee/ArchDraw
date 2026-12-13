@@ -6,12 +6,12 @@
   "description": "Generate, refine, validate, lay out, and export software architecture diagrams with ArchDraw — every diagram comes back with a preview link you can open and share.",
   "author": {
     "name": "ArchDraw",
-    "url": "https://archdraw.hiabhee.online"
+    "url": "https://archdraw.live"
   },
-  "homepage": "https://archdraw.hiabhee.online",
+  "homepage": "https://archdraw.live",
   "repository": "https://github.com/hiabhee/ArchDraw",
   "license": "MIT",
-  "privacyPolicyUrl": "https://archdraw.hiabhee.online/privacy",
+  "privacyPolicyUrl": "https://archdraw.live/privacy",
   "keywords": [
     "architecture",
     "diagram",

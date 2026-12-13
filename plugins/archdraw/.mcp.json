@@ -2,7 +2,7 @@
   "mcpServers": {
     "archdraw": {
       "type": "http",
-      "url": "https://archdraw.hiabhee.online/api/mcp"
+      "url": "https://archdraw.live/api/mcp"
     }
   }
 }

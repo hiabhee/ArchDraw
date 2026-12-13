@@ -18,7 +18,7 @@ test('public archive includes only hosted components and complete review scenari
     assert.equal(manifest.version, original.version);
     const mcp = JSON.parse(extract('mcp.json'));
     assert.deepEqual(mcp.mcpServers, {
-      archdraw: { type: 'streamable-http', url: 'https://archdraw.hiabhee.online/api/mcp' },
+      archdraw: { type: 'streamable-http', url: 'https://archdraw.live/api/mcp' },
     });
     const openai = manifest.extensions['com.openai'];
     assert.equal(openai.hooks, undefined);

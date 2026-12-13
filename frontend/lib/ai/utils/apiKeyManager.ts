@@ -664,7 +664,7 @@ export class OpenRouterClient {
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
           'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://archdraw.ai',
+          'HTTP-Referer': 'https://archdraw.live',
           'X-Title': 'ArchDraw',
         },
         body: JSON.stringify({

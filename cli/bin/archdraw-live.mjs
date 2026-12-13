@@ -25,7 +25,7 @@ import { installCodexHooks } from '../lib/codexHooks.mjs';
 import { isNewer, latestVersion, runVersion, updateCheckDisabled } from '../lib/update.mjs';
 import { detailPrompt, mapAndCheck, mappingPrompt, readMermaid } from '../lib/mapWithClaude.mjs';
 
-const DEFAULT_API = 'https://archdraw.hiabhee.online';
+const DEFAULT_API = 'https://archdraw.live';
 const VERSION = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8')).version;
 
 const color = process.stdout.isTTY && !process.env.NO_COLOR;

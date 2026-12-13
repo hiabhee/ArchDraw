@@ -507,7 +507,7 @@ export const SERVER_VERSION = '1.2.1';
  * The assets are the site's own (`frontend/app/icon.svg`, `frontend/public/logo.png`):
  * an ink tile with a light mark, readable on light and dark UIs.
  */
-const SITE_URL = 'https://archdraw.hiabhee.online';
+const SITE_URL = 'https://archdraw.live';
 export const SERVER_INFO = {
   name: 'archdraw-mcp-server',
   title: 'ArchDraw',
