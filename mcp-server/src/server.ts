@@ -30,7 +30,7 @@ import { DEFAULT_MCP_IMAGE_STYLE, IMAGE_STYLE_NAMES, formatPreviewLinks, preview
 import type { ReactFlowNode, ReactFlowEdge } from './types/index.js';
 import { finishDiagram, syncFinishedDiagram } from './lib/finish-diagram.js';
 import { MAX_NODE_CONTENT_BLOCKS, MAX_NODE_CONTENT_TEXT, MAX_NODE_CONTENT_URL, NODE_CONTENT_ID, NODE_CONTENT_IMAGE_HEIGHT, NODE_CONTENT_VIEWS } from './lib/node-content.js';
-import { CanvasGuideInputSchema, canvasGuideRecipeInput, DIAGRAM_INSTRUCTIONS, getCanvasGuide } from './lib/canvas-guide.js';
+import { CanvasGuideInputSchema, canvasGuideRecipeInput, DIAGRAM_INSTRUCTIONS, GROUP_GUIDANCE, getCanvasGuide } from './lib/canvas-guide.js';
 
 const nodeContentInput = {
   type: 'array', maxItems: MAX_NODE_CONTENT_BLOCKS,
@@ -56,7 +56,7 @@ const TOOLS: Tool[] = [
     description: `Lay out an architecture, dependency map or connected flow from Mermaid and show it in the chat. Start with draw_on_canvas when the brief is a comparison, timeline, custom illustration, or other visual led by text and placement. The optional preview and edit links expire after 7 days.
 
 **Plan the main flow first.** For a simple request, make one Mermaid call with 3–6 named nodes where possible. For a broad architecture request, start with a readable overview of the major components and flows. Include detailed subsystems and secondary connections when the user asks for that depth. Start with graph LR. Use the direction argument when the user requests a specific orientation.
-- Declare subgraphs in data-flow order. Put each component in one boundary, list parallel branches in matching order, then connect groups through their component IDs. Let ArchDraw size and position cards and groups. Omit direction unless orientation matters. Use a short action on edges where it adds meaning and a short subtitle only for extra information.
+- ${GROUP_GUIDANCE} Let ArchDraw size and position cards and groups. Omit direction unless orientation matters. Use a short action on edges where it adds meaning and a short subtitle only for extra information.
 - Connect each step to the one it calls or triggers. Show where branches rejoin. Keep real return paths, feedback loops, and hub connections.
 - Use short node names and edge labels. Place branches beside the main flow and keep return paths clear of it. When a title, legend, callout or rich content makes the architecture clearer, add it with draw_on_canvas in the same working session.
 
