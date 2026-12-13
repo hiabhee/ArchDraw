@@ -1,0 +1,20 @@
+[
+  {
+    "label": "Document retrieval",
+    "previewQuality": {
+      "status": "ok",
+      "hardViolations": 0,
+      "crossings": 0,
+      "weightedCrossings": 0,
+      "unexplainedPrivateOverlapLength": 0,
+      "criticalPathDisconnectCount": 0,
+      "bendCount": 17,
+      "totalPathLength": 7109.624854362046,
+      "area": 2563833,
+      "labelCollisions": 0
+    },
+    "direction": "LR",
+    "nodes": 20,
+    "edges": 19
+  }
+]
