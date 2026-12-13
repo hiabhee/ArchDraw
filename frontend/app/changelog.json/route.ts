@@ -34,7 +34,7 @@ const CHANGELOG = [
 ];
 
 export function GET() {
-  return new Response(JSON.stringify({ generated: '2026-11-07', source: 'https://archdraw.hiabhee.online/changelog.json', changelog: CHANGELOG }, null, 2), {
+  return new Response(JSON.stringify({ generated: '2026-11-07', source: 'https://archdraw.live/changelog.json', changelog: CHANGELOG }, null, 2), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',

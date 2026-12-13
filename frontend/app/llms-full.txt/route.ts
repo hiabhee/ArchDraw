@@ -1,3 +1,4 @@
+import { PRODUCT_DESCRIPTION } from '@/lib/site/brand';
 import { blogs } from '@/data/blogs';
 import { TUTORIALS } from '@/data/tutorials';
 import { TEMPLATES } from '@/data/templates/index';
@@ -27,11 +28,11 @@ export function GET() {
 
   const body = `# ArchDraw — Full Documentation Corpus
 
-> ArchDraw is an AI-assisted system architecture diagramming tool. Describe a system in plain English, Mermaid, or paste a GitHub repo URL, and ArchDraw generates a styled, auto-laid-out architecture diagram with subgraphs, floating edges, templates, live sharing, and export to JSON, Mermaid, PNG, and SVG. An MCP server lets AI assistants such as Claude and Cursor drive the diagram directly.
+> ${PRODUCT_DESCRIPTION} Run \`npx -y archdraw-live\` in a project folder to start without an account. The editor also turns plain English, Mermaid or a GitHub repository URL into editable architecture diagrams. The MCP server lets coding agents create and edit diagrams.
 
 _Last updated: ${LAST_UPDATED} • Pipeline ${PIPELINE_VERSION} • Source: https://github.com/hiabhee/ArchDraw • Compact index: ${SITE_URL}/llms.txt_
 
-ArchDraw is for engineers, system-design learners, and teams that need review-ready architecture diagrams without fighting draw.io. Canonical layout is Dagre via \`layoutDiagramViaMermaid\` (React Flow → Mermaid → Dagre). Groups use compound spacing (nodeSep 140–160, rankSep 220, subgraph padding 28/48/28). Node sizes snap to the optical grid 160/200/240 via \`calculateNodeDimensions\`. Edges float and shift ±16px when in/out share a side.
+ArchDraw is for engineers following multiple coding sessions and teams reviewing how changes fit into their codebase. The diagram editor also supports system design and architecture lessons. Canonical layout is Dagre via \`layoutDiagramViaMermaid\` (React Flow → Mermaid → Dagre). Groups use compound spacing (nodeSep 140–160, rankSep 220, subgraph padding 28/48/28). Node sizes snap to the optical grid 160/200/240 via \`calculateNodeDimensions\`. Edges float and shift ±16px when in/out share a side.
 
 ---
 
@@ -41,7 +42,7 @@ ArchDraw is for engineers, system-design learners, and teams that need review-re
 - **AI Generate** (POST /api/generate-diagram): prompt → ConceptDetection → ArchitecturePlanning (LLM or concept template) → MermaidMaterialize (Dagre) → Score → Validation. Detail levels L1–L3 control size. Concept templates trigger on ≤12 word "what is X architecture" prompts and skip the LLM.
 - **Repo → Diagram** (POST /api/repo-diagram): GitHub tarball → Classify → Extract → Relationships → Verify → DocsReview → Finalization. Budgets are level-aware; cache keys are \`v8::url::sha::L{level}\`.
 - **Sharing** (/share, /embed): read-only viewer, domain allowlist via ALLOWED_EMBED_DOMAINS, CSP frame-ancestors controlled in next.config.ts.
-- **Live projects** (\`npx -y archdraw-live\`): a canvas linked to coding agents. Claude Code hooks report file paths and the kind of action only (never contents, commands or prompts); the map shows each session on the component it is working on, which session needs you, and a per-component history. Watch links need no sign-in.
+- **Live projects** (\`npx -y archdraw-live\`): a canvas linked to coding agents. Claude Code and Codex hooks report activity such as file paths, session IDs, branches and action types. ArchDraw receives no file contents, command text or prompts. The map shows each session on the component it is working on, which session needs you, and a per-component history. Watch links need no sign-in.
 - **Templates** (${SITE_URL}/templates): ${TEMPLATES.length} editable diagram templates, one page each at /templates/<slug>.
 - **MCP server** (/mcp, mcp-server/): hosted Streamable HTTP at ${SITE_URL}/api/mcp or local stdio (\`@hiabhee/archdraw-mcp-server@1.2.1\`). Tools: generate_diagram, update_diagram, apply_template, get_diagram_state, layout_diagram, draw_on_canvas. Published diagrams come with preview, editor and image links.
 
@@ -54,7 +55,7 @@ ${DOC_SECTIONS.map(
 
 ### Getting Started — expanded
 
-Welcome to ArchDraw. ArchDraw is a system architecture design tool tailored for engineers. It combines a drag-and-drop workspace canvas with dynamic routing, allowing you to quickly visualize scalable microservices, backend data pipelines, and security zones.
+${PRODUCT_DESCRIPTION} It combines a drag-and-drop workspace canvas with dynamic routing, allowing you to quickly visualize scalable microservices, backend data pipelines, and security zones.
 
 1. **Drag & Drop** — Choose from unified catalog of 150+ components (compute, database, external providers).
 2. **Connect Edges** — Draw from node borders. Edges shift dynamically to avoid overlap and indicate protocols.
@@ -97,16 +98,16 @@ Shape vocabulary (lib/shapeRegistry.ts): hexagon=LB/gateway, cloud=external/SaaS
 
 ### MCP Server Guide — expanded
 
-Clients that support remote MCP servers connect to the hosted Streamable HTTP endpoint \`https://archdraw.hiabhee.online/api/mcp\` (no install):
+Clients that support remote MCP servers connect to the hosted Streamable HTTP endpoint \`https://archdraw.live/api/mcp\` (no install):
 
 \`\`\`sh
-claude mcp add --scope user --transport http archdraw https://archdraw.hiabhee.online/api/mcp
+claude mcp add --scope user --transport http archdraw https://archdraw.live/api/mcp
 \`\`\`
 
 The local stdio package requires API_BASE_URL (there is no default; without it, diagram generation and layout fail):
 
 \`\`\`sh
-codex mcp add archdraw --env API_BASE_URL=https://archdraw.hiabhee.online -- npx -y @hiabhee/archdraw-mcp-server@1.2.1
+codex mcp add archdraw --env API_BASE_URL=https://archdraw.live -- npx -y @hiabhee/archdraw-mcp-server@1.2.1
 \`\`\`
 
 Install the reusable diagram skill:
@@ -125,7 +126,7 @@ The local MCP process runs over stdio JSON-RPC. Diagram generation and layout re
     "archdraw": {
       "command": "npx",
       "args": ["-y", "@hiabhee/archdraw-mcp-server@1.2.1"],
-      "env": { "API_BASE_URL": "https://archdraw.hiabhee.online" }
+      "env": { "API_BASE_URL": "https://archdraw.live" }
     }
   }
 }

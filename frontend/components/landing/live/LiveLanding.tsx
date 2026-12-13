@@ -132,18 +132,8 @@ const FAQ_JSON_LD = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': 'SoftwareApplication',
-      '@id': 'https://archdraw.hiabhee.online/#application',
-      name: 'ArchDraw',
-      applicationCategory: 'DeveloperApplication',
-      operatingSystem: 'Web',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      description: 'A live architecture map for Claude Code and Codex. See where each session is working and which one needs your attention.',
-      url: 'https://archdraw.hiabhee.online/',
-    },
-    {
       '@type': 'FAQPage',
-      '@id': 'https://archdraw.hiabhee.online/#faq',
+      '@id': 'https://archdraw.live/#faq',
       mainEntity: LIVE_FAQS.map((faq) => ({
         '@type': 'Question',
         name: faq.question,

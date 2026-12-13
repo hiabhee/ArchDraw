@@ -1,23 +1,24 @@
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import Link from 'next/link';
 import { ArrowRight, GitBranch, Workflow, Layers, ShieldCheck, ScanSearch, Network } from 'lucide-react';
 import { BrandMark } from '@/components/ui/BrandMark';
 export const metadata = {
   title: 'How to generate an architecture diagram from a GitHub repo with AI',
-  alternates: { canonical: 'https://archdraw.hiabhee.online/repo-diagram' },
+  alternates: { canonical: 'https://archdraw.live/repo-diagram' },
   description:
     'Paste a GitHub repo URL and ArchDraw analyzes the codebase to produce an architecture diagram — components, relationships, workflows, and dependency intelligence — in minutes.',
   openGraph: {
     type: 'article',
-    url: 'https://archdraw.hiabhee.online/repo-diagram',
+    url: 'https://archdraw.live/repo-diagram',
     title: 'How to generate an architecture diagram from a GitHub repo with AI',
     description:
       'Paste a GitHub repo URL and ArchDraw analyzes the codebase to produce an architecture diagram — components, relationships, workflows, and dependency intelligence.',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'Generate an architecture diagram from a GitHub repo with AI' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'Generate an architecture diagram from a GitHub repo with AI' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'How to generate an architecture diagram from a GitHub repo with AI',
-    images: ['/api/og/home'],
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -73,15 +74,15 @@ const FAQ_JSON_LD = {
   '@graph': [
     {
       '@type': 'Article',
-      '@id': 'https://archdraw.hiabhee.online/repo-diagram#article',
+      '@id': 'https://archdraw.live/repo-diagram#article',
       headline: 'How to generate an architecture diagram from a GitHub repo with AI',
       description: metadata.description,
-      url: 'https://archdraw.hiabhee.online/repo-diagram',
-      publisher: { '@id': 'https://archdraw.hiabhee.online/#organization' },
+      url: 'https://archdraw.live/repo-diagram',
+      publisher: { '@id': 'https://archdraw.live/#organization' },
     },
     {
       '@type': 'FAQPage',
-      '@id': 'https://archdraw.hiabhee.online/repo-diagram#faq',
+      '@id': 'https://archdraw.live/repo-diagram#faq',
       mainEntity: FAQS.map((faq) => ({
         '@type': 'Question',
         name: faq.q,

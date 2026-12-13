@@ -1,3 +1,4 @@
+import { PRODUCT_DESCRIPTION } from '@/lib/site/brand';
 import { SITE_URL, LAST_UPDATED } from '@/lib/site/discovery';
 
 export const OPENAPI_SPEC = {
@@ -6,7 +7,7 @@ export const OPENAPI_SPEC = {
     title: 'ArchDraw API',
     version: `v8-${LAST_UPDATED}`,
     description:
-      'Public REST API for ArchDraw — AI-assisted system architecture diagramming. Generate diagrams from prompts or GitHub repos, persist via diagram load/session, share, and export. For agent discovery also see /llms.txt, /llms-full.txt, /docs/sitemap.md.',
+      `${PRODUCT_DESCRIPTION} This REST API lets you generate diagrams from prompts or GitHub repos, persist via diagram load/session, share, and export. For agent discovery also see /llms.txt, /llms-full.txt, /docs/sitemap.md.`,
     contact: { url: 'https://github.com/hiabhee/ArchDraw', name: 'ArchDraw' },
     license: { name: 'See GitHub repository', url: 'https://github.com/hiabhee/ArchDraw' },
   },

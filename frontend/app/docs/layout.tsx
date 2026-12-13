@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -10,14 +11,14 @@ export const metadata: Metadata = {
     'MCP server guide',
     'system design tool guide',
   ],
-  alternates: { canonical: 'https://archdraw.hiabhee.online/docs' },
+  alternates: { canonical: 'https://archdraw.live/docs' },
   openGraph: {
     type: 'website',
-    url: 'https://archdraw.hiabhee.online/docs',
+    url: 'https://archdraw.live/docs',
     title: 'ArchDraw Documentation',
     description:
       'Getting started, node types, MCP server setup, prompt guide, API reference, and more.',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'ArchDraw Documentation' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'ArchDraw Documentation' }],
   },
 };
 

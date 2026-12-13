@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import type { Metadata } from 'next';
 import { LandingNav } from '@/components/landing/LandingNav';
 import { Footer } from '@/components/landing/Footer';
@@ -5,13 +6,13 @@ import { Footer } from '@/components/landing/Footer';
 export const metadata: Metadata = {
   title: 'FAQ',
   description: 'Frequently asked questions about ArchDraw — pricing, import, Mermaid, MCP, privacy, and more.',
-  alternates: { canonical: 'https://archdraw.hiabhee.online/faq' },
+  alternates: { canonical: 'https://archdraw.live/faq' },
   openGraph: {
     type: 'website',
-    url: 'https://archdraw.hiabhee.online/faq',
+    url: 'https://archdraw.live/faq',
     title: 'FAQ — ArchDraw',
     description: 'Answers to common questions about ArchDraw.',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'ArchDraw FAQ' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'ArchDraw FAQ' }],
   },
 };
 

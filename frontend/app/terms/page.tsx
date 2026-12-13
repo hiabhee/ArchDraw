@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import type { Metadata } from 'next';
 import { Footer } from '@/components/landing/Footer';
 import { LandingNav } from '@/components/landing/LandingNav';
@@ -5,13 +6,13 @@ import { LandingNav } from '@/components/landing/LandingNav';
 export const metadata: Metadata = {
   title: 'Terms of Service',
   description: 'ArchDraw Terms of Service.',
-  alternates: { canonical: 'https://archdraw.hiabhee.online/terms' },
+  alternates: { canonical: 'https://archdraw.live/terms' },
   openGraph: {
     type: 'website',
-    url: 'https://archdraw.hiabhee.online/terms',
+    url: 'https://archdraw.live/terms',
     title: 'Terms of Service — ArchDraw',
     description: 'The terms of service for using ArchDraw.',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'ArchDraw Terms of Service' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'ArchDraw Terms of Service' }],
   },
 };
 
@@ -21,7 +22,7 @@ const link = 'text-brand-text hover:underline';
 const SECTIONS: Array<{ title: string; body: React.ReactNode }> = [
   {
     title: 'Acceptance of Terms',
-    body: <p>By accessing or using ArchDraw at https://archdraw.hiabhee.online/, including its editor, APIs, MCP server, <code>archdraw-live</code> command and plugins, you agree to these Terms of Service. If you do not agree, please do not use the service.</p>,
+    body: <p>By accessing or using ArchDraw at https://archdraw.live/, including its editor, APIs, MCP server, <code>archdraw-live</code> command and plugins, you agree to these Terms of Service. If you do not agree, please do not use the service.</p>,
   },
   {
     title: 'Accounts and projects',

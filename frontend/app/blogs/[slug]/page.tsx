@@ -101,13 +101,13 @@ export default async function BlogDetailPage({ params }: BlogDetailProps) {
     '@graph': [
       {
         '@type': 'TechArticle',
-        '@id': `https://archdraw.hiabhee.online/blogs/${post.slug}#article`,
+        '@id': `https://archdraw.live/blogs/${post.slug}#article`,
         headline: post.title,
         description: post.summary,
-        url: `https://archdraw.hiabhee.online/blogs/${post.slug}`,
+        url: `https://archdraw.live/blogs/${post.slug}`,
         datePublished: post.date,
-        author: { '@id': 'https://archdraw.hiabhee.online/#organization' },
-        publisher: { '@id': 'https://archdraw.hiabhee.online/#organization' },
+        author: { '@id': 'https://archdraw.live/#organization' },
+        publisher: { '@id': 'https://archdraw.live/#organization' },
         articleSection: post.category,
         keywords: [post.kicker, post.category, ...post.sections.map((s) => s.heading)].join(', '),
         inLanguage: 'en-US',
@@ -115,9 +115,9 @@ export default async function BlogDetailPage({ params }: BlogDetailProps) {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://archdraw.hiabhee.online/' },
-          { '@type': 'ListItem', position: 2, name: 'Engineering Blog', item: 'https://archdraw.hiabhee.online/blogs' },
-          { '@type': 'ListItem', position: 3, name: post.title, item: `https://archdraw.hiabhee.online/blogs/${post.slug}` },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://archdraw.live/' },
+          { '@type': 'ListItem', position: 2, name: 'Engineering Blog', item: 'https://archdraw.live/blogs' },
+          { '@type': 'ListItem', position: 3, name: post.title, item: `https://archdraw.live/blogs/${post.slug}` },
         ],
       },
     ],

@@ -1,3 +1,6 @@
+import { SITE_URL } from '@/lib/site/discovery';
+import { PRODUCT_DESCRIPTION, PRODUCT_TITLE } from '@/lib/site/brand';
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/components/providers/AuthProvider';
@@ -19,17 +22,18 @@ export const viewport: Viewport = {
   ],
 };
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://archdraw.hiabhee.online'),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'ArchDraw — System Architecture Diagram & Design Tool',
+    default: `ArchDraw — ${PRODUCT_TITLE}`,
     template: '%s | ArchDraw',
   },
   applicationName: 'ArchDraw',
-  description: 'Design and map production system architecture with drag-and-drop diagrams. Share, export, and embed instantly.',
+  icons: { icon: [{ url: '/icon-512.png', sizes: '512x512', type: 'image/png' }] },
+  description: PRODUCT_DESCRIPTION,
   // No site-wide `alternates.canonical`: every child page inherits it, which would mark each
   // page as a duplicate of the homepage. Pages set their own via `pageMetadata` (lib/site/seo.ts).
   keywords: [
-    'system design tool', 'architecture diagram', 'system architecture',
+    'Claude Code', 'Codex', 'live codebase map', 'system design tool', 'architecture diagram', 'system architecture',
     'software architecture diagram', 'system design diagram maker',
     'backend architecture tool', 'microservices diagram', 'cloud architecture diagram',
     'system design interview', 'network diagram tool',
@@ -39,17 +43,17 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://archdraw.hiabhee.online',
-    title: 'ArchDraw — System Architecture Diagram & Design Tool',
-    description: 'Design production-ready system architecture diagrams visually.',
+    url: 'https://archdraw.live',
+    title: `ArchDraw — ${PRODUCT_TITLE}`,
+    description: PRODUCT_DESCRIPTION,
     siteName: 'ArchDraw',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'ArchDraw System Architecture Design Tool' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: PRODUCT_TITLE }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ArchDraw — System Architecture Diagram & Design Tool',
-    description: 'Design production-ready system architecture diagrams visually.',
-    images: ['/api/og/home'],
+    title: `ArchDraw — ${PRODUCT_TITLE}`,
+    description: PRODUCT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
   robots: {
     index: true,
@@ -85,28 +89,27 @@ export default function RootLayout({
               '@graph': [
                 {
                   '@type': 'Organization',
-                  '@id': 'https://archdraw.hiabhee.online/#organization',
+                  '@id': 'https://archdraw.live/#organization',
                   name: 'ArchDraw',
-                  url: 'https://archdraw.hiabhee.online',
-                  logo: 'https://archdraw.hiabhee.online/logo.png',
-                  description:
-                    'AI-assisted system architecture diagramming tool that turns plain English, Mermaid, or a GitHub repo URL into styled, auto-laid-out architecture diagrams.',
+                  url: 'https://archdraw.live',
+                  logo: 'https://archdraw.live/logo.png',
+                  description: PRODUCT_DESCRIPTION,
                   sameAs: ['https://github.com/hiabhee/ArchDraw'],
                 },
                 {
                   '@type': 'WebSite',
-                  '@id': 'https://archdraw.hiabhee.online/#website',
-                  url: 'https://archdraw.hiabhee.online',
+                  '@id': 'https://archdraw.live/#website',
+                  url: 'https://archdraw.live',
                   name: 'ArchDraw',
-                  publisher: { '@id': 'https://archdraw.hiabhee.online/#organization' },
+                  publisher: { '@id': 'https://archdraw.live/#organization' },
                   inLanguage: 'en-US',
                 },
                 {
                   '@type': 'SoftwareApplication',
-                  '@id': 'https://archdraw.hiabhee.online/#software',
+                  '@id': 'https://archdraw.live/#software',
                   name: 'ArchDraw',
-                  url: 'https://archdraw.hiabhee.online',
-                  description: 'AI-assisted system architecture diagramming tool that turns plain English, Mermaid, or a GitHub repo URL into styled, auto-laid-out architecture diagrams.',
+                  url: 'https://archdraw.live',
+                  description: PRODUCT_DESCRIPTION,
                   applicationCategory: 'DeveloperApplication',
                   operatingSystem: 'Web',
                   inLanguage: 'en-US',
@@ -116,7 +119,7 @@ export default function RootLayout({
                     priceCurrency: 'USD',
                     description: 'Free during beta',
                   },
-                  publisher: { '@id': 'https://archdraw.hiabhee.online/#organization' },
+                  publisher: { '@id': 'https://archdraw.live/#organization' },
                 },
               ],
             }),

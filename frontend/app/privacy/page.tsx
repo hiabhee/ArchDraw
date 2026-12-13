@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
@@ -7,22 +8,22 @@ import { LandingNav } from '@/components/landing/LandingNav';
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description: 'Learn what information ArchDraw handles, why it is used, and the controls available for your architecture diagrams.',
-  alternates: { canonical: 'https://archdraw.hiabhee.online/privacy' },
+  alternates: { canonical: 'https://archdraw.live/privacy' },
   openGraph: {
-    type: 'website', url: 'https://archdraw.hiabhee.online/privacy', title: 'Privacy Policy | ArchDraw',
+    type: 'website', url: 'https://archdraw.live/privacy', title: 'Privacy Policy | ArchDraw',
     description: 'How ArchDraw handles account, diagram, usage and live-project information.',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'ArchDraw Privacy Policy' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'ArchDraw Privacy Policy' }],
   },
 };
 
-const JSON_LD = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'ArchDraw Privacy Policy', url: 'https://archdraw.hiabhee.online/privacy', description: 'How ArchDraw handles account, diagram, usage and live-project information.' };
+const JSON_LD = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'ArchDraw Privacy Policy', url: 'https://archdraw.live/privacy', description: 'How ArchDraw handles account, diagram, usage and live-project information.' };
 
 /** One address for privacy, access and deletion requests (also used in the terms). */
 const CONTACT_EMAIL = 'jamdadeabhishek039@gmail.com';
 const contactLink = <a href={`mailto:${CONTACT_EMAIL}`} className="text-brand-text underline underline-offset-4">{CONTACT_EMAIL}</a>;
 
 const sections = [
-  { id: 'scope', title: '1. Scope', content: <>This policy describes how ArchDraw handles information when you use the service at <a href="https://archdraw.hiabhee.online" className="text-brand-text underline underline-offset-4">archdraw.hiabhee.online</a>: the editor, AI diagram generation, repository diagrams, sharing and embeds, live projects (the <code>archdraw-live</code> command and the ArchDraw plugin for coding agents) and the MCP server.</> },
+  { id: 'scope', title: '1. Scope', content: <>This policy describes how ArchDraw handles information when you use the service at <a href="https://archdraw.live" className="text-brand-text underline underline-offset-4">archdraw.live</a>: the editor, AI diagram generation, repository diagrams, sharing and embeds, live projects (the <code>archdraw-live</code> command and the ArchDraw plugin for coding agents) and the MCP server.</> },
   { id: 'information', title: '2. Information ArchDraw handles', content: <ul className="list-disc space-y-2 pl-5"><li><strong>Account information:</strong> your name, email address and profile image from Google or GitHub when you sign in. Email and password sign-in is not offered.</li><li><strong>Diagrams:</strong> nodes, edges, labels, groups, settings and related metadata for the canvases you save, share or publish through the MCP server.</li><li><strong>Generation inputs:</strong> the prompts, Mermaid code and GitHub repository URLs you submit. For a repository diagram ArchDraw downloads the public repository from GitHub to analyse it.</li><li><strong>Usage information:</strong> pages visited, product events, a random visitor ID, browser type, device type, country (from the hosting network), referrer and campaign parameters. Client IP addresses are used to apply rate limits and quotas.</li></ul> },
   { id: 'live-projects', title: '3. Live projects and coding agents', content: <><p>When you link a repository with <code>archdraw-live</code> or the ArchDraw plugin, hooks run on your computer and report your coding-agent sessions to the project. They send:</p><ul className="mt-3 list-disc space-y-2 pl-5"><li>repository-relative file paths the agent reads or edits, and the kind of action (reading, editing, running a command, waiting for you);</li><li>the repository name, branch name and a session label;</li><li>the agent&apos;s current to-do item (up to 280 characters) when it changes;</li><li>cumulative token counts and the model name, read locally from the session transcript.</li></ul><p className="mt-3">They never send file contents, the commands that are run, or your prompts. Matching a prompt to a component happens on your computer. The component map (component names and the code paths they cover) is drawn by your own coding agent and published to the project.</p><p className="mt-3">A project can be created without an account. It is kept for 30 days after its last activity unless you sign in and claim it.</p></> },
   { id: 'use', title: '4. How information is used', content: <ul className="list-disc space-y-2 pl-5"><li>Provide, secure and maintain the editor, accounts and live projects.</li><li>Generate diagrams from the inputs you submit.</li><li>Save diagrams for signed-in users and create share, embed, preview and watch links when requested.</li><li>Understand how the product is used, prevent abuse and enforce usage limits.</li></ul> },

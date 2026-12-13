@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE } from '@/lib/site/seo';
 import Link from 'next/link';
 import { Clock, Tag, ArrowRight } from 'lucide-react';
 import { blogs } from '@/data/blogs';
@@ -6,19 +7,19 @@ import { Footer } from '@/components/landing/Footer';
 
 export const metadata = {
   title: 'Engineering Blog',
-  alternates: { canonical: 'https://archdraw.hiabhee.online/blogs' },
+  alternates: { canonical: 'https://archdraw.live/blogs' },
   description: 'Deep explanations of how we built our interactive diagramming canvas, AI layout compilation, and database synchronization.',
   openGraph: {
     type: 'website',
-    url: 'https://archdraw.hiabhee.online/blogs',
+    url: 'https://archdraw.live/blogs',
     title: 'Engineering Blog — ArchDraw',
     description: 'Deep explanations of how we built our interactive diagramming canvas, AI layout compilation, and database synchronization.',
-    images: [{ url: '/api/og/home', width: 1200, height: 630, alt: 'ArchDraw Engineering Blog' }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'ArchDraw Engineering Blog' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Engineering Blog — ArchDraw',
-    images: ['/api/og/home'],
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 

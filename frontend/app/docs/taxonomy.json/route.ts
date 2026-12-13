@@ -1,3 +1,4 @@
+import { PRODUCT_DESCRIPTION } from '@/lib/site/brand';
 import { SITE_URL, LAST_UPDATED } from '@/lib/site/discovery';
 
 export const runtime = 'nodejs';
@@ -6,7 +7,7 @@ export const runtime = 'nodejs';
 // or using deprecated ones. Keep in sync with lib/diagram/nodes/shapeRegistry.ts, componentRegistry, etc.
 
 const TAXONOMY = {
-  $schema: 'https://archdraw.hiabhee.online/docs/taxonomy.json',
+  $schema: 'https://archdraw.live/docs/taxonomy.json',
   generated: LAST_UPDATED,
   source: `${SITE_URL}/docs/taxonomy.json`,
   products: [
@@ -15,7 +16,7 @@ const TAXONOMY = {
       aliases: ['Arch Draw', 'archdraw'],
       deprecated_names: [],
       status: 'active',
-      description: 'AI-assisted system architecture diagramming tool (React Flow, Dagre layout, Groq AI pipeline, local MCP server).',
+      description: PRODUCT_DESCRIPTION,
       url: SITE_URL,
     },
   ],

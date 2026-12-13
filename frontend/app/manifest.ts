@@ -1,13 +1,12 @@
 import type { MetadataRoute } from 'next';
-import { BRAND_COLORS } from '@/lib/site/brand';
+import { BRAND_COLORS, PRODUCT_TITLE, PRODUCT_DESCRIPTION } from '@/lib/site/brand';
 
 /** Web app manifest: name, colours and the brand mark for install prompts and home screens. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'ArchDraw — System Architecture Diagrams',
+    name: `ArchDraw — ${PRODUCT_TITLE}`,
     short_name: 'ArchDraw',
-    description:
-      'A live architecture map of your codebase for Claude Code, plus AI-assisted system architecture diagrams from a prompt, Mermaid or a GitHub repo.',
+    description: PRODUCT_DESCRIPTION,
     start_url: '/dashboard',
     scope: '/',
     display: 'standalone',

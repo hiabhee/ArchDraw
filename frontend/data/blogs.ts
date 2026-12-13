@@ -219,7 +219,7 @@ if (Date.now() < redisRateLimitDownUntil) {
         heading: 'Set up ArchDraw in Codex',
         body:
           'Codex supports local MCP servers and discovers installed skills from its skills directory. Copy the complete archdraw-diagram skill directory to ~/.codex/skills/archdraw-diagram/, then add the ArchDraw MCP server. Restart Codex after installing the skill or changing MCP configuration.',
-        code: `codex mcp add archdraw --env API_BASE_URL=https://archdraw.hiabhee.online -- npx -y @hiabhee/archdraw-mcp-server@1.2.1
+        code: `codex mcp add archdraw --env API_BASE_URL=https://archdraw.live -- npx -y @hiabhee/archdraw-mcp-server@1.2.1
 codex mcp list`,
         bullets: [
           'The ArchDraw skill supplies architecture-specific guidance; the MCP server provides the diagram actions.',
@@ -232,7 +232,7 @@ codex mcp list`,
         body:
           'Install the ArchDraw skill first, then connect the local MCP server. Restart Claude Code after the connection is added. The skill tells Claude how to approach architecture work; the MCP server creates and manages the diagram in ArchDraw.',
         code: `npx skills add hiabhee/archdraw-skill --skill archdraw-diagram -g -a claude-code
-claude mcp add --scope user --transport http archdraw https://archdraw.hiabhee.online/api/mcp
+claude mcp add --scope user --transport http archdraw https://archdraw.live/api/mcp
 claude mcp list`,
         bullets: [
           'This connects Claude Code to the hosted ArchDraw MCP endpoint. Nothing runs on your machine.',
@@ -249,7 +249,7 @@ claude mcp list`,
   "mcp": {
     "archdraw": {
       "type": "remote",
-      "url": "https://archdraw.hiabhee.online/api/mcp",
+      "url": "https://archdraw.live/api/mcp",
       "enabled": true
     }
   }
@@ -436,10 +436,10 @@ show the affected dependencies and data flows, and clearly separate facts from a
       {
         heading: 'What you need before you start',
         body:
-          'The easiest method is a custom connector. Claude Desktop then connects to the hosted ArchDraw server at `https://archdraw.hiabhee.online/api/mcp`. You do not install software, and you do not clone the repository. If you cannot use a custom connector, use the local server. The local server needs Node.js 18 or later.',
+          'The easiest method is a custom connector. Claude Desktop then connects to the hosted ArchDraw server at `https://archdraw.live/api/mcp`. You do not install software, and you do not clone the repository. If you cannot use a custom connector, use the local server. The local server needs Node.js 18 or later.',
         bullets: [
           'Claude Desktop, installed and signed in',
-          'Network access to `archdraw.hiabhee.online`',
+          'Network access to `archdraw.live`',
           'For the local server only: Node.js 18 or later. Type `node --version` to examine the version.',
         ],
       },
@@ -447,7 +447,7 @@ show the affected dependencies and data flows, and clearly separate facts from a
         heading: 'Add ArchDraw as a custom connector (recommended)',
         body:
           'Go to Settings → Connectors and select Add custom connector. Type `ArchDraw` as the name and the URL below. Then select Add. The connector is also available on claude.ai and in Claude mobile with the same account. On Team and Enterprise plans, it is possible that an owner must add the connector first.',
-        code: `https://archdraw.hiabhee.online/api/mcp`,
+        code: `https://archdraw.live/api/mcp`,
       },
       {
         heading: 'Use the local server (alternative)',
@@ -468,7 +468,7 @@ show the affected dependencies and data flows, and clearly separate facts from a
       "command": "npx",
       "args": ["-y", "@hiabhee/archdraw-mcp-server@1.2.1"],
       "env": {
-        "API_BASE_URL": "https://archdraw.hiabhee.online"
+        "API_BASE_URL": "https://archdraw.live"
       }
     }
   }
